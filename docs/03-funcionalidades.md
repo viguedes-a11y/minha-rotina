@@ -29,7 +29,7 @@
 |---|---|
 | Criar ciclo com data de início; semanas numeradas 1–13 | MVP |
 | Metas do ciclo, derivadas de metas anuais | MVP |
-| Escolha dos projetos ativos do ciclo, com limite configurável | MVP |
+| Escolha dos projetos do ciclo (sem limite de quantidade) | MVP |
 | Linha do tempo do ciclo (semana atual, progresso por projeto) | MVP |
 | Índice de execução por semana e acumulado do ciclo | MVP |
 | Assistente da semana 13 (revisão + planejamento do próximo ciclo) | V2 |
@@ -38,8 +38,8 @@
 | Funcionalidade | Prioridade |
 |---|---|
 | Criar projeto: área, meta, resultado esperado, critério de pronto, prazo | MVP |
-| Estados: Ideia → Fila → Ativo → Pausado → Concluído (ou Arquivado) | MVP |
-| Bloqueio suave ao ativar acima do limite (concluir ou pausar outro) | MVP |
+| Estados: Ideia → Ativo → Pausado → Concluído (ou Arquivado) | MVP |
+| Ordenar projetos ativos por prioridade (arrastar) | MVP |
 | Subprojetos (um nível) | MVP |
 | Progresso do projeto (% de tarefas concluídas) | MVP |
 | Marcos (milestones) com data | V2 |

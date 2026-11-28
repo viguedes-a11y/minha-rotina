@@ -24,7 +24,7 @@
 ## Fase 2 — MVP de uso pessoal
 **Objetivo:** usar o Foco de verdade durante um ciclo de 12 semanas.
 - Definir stack e convenções de código (atualizar `AGENTS.md`).
-- Áreas, visão, metas anuais, ciclo, projetos (com limite de ativos), tarefas e subtarefas.
+- Áreas, visão, metas anuais, ciclo, projetos (em ordem de prioridade), tarefas e subtarefas.
 - Hoje com 3 prioridades, Semana, tarefas recorrentes básicas.
 - Blocos de tempo do dia, ajustáveis (versão simples), se confirmado como MVP.
 - Índice de execução e revisão semanal guiada.

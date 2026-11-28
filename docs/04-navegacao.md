@@ -30,7 +30,7 @@ O que é usado todo dia fica a um toque; o que é usado uma vez por ciclo fica u
 - **Hoje** — 3 prioridades, também hoje, recorrentes, atrasadas; alterna entre lista e linha do tempo (blocos).
 - **Semana** — plano da semana por dia; alternância para visão mensal.
 - **(+)** — captura rápida, disponível em qualquer tela.
-- **Projetos** — ativos no topo; abaixo Fila, Pausados, Ideias, Concluídos.
+- **Projetos** — ativos no topo, em ordem de prioridade; abaixo Ideias, Pausados, Concluídos.
 - **Ciclo** — semana X de 12, metas do ciclo, índice de execução, acesso à revisão semanal.
 
 Acessos secundários (pelo ícone de perfil/menu no topo): Metas anuais, Áreas e visão,
@@ -97,11 +97,11 @@ Arrastar para mover, puxar a borda para alongar, “Cascata” empurra o resto d
 
 ### Projetos
 ```
-ATIVOS  2 de 3
+ATIVOS  (ordem de prioridade)
 ▸ Mudança para Valência     ████████░░  72%   prazo 15/03
 ▸ Lançar produto X          ███░░░░░░░  30%   prazo 28/03
 
-NA FILA (4)   PAUSADOS (1)   IDEIAS (6)   CONCLUÍDOS
+IDEIAS (6)   PAUSADOS (1)   CONCLUÍDOS
 ```
 
 ### Ciclo
@@ -121,7 +121,7 @@ METAS DO CICLO
 ## 5. Fluxos-chave a validar
 
 1. **Capturar → organizar**: “+” → título → (opcional) projeto/data → caixa de entrada se vazio.
-2. **Ativar projeto com limite cheio**: escolher concluir ou pausar um ativo (com motivo).
+2. **Priorizar projetos**: arrastar os projetos ativos para definir a ordem de prioridade.
 3. **Planejar a semana**: para cada projeto ativo, escolher as tarefas da semana.
 4. **Escolher prioridades do dia**: a partir das tarefas da semana, marcar até 3.
 4b. **Montar e ajustar o dia**: aplicar um modelo de dia, encaixar tarefas nos blocos, ajustar ao longo do dia.

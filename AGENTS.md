@@ -57,8 +57,9 @@ executar) → Ações diárias (o que faço hoje).
   ajustável ao longo do dia.
 - **Meta do ciclo** — recorte da meta anual que cabe em um ciclo.
 - **Projeto** — esforço com **início, fim e critério de pronto**. Pode ter subprojetos.
-- **Projeto ativo** — projeto em execução no ciclo atual. Há um **limite** de ativos.
-- **Fila** — projetos aprovados para o futuro, aguardando vaga.
+- **Projeto ativo** — projeto em execução no ciclo atual. **Não há limite** de ativos;
+  eles ficam em uma ordem de prioridade definida pela usuária.
+- **Ideia** — projeto registrado, ainda não iniciado.
 - **Tarefa semanal** — passo planejado para uma semana específica (no método: “tática”).
 - **Ação diária** — o que de fato será feito em um dia; inclui as **prioridades do dia**.
 - **Tarefa recorrente** — tarefa que se repete em um padrão (diária, semanal, etc.).
@@ -68,8 +69,8 @@ executar) → Ações diárias (o que faço hoje).
 
 ## 5. Princípios que guiam qualquer proposta
 
-1. **Menos coisas abertas ao mesmo tempo.** O app deve tornar visível — e um pouco “caro” —
-   começar algo novo sem terminar o que está em andamento.
+1. **Prioridade clara, sem limites impostos.** O app não limita quantos projetos existem; ele deixa
+   claro o que vem primeiro e mostra o progresso, para que cada projeto chegue ao fim.
 2. **Hoje em primeiro lugar.** A tela mais usada é a do dia; ela precisa abrir rápido e ser clara.
 3. **Cada tarefa tem um porquê.** Sempre que possível, uma tarefa se liga a um projeto, que se
    liga a uma meta, que se liga a uma área.

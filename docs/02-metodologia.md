@@ -51,11 +51,13 @@ Conceitos do livro (Brian P. Moran e Michael Lennington) que adotamos, adaptados
 O maior desafio declarado é **administrar vários projetos ao mesmo tempo e concluir antes de iniciar
 outros**. Por isso o Foco adiciona regras próprias ao método:
 
-### 3.1 Limite de projetos ativos
-- Cada ciclo tem um **número máximo de projetos ativos** (proposta: **3**, configurável).
-- Os demais ficam em **Fila** (aprovados, aguardando) ou **Ideias** (ainda não avaliados).
-- Para ativar um projeto com o limite cheio, é preciso **concluir** ou **pausar** um ativo.
-  Pausar pede um motivo curto — o objetivo é tornar a troca consciente, não proibida.
+### 3.1 Projetos sem limite, com prioridade clara
+- **Não há limite de projetos ativos** (decisão da usuária, 2026-11-28).
+- Os projetos ativos ficam em uma **ordem de prioridade** definida pela usuária; essa ordem
+  orienta o planejamento da semana e a sugestão das prioridades do dia.
+- Além de ativos, há **Ideias** (ainda não iniciadas), **Pausados** e **Concluídos**.
+- O app ajuda a concluir mostrando o progresso de cada projeto e avisando quando um projeto
+  ativo fica parado (sem tarefas concluídas por algumas semanas).
 
 ### 3.2 Todo projeto tem um “pronto”
 - Ao criar um projeto: **resultado esperado**, **critério de pronto** e **prazo** (dentro do ciclo
@@ -131,7 +133,5 @@ Alternativa: começar já com um ciclo “de teste” em dezembro de 2026. Decis
 
 ## 6. Pontos para discutir
 
-- O limite de 3 projetos ativos faz sentido? Deve valer no total ou por área?
-- Projetos “de manutenção” (ex.: operação contínua do PlanetaZen) contam no limite?
 - A meta de 85% de execução é a referência certa, ou preferimos começar mais leve?
 - Blocos de tempo: já no MVP (versão simples) ou logo depois?

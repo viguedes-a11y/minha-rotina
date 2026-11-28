@@ -26,12 +26,12 @@ que já conhecem ou se interessam por métodos de planejamento por ciclos curtos
 
 ## A promessa
 
-**“Menos projetos abertos, mais projetos concluídos.”**
+**“Saber o que vem primeiro e levar cada projeto até o fim.”**
 
 O Foco ajuda a:
 
 1. **Enxergar o todo** — áreas da vida, visão e metas do ano em um só lugar.
-2. **Escolher** — poucos projetos ativos por ciclo de 12 semanas; o resto espera na fila.
+2. **Priorizar** — projetos do ciclo em ordem de prioridade, sem limite de quantidade.
 3. **Executar** — semana planejada, três prioridades por dia, tarefas ligadas a projetos.
 4. **Aprender** — revisão semanal com índice de execução e ajustes.
 
@@ -39,7 +39,7 @@ O Foco ajuda a:
 
 | Princípio | Na prática |
 |---|---|
-| Foco é uma restrição, não um conselho | Limite de projetos ativos; prioridades do dia limitadas a 3 |
+| Prioridade sempre visível | Projetos em ordem de prioridade; 3 prioridades em destaque no dia |
 | Hoje em primeiro lugar | O app abre na tela “Hoje” |
 | Tudo tem um porquê | Tarefa → projeto → meta → área, visível com um toque |
 | Captura rápida | Botão “+” sempre disponível; organizar depois |
