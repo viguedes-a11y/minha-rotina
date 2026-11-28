@@ -26,6 +26,8 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-11-28 | Painel do dia mostra só a data no topo; foto de Valência no cartão (trocável) | Pedido da usuária |
 | 2026-11-28 | Padrões de tempo: conjuntos de blocos por dia da semana (ex.: “Rotina normal”, “Férias”); cada semana escolhe um padrão e as tarefas são encaixadas nos blocos | Pedido da usuária: horários mudam nas férias da filha |
 | 2026-11-28 | Os padrões de tempo se chamam **DRD** no app (método de Geronimo Theml, referência da usuária) | Pedido da usuária |
+| 2026-11-28 | Cor por projeto; blocos ligados a um projeto usam a cor dele | Pedido da usuária |
+| 2026-11-28 | Aba “Pausas de 10 min”: ritmo de 30 min de trabalho + 10 min de casa; escolher as tarefas da casa de cada dia | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

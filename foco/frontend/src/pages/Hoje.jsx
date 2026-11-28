@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { usePausasDoDia } from './Pausas'
 import { useStore } from '../store'
 import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
 import { AREAS, addD, aPlanejar, cicloAtual, curto, dur, fimCiclo, fmtMin, hhmm, hoje, longo, minutosAgora, rotuloSemana, saudacao, segunda, somaEstimativa, tarefasDoDia, feitaEm, novoId } from '../util'
@@ -94,6 +95,7 @@ export default function Hoje({ onMapa, ir }) {
         <h2>Lembrete do dia</h2>
         <Lembrete data={data} />
         <Cuidados data={data} recorrentes={doDia.filter((t) => t.recorrencia)} />
+        <PausasHoje data={data} />
         <h2>Mural</h2>
         <div className="mural">{((visao && visao.mural && visao.mural.length ? visao.mural : MURAL_PADRAO)).slice(0, 9).map((u, i) => <div key={i} className="mural-item"><Img src={u} /></div>)}</div>
         <p className="script mural-cap">foco no que importa ♡</p>
@@ -166,6 +168,21 @@ function EditarLembrete({ data, frase, doDia, frases, porDia, salvar, onFechar }
       </div>
       <div className="navrow"><button className="btn" onClick={onFechar}>Cancelar</button><button className="btn pri" onClick={guardar}>Salvar</button></div>
     </Sheet>
+  )
+}
+
+function PausasHoje({ data }) {
+  const P = usePausasDoDia(data)
+  return (
+    <>
+      <h2>Pausas de 10 min <span className="aux">{P.sel.filter((x) => P.feitas.includes(x.id)).length} de {P.sel.length}</span></h2>
+      {P.sel.length ? (
+        <ul className="log">{P.sel.map((x) => { const f = P.feitas.includes(x.id); return (
+          <li key={x.id}><span className="n" style={{ textDecoration: f ? 'line-through' : 'none', color: f ? 'var(--ink-3)' : undefined }}>{x.nome}</span>
+            <button className={`rchk ${f ? 'v2' : ''}`} onClick={() => P.alternar(x.id)} aria-label={'Feito: ' + x.nome}>{f && <Ico n="check" s={11} />}</button></li>) })}
+          <li><a className="small" href="#pausas">Escolher pausas ›</a></li></ul>
+      ) : <div className="vazio" style={{ padding: 12 }}><a className="btn sm" href="#pausas"><Ico n="plus" /> Escolher as pausas de hoje</a></div>}
+    </>
   )
 }
 

@@ -535,3 +535,5 @@ img{max-width:100%}
 .cor[aria-pressed="true"]{box-shadow:0 0 0 2px var(--ink)}
 .cor.nenhuma{background:var(--surface);color:var(--ink-3);font-size:14px;line-height:1}
 .pbrow select{min-width:0}
+
+.chip.ideia{border-style:dashed;color:var(--ink-2)}
