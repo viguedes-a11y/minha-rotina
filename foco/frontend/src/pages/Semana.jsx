@@ -203,7 +203,7 @@ function Blocos({ seg, onColocar, onAbrir }) {
                   return (
                     <button key={b.id} className={`wblk a-${b.area || 'neutro'} ${b.area ? '' : 'respiro'}`} style={corBloco(b, um)} onClick={() => setEditar(b.id)}>
                       <span className="wn">{b.nome}</span>
-                      <span className="wh num">{hhmm(b.inicio)}–{hhmm(b.fim)}{tks.length ? ` · ${fmtMin(oc) || '0'} de ${fmtMin(cap)}` : ''}</span>
+                      <span className="wh num">{hhmm(b.inicio)}–{hhmm(b.fim)} · {tks.length ? `${fmtMin(oc) || '0'} de ${fmtMin(cap)}` : fmtMin(cap)}</span>
                       {tks.map((t) => <span key={t.id} className={`wt ${feitaEm(t, d) ? 'f' : ''}`}>• {t.titulo}</span>)}
                     </button>
                   )

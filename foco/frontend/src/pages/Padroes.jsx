@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
-import { AREAS, DSEM3, hhmm, novoId } from '../util'
+import { AREAS, DSEM3, fmtMin, hhmm, novoId } from '../util'
 import { Confirmar, Head, Ico, Seg, Sheet, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
 
 // Ordem de exibição: segunda a domingo (getDay: 1..6, 0)
@@ -49,7 +49,7 @@ export function GradeDRD({ dias, onDia }) {
               return (
                 <span key={i} className={`g-blk a-${b.area || 'neutro'} ${b.area ? '' : 'respiro'}`} title={`${b.nome} · ${hhmm(b.inicio)}–${hhmm(b.fim)}`}
                   style={{ top: (b.inicio - ini) * PXM, height: h, left: (faixa / n) * 100 + '%', width: 100 / n + '%', ...corBloco(b, um) }}>
-                  <b>{b.nome}</b>{h > 30 && <i className="num">{hhmm(b.inicio)}</i>}
+                  <b>{b.nome}</b>{h > 30 && <i className="num">{hhmm(b.inicio)} · {fmtMin(b.fim - b.inicio)}</i>}
                 </span>
               )
             })}
@@ -59,6 +59,31 @@ export function GradeDRD({ dias, onDia }) {
     </div>
     <p className="g-dica">Deslize a grade para o lado para ver todos os dias ›</p>
     </>
+  )
+}
+
+/** Quanto tempo por semana vai para cada bloco (somando os dias). */
+function TempoSemana({ dias }) {
+  const { um } = useStore()
+  const tot = {}
+  for (const d of ORDEM_DIAS) for (const b of (dias || {})[String(d)] || []) {
+    const k = b.nome
+    if (!tot[k]) tot[k] = { nome: b.nome, min: 0, n: 0, b }
+    tot[k].min += b.fim - b.inicio
+    tot[k].n += 1
+  }
+  const itens = Object.values(tot).sort((a, b) => b.min - a.min)
+  if (!itens.length) return null
+  const total = itens.reduce((n, x) => n + x.min, 0)
+  return (
+    <div className="tsem">
+      <div className="row-actions" style={{ justifyContent: 'space-between' }}><span className="eyebrow">Tempo por semana</span><span className="small muted num">total {fmtMin(total)}</span></div>
+      <ul>{itens.map((x) => (
+        <li key={x.nome} className={`a-${x.b.area || 'neutro'}`} style={corBloco(x.b, um)}>
+          <i className="dot" /><span className="n">{x.nome}</span>
+          <span className="small muted num">{x.n}× {fmtMin(Math.round(x.min / x.n))}</span><b className="num">{fmtMin(x.min)}</b>
+        </li>))}</ul>
+    </div>
   )
 }
 
@@ -91,6 +116,7 @@ export default function Padroes({ onMapa, ir }) {
             </div>
             <span className="small muted">{resumoPadrao(p)}</span>
             <GradeDRD dias={p.dias || {}} onDia={(d) => { setDiaIni(d); setIncluir(false); setEditar(p.id) }} />
+            <TempoSemana dias={p.dias || {}} />
             <div className="row-actions">
               <button className="btn sm pri" onClick={() => { setDiaIni('todos'); setIncluir(true); setEditar(p.id) }}><Ico n="plus" /> Incluir bloco</button>
               <button className="btn sm" onClick={() => { setDiaIni('todos'); setIncluir(false); setEditar(p.id) }}><Ico n="pen" /> Editar blocos</button>
@@ -185,6 +211,7 @@ function EditarPadrao({ id, onFechar, diaInicial = 'todos', incluir = false }) {
             <input type="time" value={hhmm(b.inicio)} onChange={(e) => muda(b._k, 'inicio', paraMin(e.target.value))} aria-label="Início" />
             <input type="time" value={hhmm(b.fim)} onChange={(e) => muda(b._k, 'fim', paraMin(e.target.value))} aria-label="Fim" />
             <button className="iconbtn" onClick={() => setBlocos((l) => l.filter((x) => x._k !== b._k))} aria-label="Remover bloco"><Ico n="trash" s={16} /></button>
+            <span className="pb-tempo num">{fmtMin(Math.max(0, b.fim - b.inicio)) || '0 min'} por dia{b.dias.length ? ` · ${b.dias.length} dia${b.dias.length > 1 ? 's' : ''} = ${fmtMin(Math.max(0, b.fim - b.inicio) * b.dias.length)} na semana` : ' · nenhum dia marcado'}</span>
             <div className="pb-dias" role="group" aria-label="Dias em que este bloco vale">
               {ORDEM_DIAS.map((d) => <button key={d} type="button" className="pb-dia" aria-pressed={b.dias.includes(d)} onClick={() => alternaDia(b._k, d)}>{DSEM3[d]}</button>)}
             </div>
