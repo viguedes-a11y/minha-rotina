@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store'
 import { fotoUrl } from './api'
-import { AREAS, DSEM3, addD, curto, hoje, segunda, reduzirImagem, feitaEm, porOrdem } from './util'
+import { AREAS, DSEM3, addD, curto, hoje, segunda, reduzirImagem, feitaEm, porOrdem, fmtMin, somaEstimativa, tarefasDoDia, hhmm } from './util'
 
 export const I = {
   hoje: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
@@ -59,7 +59,7 @@ export const Bar = ({ v, a }) => <div className={`bar a-${a || 'neutro'}`}><i st
 export function Head({ eyebrow, titulo, q, botoes, onMapa }) {
   return (
     <header className="head">
-      <div className="txt"><div className="eyebrow">{eyebrow}</div><h1>{titulo}</h1>{q && <p className="q">{q}</p>}</div>
+      <div className="txt">{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{titulo}</h1>{q && <p className="q">{q}</p>}</div>
       <div className="hbtns">{botoes}<button className="rbtn only-m" onClick={onMapa} aria-label="Abrir mapa e outras telas"><Ico n="map" /></button></div>
     </header>
   )
@@ -153,10 +153,13 @@ export function TaskRow({ t, data, estrela, todasDoDia, onAbrir, mostrarAtraso, 
       <button className="chk" aria-pressed={feita} aria-label={'Concluir: ' + t.titulo} onClick={() => alternar(t, data)} dangerouslySetInnerHTML={{ __html: I.check }} />
       <div className="tt">
         <button className="tlink tn" onClick={() => onAbrir && onAbrir(t)}>{t.titulo}</button>
+        {(t.descricao || t.notas) && <span className="tdesc">{t.descricao || t.notas}</span>}
         <span className="meta">
           <Tag a={a}>{p ? p.nome.split(/[:—]/)[0].trim() : null}</Tag>
           {t.recorrencia && <span>↻ recorrente</span>}
-          {subs.length > 0 && <span>{subs.filter((s) => s.f).length}/{subs.length} etapas</span>}
+          {t.estimativa > 0 && <span>⏱ {fmtMin(t.estimativa)}</span>}
+          {subs.length > 0 && <span>☰ {subs.filter((s) => s.f).length}/{subs.length}</span>}
+          {(t.fotos || []).length > 0 && <span>▣ {t.fotos.length}</span>}
           {atras && <span>era para {DSEM3[new Date(t.data + 'T12:00').getDay()].toLowerCase()}, {curto(t.data)}</span>}
         </span>
       </div>
@@ -183,7 +186,46 @@ export function OpcoesProjeto({ valor, onChange, id }) {
   )
 }
 
-const QUANDO = [['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Esta semana'], ['data', 'Escolher dia'], ['entrada', 'Caixa de entrada']]
+const QUANDO = [['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Esta semana'], ['data', 'Escolher dia'], ['planejar', 'Planejar depois'], ['entrada', 'Caixa de entrada']]
+const ESTIMATIVAS = [15, 30, 45, 60, 90, 120, 180, 240]
+
+export function Estimativa({ valor, onChange }) {
+  const [livre, setLivre] = useState(valor && !ESTIMATIVAS.includes(+valor))
+  return (
+    <div className="chips">
+      {ESTIMATIVAS.map((m) => <button type="button" key={m} className="chip" aria-pressed={+valor === m} onClick={() => { setLivre(false); onChange(+valor === m ? 0 : m) }}>{fmtMin(m)}</button>)}
+      <button type="button" className="chip" aria-pressed={livre} onClick={() => setLivre(true)}>Outro</button>
+      {livre && <input type="number" min="5" step="5" value={valor || ''} onChange={(e) => onChange(+e.target.value)} aria-label="Minutos" placeholder="min" style={{ width: 90 }} />}
+    </div>
+  )
+}
+
+function Topicos({ lista, onChange }) {
+  const [nova, setNova] = useState('')
+  return (
+    <>
+      <ul className="subtasks">{lista.map((s, i) => (
+        <li key={i}><input type="checkbox" checked={!!s.f} onChange={() => onChange(lista.map((x, j) => (j === i ? { ...x, f: !x.f } : x)))} aria-label={'Concluir: ' + s.t} />
+          <span style={{ flex: 1, textDecoration: s.f ? 'line-through' : 'none' }}>{s.t}</span>
+          <button type="button" className="iconbtn" onClick={() => onChange(lista.filter((_, j) => j !== i))} aria-label="Remover tópico"><Ico n="trash" s={15} /></button></li>
+      ))}</ul>
+      <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+        <input type="text" value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Novo tópico" aria-label="Novo tópico"
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (nova.trim()) { onChange([...lista, { t: nova.trim(), f: false }]); setNova('') } } }} />
+        <button type="button" className="btn sm" onClick={() => { if (nova.trim()) { onChange([...lista, { t: nova.trim(), f: false }]); setNova('') } }}>Adicionar</button>
+      </div>
+    </>
+  )
+}
+
+function Fotos({ lista, onChange }) {
+  return (
+    <div className="fotos-t">
+      {lista.map((u, i) => <div key={i} className="ft"><Img src={u} /><button type="button" className="iconbtn" onClick={() => onChange(lista.filter((_, j) => j !== i))} aria-label="Remover foto"><Ico n="trash" s={14} /></button></div>)}
+      <FotoBotao rotulo="Adicionar foto" onFoto={(u) => onChange([...lista, u])} estilo={{ border: '1px solid var(--line)', alignSelf: 'center' }} />
+    </div>
+  )
+}
 
 export function NovaTarefa({ onFechar, padrao = {} }) {
   const { criar, toast } = useStore()
@@ -192,27 +234,36 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
   const [quando, setQuando] = useState(padrao.quando || 'hoje')
   const [data, setData] = useState(padrao.data || hoje())
   const [pri, setPri] = useState(false)
+  const [est, setEst] = useState(0)
+  const [mais, setMais] = useState(false)
+  const [desc, setDesc] = useState('')
+  const [topicos, setTopicos] = useState([])
   function salvar(e) {
     e.preventDefault()
     const t = titulo.trim()
     if (!t) { toast('Escreva o nome da tarefa.'); return }
-    const base = { titulo: t, projetoId: proj || '', prioridade: pri, feita: false, criadoEm: new Date().toISOString() }
+    const base = { titulo: t, projetoId: proj || '', prioridade: pri, feita: false, estimativa: est || 0, descricao: desc.trim(), subtarefas: topicos, criadoEm: new Date().toISOString() }
     if (quando === 'entrada') Object.assign(base, { entrada: true, data: null })
     else if (quando === 'semana') Object.assign(base, { data: null, semana: segunda(padrao.data || hoje()) })
+    else if (quando === 'planejar') Object.assign(base, { data: null, semana: null })
     else Object.assign(base, { data: quando === 'hoje' ? hoje() : quando === 'amanha' ? addD(hoje(), 1) : data })
     criar('tarefa', base)
     toast(quando === 'entrada' ? 'Guardada na caixa de entrada' : 'Tarefa adicionada')
-    setTitulo('')
-    if (!padrao.continuar) onFechar()
+    onFechar()
   }
   return (
     <Sheet titulo="Nova tarefa" onFechar={onFechar}>
       <form onSubmit={salvar}>
-        <div className="field"><label htmlFor="nt-t">O que precisa ser feito?</label><input type="text" id="nt-t" autoFocus autoComplete="off" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Ligar para o consulado" /></div>
+        <div className="field"><label htmlFor="nt-t">O que precisa ser feito?</label><input type="text" id="nt-t" autoFocus autoComplete="off" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Produção PZ" /></div>
         <div className="field"><label htmlFor="nt-p">Projeto</label><OpcoesProjeto id="nt-p" valor={proj} onChange={setProj} /></div>
+        <div className="field"><label>Quanto tempo vai levar?</label><Estimativa valor={est} onChange={setEst} /></div>
         <div className="field"><label>Quando</label><div className="chips">{QUANDO.map(([k, l]) => <button type="button" key={k} className="chip" aria-pressed={quando === k} onClick={() => setQuando(k)}>{l}</button>)}</div>
           {quando === 'data' && <input type="date" value={data} onChange={(e) => setData(e.target.value)} style={{ marginTop: 8 }} />}</div>
-        {quando !== 'entrada' && <label className="chk-sm"><input type="checkbox" checked={pri} onChange={(e) => setPri(e.target.checked)} /> Prioridade do dia</label>}
+        {!['entrada', 'planejar'].includes(quando) && <label className="chk-sm" style={{ marginBottom: 12 }}><input type="checkbox" checked={pri} onChange={(e) => setPri(e.target.checked)} /> Prioridade do dia</label>}
+        {!mais ? <button type="button" className="btn sm" onClick={() => setMais(true)}><Ico n="plus" /> Descrição e lista de tópicos</button> : <>
+          <div className="field"><label htmlFor="nt-d">Descrição</label><textarea id="nt-d" value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
+          <div className="field"><label>Lista de tópicos</label><Topicos lista={topicos} onChange={setTopicos} /></div>
+        </>}
         <div className="navrow"><span /><button className="btn pri" type="submit">Adicionar</button></div>
       </form>
     </Sheet>
@@ -222,48 +273,98 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
 export function EditarTarefa({ t, onFechar }) {
   const { mudar, remover } = useStore()
   const [f, setF] = useState(() => ({
-    titulo: t.titulo || '', projetoId: t.projetoId || '', data: t.data || '', notas: t.notas || '',
-    prioridade: !!t.prioridade, subtarefas: t.subtarefas || [],
+    titulo: t.titulo || '', projetoId: t.projetoId || '', data: t.data || '', descricao: t.descricao ?? t.notas ?? '',
+    prioridade: !!t.prioridade, subtarefas: t.subtarefas || [], estimativa: t.estimativa || 0, fotos: t.fotos || [],
     rec: t.recorrencia ? t.recorrencia.tipo : 'nao', dias: (t.recorrencia && t.recorrencia.dias) || [],
   }))
-  const [nova, setNova] = useState('')
   const [conf, setConf] = useState(false)
+  const [colocar, setColocar] = useState(false)
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
-  function salvar() {
-    const patch = { titulo: f.titulo.trim() || t.titulo, projetoId: f.projetoId, notas: f.notas, prioridade: f.prioridade, subtarefas: f.subtarefas }
+  function patch() {
+    const p = { titulo: f.titulo.trim() || t.titulo, projetoId: f.projetoId, descricao: f.descricao, prioridade: f.prioridade, subtarefas: f.subtarefas, estimativa: f.estimativa || 0, fotos: f.fotos }
     if (f.rec === 'nao') {
-      Object.assign(patch, { recorrencia: null, data: f.data || null, entrada: t.entrada && !f.data && !t.semana })
-      if (f.data) patch.semana = null
+      Object.assign(p, { recorrencia: null, data: f.data || null })
+      if (f.data) Object.assign(p, { semana: null, entrada: false })
     } else {
-      Object.assign(patch, { recorrencia: { tipo: f.rec, dias: f.rec === 'semanal' ? f.dias : [] }, inicio: t.inicio || f.data || hoje(), data: null, semana: null, entrada: false })
+      Object.assign(p, { recorrencia: { tipo: f.rec, dias: f.rec === 'semanal' ? f.dias : [] }, inicio: t.inicio || f.data || hoje(), data: null, semana: null, entrada: false })
     }
-    mudar('tarefa', t.id, patch)
-    onFechar()
+    return p
   }
+  function salvar() { mudar('tarefa', t.id, patch()); onFechar() }
   if (conf) return <Confirmar texto={`Excluir “${t.titulo}”?`} onSim={() => { remover('tarefa', t.id); onFechar() }} onNao={() => setConf(false)} />
+  if (colocar) return <ColocarNoDia t={{ ...t, ...patch() }} onFechar={onFechar} />
   return (
     <Sheet titulo="Tarefa" onFechar={onFechar}>
       <div className="field"><label htmlFor="et-t">Nome</label><input type="text" id="et-t" value={f.titulo} onChange={(e) => set('titulo', e.target.value)} /></div>
+      <div className="field"><label htmlFor="et-d">Descrição</label><textarea id="et-d" value={f.descricao} onChange={(e) => set('descricao', e.target.value)} placeholder="Detalhes, links, o que for útil" /></div>
+      <div className="field"><label>Lista de tópicos</label><Topicos lista={f.subtarefas} onChange={(v) => set('subtarefas', v)} /></div>
+      <div className="field"><label>Quanto tempo vai levar?</label><Estimativa valor={f.estimativa} onChange={(v) => set('estimativa', v)} /></div>
       <div className="field"><label htmlFor="et-p">Projeto</label><OpcoesProjeto id="et-p" valor={f.projetoId} onChange={(v) => set('projetoId', v)} /></div>
       <div className="field"><label>Repetir</label>
         <div className="chips">{[['nao', 'Não repete'], ['diaria', 'Todo dia'], ['semanal', 'Dias da semana'], ['mensal', 'Todo mês']].map(([k, l]) => <button type="button" key={k} className="chip" aria-pressed={f.rec === k} onClick={() => set('rec', k)}>{l}</button>)}</div>
         {f.rec === 'semanal' && <div className="chips" style={{ marginTop: 8 }}>{DSEM3.map((d, i) => <button type="button" key={i} className="chip" aria-pressed={f.dias.includes(i)} onClick={() => set('dias', f.dias.includes(i) ? f.dias.filter((x) => x !== i) : [...f.dias, i])}>{d}</button>)}</div>}
       </div>
-      {f.rec === 'nao' && <div className="field"><label htmlFor="et-d">Dia</label><input type="date" id="et-d" value={f.data || ''} onChange={(e) => set('data', e.target.value)} /></div>}
-      {f.rec !== 'nao' && <div className="field"><label htmlFor="et-d">Começa em</label><input type="date" id="et-d" value={f.data || t.inicio || hoje()} onChange={(e) => set('data', e.target.value)} /></div>}
+      {f.rec === 'nao' ? (
+        <div className="field"><label htmlFor="et-dia">Dia</label>
+          <div className="inline"><input type="date" id="et-dia" value={f.data || ''} onChange={(e) => set('data', e.target.value)} style={{ maxWidth: 200 }} />
+            {f.data && <button type="button" className="btn sm" onClick={() => set('data', '')}>Tirar do dia</button>}
+            <button type="button" className="btn sm" onClick={() => setColocar(true)}><Ico n="cal" /> Colocar num dia ou bloco</button></div></div>
+      ) : <div className="field"><label htmlFor="et-dia">Começa em</label><input type="date" id="et-dia" value={f.data || t.inicio || hoje()} onChange={(e) => set('data', e.target.value)} /></div>}
       {f.rec === 'nao' && <label className="chk-sm" style={{ marginBottom: 14 }}><input type="checkbox" checked={f.prioridade} onChange={(e) => set('prioridade', e.target.checked)} /> Prioridade do dia</label>}
-      <div className="field"><label>Etapas</label>
-        <ul className="subtasks">{f.subtarefas.map((s, i) => (
-          <li key={i}><input type="checkbox" checked={!!s.f} onChange={() => set('subtarefas', f.subtarefas.map((x, j) => (j === i ? { ...x, f: !x.f } : x)))} aria-label={'Concluir etapa ' + s.t} />
-            <span style={{ flex: 1, textDecoration: s.f ? 'line-through' : 'none' }}>{s.t}</span>
-            <button className="iconbtn" onClick={() => set('subtarefas', f.subtarefas.filter((_, j) => j !== i))} aria-label="Remover etapa"><Ico n="trash" s={15} /></button></li>
-        ))}</ul>
-        <form className="inline" style={{ display: 'flex', gap: 8 }} onSubmit={(e) => { e.preventDefault(); if (nova.trim()) { set('subtarefas', [...f.subtarefas, { t: nova.trim(), f: false }]); setNova('') } }}>
-          <input type="text" value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Nova etapa" aria-label="Nova etapa" /><button className="btn sm" type="submit">Adicionar</button>
-        </form>
-      </div>
-      <div className="field"><label htmlFor="et-n">Notas</label><textarea id="et-n" value={f.notas} onChange={(e) => set('notas', e.target.value)} /></div>
+      <div className="field"><label>Fotos</label><Fotos lista={f.fotos} onChange={(v) => set('fotos', v)} /></div>
       <div className="navrow"><button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Excluir</button><button className="btn pri" onClick={salvar}>Salvar</button></div>
+    </Sheet>
+  )
+}
+
+/* Escolher o dia (e o bloco) de uma tarefa, vendo quanto tempo cada dia já tem planejado. */
+export function ColocarNoDia({ t, onFechar, semanaInicial }) {
+  const { lista, mudar, lote, toast } = useStore()
+  const [seg, setSeg] = useState(semanaInicial || segunda(t.data || hoje()))
+  const [dia, setDia] = useState(t.data || '')
+  const tarefas = lista('tarefa')
+  const blocos = lista('bloco')
+  const dias = Array.from({ length: 7 }, (_, i) => addD(seg, i))
+  const doDia = (d) => tarefasDoDia(tarefas, d).filter((x) => x.id !== t.id)
+  const blocosDia = dia ? blocos.filter((b) => b.data === dia).sort((a, b) => a.inicio - b.inicio) : []
+  function colocar(blocoId) {
+    const ops = [{ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { ...t, data: dia, semana: null, entrada: false } }]
+    for (const b of blocos) {
+      const tem = (b.tarefas || []).includes(t.id)
+      if (b.id === blocoId && !tem) ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []), t.id] } })
+      if (b.id !== blocoId && tem) ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: b.tarefas.filter((x) => x !== t.id) } })
+    }
+    lote(ops)
+    toast('Tarefa colocada em ' + curto(dia))
+    onFechar()
+  }
+  return (
+    <Sheet titulo="Colocar num dia" onFechar={onFechar}>
+      <p className="muted small" style={{ marginTop: -6 }}>{t.titulo}{t.estimativa ? ` · ${fmtMin(t.estimativa)}` : ''}</p>
+      <div className="toolbar" style={{ justifyContent: 'space-between' }}>
+        <button className="btn sm" onClick={() => setSeg(addD(seg, -7))} aria-label="Semana anterior"><Ico n="left" /></button>
+        <span className="small muted">semana de {curto(seg)}</span>
+        <button className="btn sm" onClick={() => setSeg(addD(seg, 7))} aria-label="Próxima semana"><Ico n="right" /></button>
+      </div>
+      <div className="diasel">
+        {dias.map((d) => { const ts = doDia(d); const min = somaEstimativa(ts); return (
+          <button key={d} className="diaopt" aria-pressed={dia === d} onClick={() => setDia(d)}>
+            <b>{DSEM3[new Date(d + 'T12:00').getDay()]} {new Date(d + 'T12:00').getDate()}</b>
+            <span>{ts.length} tarefa{ts.length === 1 ? '' : 's'}{min ? ` · ${fmtMin(min)}` : ''}</span>
+          </button>) })}
+      </div>
+      {dia && <>
+        <h2>Em qual bloco?</h2>
+        <div className="grid1">
+          {blocosDia.map((b) => { const ocup = somaEstimativa((b.tarefas || []).map((id) => tarefas.find((x) => x.id === id)).filter(Boolean).filter((x) => x.id !== t.id)); const cap = b.fim - b.inicio; return (
+            <button key={b.id} className={`bopt a-${b.area || 'neutro'}`} onClick={() => colocar(b.id)}>
+              <span><b>{b.nome}</b> <span className="num">{hhmm(b.inicio)}–{hhmm(b.fim)}</span></span>
+              <span className="small">{fmtMin(ocup) || '0 min'} de {fmtMin(cap)} ocupados</span>
+            </button>) })}
+          <button className="btn" onClick={() => colocar(null)}>Só no dia, sem bloco</button>
+        </div>
+        {!blocosDia.length && <p className="small muted">Este dia ainda não tem blocos. Monte os blocos em Semana › Blocos.</p>}
+      </>}
     </Sheet>
   )
 }
@@ -283,7 +384,7 @@ export function Mapa({ onFechar, ir }) {
       <div className="chips">
         <button className="chip" onClick={() => vai('habitos')}><Ico n="habitos" s={15} /> Hábitos</button>
         <button className="chip" onClick={() => vai('revisao')}><Ico n="revisao" s={15} /> Revisão semanal</button>
-        <button className="chip" onClick={() => vai('revisao')}><Ico n="entrada" s={15} /> Caixa de entrada · {entrada}</button>
+        <button className="chip" onClick={() => vai('entrada')}><Ico n="entrada" s={15} /> Caixa de entrada · {entrada}</button>
         <button className="chip" onClick={() => vai('ajustes')}><Ico n="ajustes" s={15} /> Ajustes e backup</button>
       </div>
     </Sheet>

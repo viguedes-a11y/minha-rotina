@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { EditarTarefa, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa } from '../ui'
-import { AREAS, addD, cicloAtual, curto, dur, hhmm, hoje, longo, minutosAgora, saudacao, segunda, tarefasDoDia, feitaEm, novoId } from '../util'
+import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa } from '../ui'
+import { AREAS, addD, aPlanejar, cicloAtual, curto, dur, fimCiclo, fmtMin, hhmm, hoje, longo, minutosAgora, rotuloSemana, saudacao, segunda, somaEstimativa, tarefasDoDia, feitaEm, novoId } from '../util'
 
 const PX = 1.2
 
 export default function Hoje({ onMapa, ir }) {
-  const { lista, um, mudar } = useStore()
+  const { lista, um, mudar, criar } = useStore()
   const [data, setData] = useState(hoje())
   const [modo, setModo] = useState('lista')
   const [editando, setEditando] = useState(null)
@@ -19,24 +19,33 @@ export default function Hoje({ onMapa, ir }) {
   const atrasadas = ehHoje ? tarefas.filter((t) => !t.recorrencia && !t.entrada && t.data && t.data < data && !t.feita) : []
   const visao = um('visao', 'principal')
   const c = cicloAtual(lista('ciclo'), data)
-  const semanaTxt = c.ciclo ? ` · semana ${c.semana} de 12` : ''
   const revisada = lista('revisao').some((r) => r.semana === segunda(data))
   const dow = new Date(data + 'T12:00').getDay()
 
   const prio = pri.length
+  const minutosDia = somaEstimativa(doDia.filter((t) => !feitaEm(t, data)))
   return (
     <div className="painel">
       <div className="col">
-        <Head eyebrow={longo(data) + semanaTxt} titulo={ehHoje ? 'Meu painel' : longo(data).split(',')[0]} q="Com calma, um passo de cada vez" onMapa={onMapa} />
+        <div className="data-topo"><Head titulo={longo(data)} onMapa={onMapa} /></div>
         <div className="hello">
-          <div className="foto"><Img src={(visao && visao.fotoPainel) || '/fotos/flores.jpg'} /></div>
+          <div className="foto"><Img src={(visao && visao.fotoPainel) || '/fotos/valencia.jpg'} />
+            <span className="fotoswap"><FotoBotao onFoto={(u) => (visao ? mudar('visao', 'principal', { fotoPainel: u }) : criar('visao', { id: 'principal', fotoPainel: u }))} /></span></div>
           <div className="txt">
             <div className="oi">{saudacao()} <span style={{ fontSize: 20, color: 'var(--ink-2)' }}>♡</span></div>
             <blockquote>“{(visao && visao.frase) || 'Escolho com calma e levo até o fim o que começo.'}”</blockquote>
             <div className="dchips">
-              <div className="dchip"><Ico n="cal" s={12} /> <b>{longo(data).split(',')[0]}</b>{longo(data).split(', ')[1]}</div>
-              <div className="dchip"><Ico n="ciclo" s={12} /> <b>{c.ciclo ? `Semana ${c.semana} de 12` : 'Ciclo'}</b>{c.ciclo ? c.ciclo.nome : c.proximo ? 'começa ' + curto(c.proximo.inicio) : 'sem ciclo'}</div>
-              <div className="dchip"><Ico n="star" s={12} /> <b>{prio} de 3</b>prioridades</div>
+              <a className="dchip link" href="#ciclo" title="Abrir o ciclo">
+                <span className="dl">Ciclo atual</span>
+                <b>{c.ciclo ? rotuloSemana(c) : c.proximo ? 'começa ' + curto(c.proximo.inicio) : 'nenhum'}</b>
+                <span>{c.ciclo ? 'até ' + curto(fimCiclo(c.ciclo)) : 'ver ciclos'} ›</span>
+              </a>
+              <button className="dchip link" onClick={() => { setModo('lista'); setTimeout(() => document.getElementById('prioridades')?.scrollIntoView({ behavior: 'smooth' }), 50) }}>
+                <span className="dl">Prioridades</span><b>{prio} de 3</b><span>ver lista ›</span>
+              </button>
+              <button className="dchip link" onClick={() => setModo('tempo')}>
+                <span className="dl">Tempo planejado</span><b>{fmtMin(minutosDia) || '0 min'}</b><span>ver o dia ›</span>
+              </button>
             </div>
           </div>
         </div>
@@ -44,10 +53,10 @@ export default function Hoje({ onMapa, ir }) {
         <h2>Atalhos</h2>
         <div className="tiles">
           {[['visao', '/fotos/casa.jpg', 'Visão'], ['ciclo', '/fotos/planner.jpg', 'Ciclo'], ['projetos', '/fotos/notas.jpg', 'Projetos'], ['semana', '/fotos/cafe.jpg', 'Semana'],
-            ['habitos', '/fotos/vasos.jpg', 'Hábitos'], ['revisao', '/fotos/caneta.jpg', 'Revisão'], ['#tempo', '/fotos/vela.jpg', 'Meu dia'], ['#nova', '/fotos/cha.jpg', 'Tarefa']].map(([r, f, l]) => (
+            ['habitos', '/fotos/vasos.jpg', 'Hábitos'], ['revisao', '/fotos/caneta.jpg', 'Revisão'], ['#tempo', '/fotos/vela.jpg', 'Meu dia'], ['entrada', '/fotos/cha.jpg', 'Entrada']].map(([r, f, l]) => (
             <a key={r} className="tile" href={r.startsWith('#') ? undefined : '#' + r} role={r.startsWith('#') ? 'button' : undefined} tabIndex={0}
               onClick={(e) => { if (r === '#tempo') { e.preventDefault(); setModo('tempo') } if (r === '#nova') { e.preventDefault(); setNova(true) } }}>
-              <Img src={f} /><span><Ico n={r === '#tempo' ? 'hoje' : r === '#nova' ? 'plus' : r} />{l}</span>
+              <Img src={f} /><span><Ico n={r === '#tempo' ? 'hoje' : r} />{l}</span>
             </a>
           ))}
         </div>
@@ -63,7 +72,7 @@ export default function Hoje({ onMapa, ir }) {
 
         {modo === 'lista' ? (
           <>
-            <h2>Prioridades <span className="aux">{pri.length} de 3</span></h2>
+            <h2 id="prioridades">Prioridades <span className="aux">{pri.length} de 3{somaEstimativa(pri) ? ' · ' + fmtMin(somaEstimativa(pri)) : ''}</span></h2>
             {pri.length ? <ul className="tasks pri-cards">{pri.map((t) => <TaskRow key={t.id} t={t} data={data} estrela todasDoDia={doDia} onAbrir={setEditando} />)}</ul>
               : <p className="muted small">Toque na estrela de uma tarefa para torná-la prioridade. No máximo 3 por dia.</p>}
             <h2>{ehHoje ? 'Também hoje' : 'Também neste dia'}</h2>
@@ -90,7 +99,6 @@ export default function Hoje({ onMapa, ir }) {
         <p className="script mural-cap">foco no que importa ♡</p>
         <Marcos />
       </aside>
-      <div className="banner" style={{ gridColumn: '1 / -1' }}><Img src="/fotos/planta.jpg" /><div className="t"><p>Um passo de cada vez,<br />com calma e até o fim.</p><span className="heart" style={{ color: 'var(--ink-2)' }}>♡</span></div></div>
       {editando && <EditarTarefa t={editando} onFechar={() => setEditando(null)} />}
       {nova && <NovaTarefa onFechar={() => setNova(false)} padrao={{ quando: ehHoje ? 'hoje' : 'data', data }} />}
     </div>
@@ -242,7 +250,7 @@ function LinhaDoTempo({ data, doDia }) {
           {ehHoje && agora >= ini && agora <= fim && <div className="now" style={{ top: (agora - ini) * PX }}><span>agora {hhmm(agora)}</span></div>}
         </div>
       )}
-      {editar && <EditarBloco b={lista('bloco').find((x) => x.id === editar)} doDia={doDia} onFechar={() => setEditar(null)} />}
+      {editar && <EditarBloco b={lista('bloco').find((x) => x.id === editar)} onFechar={() => setEditar(null)} />}
       {conf && <Confirmar texto="Excluir este bloco?" onSim={() => { remover('bloco', conf); setSel(null); setConf(null) }} onNao={() => setConf(null)} />}
     </>
   )
@@ -250,18 +258,41 @@ function LinhaDoTempo({ data, doDia }) {
 
 const paraMin = (v) => { const [h, m] = (v || '0:0').split(':').map(Number); return h * 60 + m }
 
-function EditarBloco({ b, doDia, onFechar }) {
-  const { mudar } = useStore()
+export function EditarBloco({ b, onFechar }) {
+  const { lista, lote, remover } = useStore()
   const [f, setF] = useState(() => b ? { nome: b.nome, area: b.area || '', inicio: hhmm(b.inicio), fim: hhmm(b.fim), tarefas: b.tarefas || [] } : null)
+  const [conf, setConf] = useState(false)
   if (!b || !f) return null
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
+  const tarefas = lista('tarefa')
+  const doDia = tarefasDoDia(tarefas, b.data)
+  const soltas = aPlanejar(tarefas).filter((t) => !doDia.some((x) => x.id === t.id))
+  const escolhidas = f.tarefas.map((id) => tarefas.find((t) => t.id === id)).filter(Boolean)
+  const cap = paraMin(f.fim) - paraMin(f.inicio)
+  const ocup = somaEstimativa(escolhidas)
+  const alterna = (id) => set('tarefas', f.tarefas.includes(id) ? f.tarefas.filter((x) => x !== id) : [...f.tarefas, id])
   function salvar() {
     const i = paraMin(f.inicio), e = Math.max(paraMin(f.fim), i + 15)
-    mudar('bloco', b.id, { nome: f.nome.trim() || 'Bloco', area: f.area || null, inicio: i, fim: e, tarefas: f.tarefas })
+    const ops = [{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { nome: f.nome.trim() || 'Bloco', area: f.area || null, inicio: i, fim: e, tarefas: f.tarefas } }]
+    for (const id of f.tarefas) {
+      const t = tarefas.find((x) => x.id === id)
+      if (t && !t.recorrencia && t.data !== b.data) ops.push({ op: 'mudar', tipo: 'tarefa', id, dados: { data: b.data, semana: null, entrada: false } })
+    }
+    for (const o of lista('bloco')) {
+      if (o.id !== b.id && (o.tarefas || []).some((id) => f.tarefas.includes(id))) ops.push({ op: 'mudar', tipo: 'bloco', id: o.id, dados: { tarefas: o.tarefas.filter((id) => !f.tarefas.includes(id)) } })
+    }
+    lote(ops)
     onFechar()
   }
+  const item = (t) => (
+    <label key={t.id} className="chk-sm" style={{ padding: '5px 0' }}>
+      <input type="checkbox" checked={f.tarefas.includes(t.id)} onChange={() => alterna(t.id)} />
+      <span style={{ flex: 1 }}>{t.titulo}</span>{t.estimativa > 0 && <span className="small muted">{fmtMin(t.estimativa)}</span>}
+    </label>
+  )
+  if (conf) return <Confirmar texto="Excluir este bloco? As tarefas continuam no dia." onSim={() => { remover('bloco', b.id); onFechar() }} onNao={() => setConf(false)} />
   return (
-    <Sheet titulo="Bloco de tempo" onFechar={onFechar}>
+    <Sheet titulo={'Bloco · ' + curto(b.data)} onFechar={onFechar}>
       <div className="field"><label htmlFor="eb-n">Nome</label><input type="text" id="eb-n" value={f.nome} onChange={(e) => set('nome', e.target.value)} /></div>
       <div className="field"><label>Área</label><div className="chips">
         {Object.entries(AREAS).map(([k, l]) => <button key={k} type="button" className={`chip a-${k}`} aria-pressed={f.area === k} onClick={() => set('area', k)}><i className="dot" />{l}</button>)}
@@ -269,11 +300,15 @@ function EditarBloco({ b, doDia, onFechar }) {
         <button type="button" className="chip" aria-pressed={!f.area} onClick={() => set('area', '')}>Pausa</button>
       </div></div>
       <div className="field"><label>Horário</label><div className="inline"><input type="time" value={f.inicio} onChange={(e) => set('inicio', e.target.value)} aria-label="Início" style={{ width: 130 }} /> até <input type="time" value={f.fim} onChange={(e) => set('fim', e.target.value)} aria-label="Fim" style={{ width: 130 }} /></div></div>
-      <div className="field"><label>Tarefas deste bloco</label>
-        {doDia.length ? doDia.map((t) => <label key={t.id} className="chk-sm" style={{ padding: '4px 0' }}><input type="checkbox" checked={f.tarefas.includes(t.id)} onChange={() => set('tarefas', f.tarefas.includes(t.id) ? f.tarefas.filter((x) => x !== t.id) : [...f.tarefas, t.id])} /> {t.titulo}</label>)
-          : <span className="small muted">Nenhuma tarefa neste dia ainda.</span>}
+      <div className="field">
+        <label>Tarefas deste bloco <span className="small muted" style={{ fontWeight: 400 }}>· {fmtMin(ocup) || '0 min'} de {fmtMin(cap)}</span></label>
+        <div className={`bar a-${ocup > cap ? 'saude' : 'fin'}`}><i style={{ width: Math.min(100, cap ? (ocup / cap) * 100 : 0) + '%' }} /></div>
+        {ocup > cap && <span className="warn">Passa do tempo do bloco em {fmtMin(ocup - cap)}.</span>}
+        {doDia.length > 0 && <><span className="sub" style={{ marginTop: 6 }}>Tarefas deste dia</span>{doDia.map(item)}</>}
+        {soltas.length > 0 && <><span className="sub" style={{ marginTop: 10 }}>Tarefas sem dia (entram neste dia ao marcar)</span>{soltas.map(item)}</>}
+        {!doDia.length && !soltas.length && <span className="small muted">Nenhuma tarefa para escolher. Crie tarefas com “Planejar depois”.</span>}
       </div>
-      <div className="navrow"><span /><button className="btn pri" onClick={salvar}>Salvar</button></div>
+      <div className="navrow"><button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Excluir</button><button className="btn pri" onClick={salvar}>Salvar</button></div>
     </Sheet>
   )
 }

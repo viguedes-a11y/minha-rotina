@@ -51,7 +51,7 @@ export default function Revisao({ onMapa, ir }) {
       <div className="card">
         {passo === 0 && <>
           <h3>Esvaziar a caixa de entrada</h3>
-          <p className="muted small">Decida o destino de cada item capturado.</p>
+          <p className="muted small">Decida o destino de cada item capturado. Também dá para fazer isso a qualquer momento em <a href="#entrada">Caixa de entrada</a>.</p>
           <ul className="plain" style={{ marginTop: 12 }}>
             {entrada.map((t) => (
               <li key={t.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}>

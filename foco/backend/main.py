@@ -61,7 +61,7 @@ Base.metadata.create_all(bind=engine)
 
 TIPOS = {
     "visao", "meta", "projeto", "tarefa", "bloco", "modelo_dia", "habito",
-    "registro_habito", "revisao", "ciclo", "marco",
+    "registro_habito", "revisao", "ciclo", "marco", "config",
 }
 MAX_FOTO = 8 * 1024 * 1024
 
@@ -85,6 +85,31 @@ def semear():
 
 
 semear()
+
+
+# Ajustes de dados que rodam uma única vez (marcados em registros do tipo "config").
+MIGRACOES = [
+    ("ciclo-dezembro-2026", [
+        ("ciclo", "c2026-dez", {"nome": "Ciclo de dezembro", "inicio": "2026-11-28", "fim": "2027-01-03",
+                                "metas": [], "foto": "/fotos/valencia.jpg", "resultado": ""}),
+    ]),
+]
+
+
+def migrar():
+    with SessionLocal() as db:
+        for nome, itens in MIGRACOES:
+            marca = "migracao-" + nome
+            if db.get(Registro, marca):
+                continue
+            for tipo, rid, dados in itens:
+                if not db.get(Registro, rid):
+                    db.add(Registro(id=rid, tipo=tipo, dados=json.dumps(dados, ensure_ascii=False)))
+            db.add(Registro(id=marca, tipo="config", dados=json.dumps({"feita": agora().isoformat()})))
+            db.commit()
+
+
+migrar()
 
 # ---------------------------------------------------------------- acesso
 SENHA = os.getenv("FOCO_SENHA", "")

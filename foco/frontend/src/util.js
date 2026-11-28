@@ -61,13 +61,24 @@ export function progressoProjeto(tarefas, pid) {
 }
 
 /* ---------- ciclos ---------- */
+// Um ciclo padrão tem 12 semanas de execução + 1 de revisão. Ciclos com data de fim própria
+// (ex.: “de hoje até 3 de janeiro”) contam as semanas de segunda a domingo dentro do período.
+export const fimCiclo = (c) => c.fim || addD(c.inicio, 90)
+export const semanasCiclo = (c) => diffD(segunda(c.inicio), segunda(fimCiclo(c))) / 7 + 1
+export const semanasExecucao = (c) => (c.fim ? semanasCiclo(c) : 12)
 export function cicloAtual(ciclos, data) {
   const ord = [...ciclos].sort((a, b) => (a.inicio < b.inicio ? -1 : 1))
-  const atual = ord.find((c) => data >= c.inicio && diffD(c.inicio, data) < 91)
-  if (atual) return { ciclo: atual, semana: Math.floor(diffD(atual.inicio, data) / 7) + 1 }
+  const atual = ord.find((c) => data >= c.inicio && data <= fimCiclo(c))
+  if (atual) return { ciclo: atual, semana: diffD(segunda(atual.inicio), segunda(data)) / 7 + 1, total: semanasExecucao(atual) }
   const prox = ord.find((c) => c.inicio > data)
   return { ciclo: null, proximo: prox || null }
 }
+export const rotuloSemana = (c) => (c.ciclo ? (c.semana > c.total ? 'semana de revisão' : `semana ${c.semana} de ${c.total}`) : '')
+
+/* ---------- tempo ---------- */
+export const fmtMin = (m) => { m = +m || 0; if (!m) return ''; const h = Math.floor(m / 60), r = m % 60; return h ? `${h}h${r ? String(r).padStart(2, '0') : ''}` : `${r} min` }
+export const somaEstimativa = (ts) => ts.reduce((n, t) => n + (+t.estimativa || 0), 0)
+export const aPlanejar = (tarefas) => tarefas.filter((t) => !t.recorrencia && !t.entrada && !t.feita && !t.data)
 
 /* ---------- fotos ---------- */
 export async function reduzirImagem(file, max = 1400) {

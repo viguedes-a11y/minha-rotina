@@ -19,6 +19,11 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-11-28 | App real no mesmo formato do PlanetaZen: React + FastAPI + PostgreSQL na Railway; abre no celular e no computador; senha única; cópia de segurança em Ajustes | Pedido da usuária: “que não se perca nada” |
 | 2026-11-28 | O app mora em `foco/` dentro do repositório `minha-rotina` | Não há como criar repositório novo nesta sessão; pode ser movido depois |
 | 2026-11-28 | Estética neutra (bege, oliva, fotos suaves, painel em colunas) | Referência da usuária (`referencias/estetica-painel.jpg`) |
+| 2026-11-28 | Ciclo atual de 28/11/2026 a 03/01/2027 (“Ciclo de dezembro”); ciclos podem ter data de fim própria, foto e resultado esperado | Pedido da usuária |
+| 2026-11-28 | Tarefas com descrição, lista de tópicos, estimativa de tempo e fotos; “Planejar depois” deixa a tarefa sem dia para ser colocada num dia/bloco | Pedido da usuária |
+| 2026-11-28 | Semana › Blocos: planejar os blocos da semana e encaixar tarefas neles, vendo o tempo ocupado | Pedido da usuária |
+| 2026-11-28 | Caixa de entrada própria: anotar rápido e depois organizar (vira tarefa ou ideia de projeto e sai da entrada) | Pedido da usuária |
+| 2026-11-28 | Painel do dia mostra só a data no topo; foto de Valência no cartão (trocável) | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto
