@@ -671,3 +671,7 @@ img{max-width:100%}
 .tag-casa.reforma{background:var(--trab-t);color:var(--trab-d)}
 .tag-casa.organizacao{background:var(--cresc-t);color:var(--cresc-d)}
 .tag-casa.cuidado{background:var(--fin-t);color:var(--fin-d)}
+
+.especiais{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:6px}
+@media (min-width:700px){.especiais{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.especiais .especial{margin-bottom:0}

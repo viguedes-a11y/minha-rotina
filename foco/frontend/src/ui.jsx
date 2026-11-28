@@ -422,7 +422,8 @@ export function Mapa({ onFechar, ir }) {
         <button className="chip" onClick={() => vai('revisao')}><Ico n="revisao" s={15} /> Revisão semanal</button>
         <button className="chip" onClick={() => vai('entrada')}><Ico n="entrada" s={15} /> Caixa de entrada · {entrada}</button>
         <button className="chip" onClick={() => vai('padroes')}><Ico n="semana" s={15} /> DRD · blocos de tempo</button>
-        <button className="chip" onClick={() => vai('diaadia')}><Ico n="casa" s={15} /> Dia a dia (casa e marmitas)</button>
+        <button className="chip" onClick={() => vai('refeicoes')}><Ico n="receita" s={15} /> Refeições</button>
+        <button className="chip" onClick={() => vai('casa')}><Ico n="casa" s={15} /> Melhorias casa</button>
         <button className="chip" onClick={() => vai('compras')}><Ico n="compras" s={15} /> Lista de compras</button>
         <button className="chip" onClick={() => vai('pausas')}><Ico n="habitos" s={15} /> Pausas de 10 min</button>
         <button className="chip" onClick={() => vai('ajustes')}><Ico n="ajustes" s={15} /> Ajustes e backup</button>

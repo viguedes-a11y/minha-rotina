@@ -12,13 +12,24 @@ const LOCAIS_INICIAIS = ['Mercado', 'Feira', 'Açougue']
 const PLURAL = { dente: 'dentes', 'maço': 'maços', 'colher (sopa)': 'colheres (sopa)', 'colher (chá)': 'colheres (chá)', 'xícara': 'xícaras', lata: 'latas', caixa: 'caixas', pacote: 'pacotes' }
 const fmtQtd = (q, un) => { if (un === 'a gosto') return 'a gosto'; const n = Number(q || 0); const u = n > 1 && PLURAL[un] ? PLURAL[un] : un || ''; return `${n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ${u}`.trim() }
 
-export default function DiaADia({ onMapa, aba: abaInicial = 'casa' }) {
+/** Refeições: receitas (marmitas) e lista de compras. */
+export default function Refeicoes({ onMapa, aba: abaInicial = 'receitas' }) {
   const [aba, setAba] = useState(abaInicial)
   return (
     <>
-      <Head eyebrow="Dia a dia" titulo={aba === 'casa' ? 'Casa' : aba === 'receitas' ? 'Marmitas' : 'Compras'} q="Casa, marmitas e compras" onMapa={onMapa} />
-      <div className="toolbar" style={{ marginTop: -6 }}><Seg itens={[['casa', 'Casa'], ['receitas', 'Receitas'], ['compras', 'Lista de compras']]} valor={aba} onChange={setAba} /></div>
-      {aba === 'casa' ? <Casa /> : aba === 'receitas' ? <Receitas irCompras={() => setAba('compras')} /> : <Compras />}
+      <Head eyebrow="Dia a dia" titulo="Refeições" q="Receitas, marmitas e lista de compras" onMapa={onMapa} />
+      <div className="toolbar" style={{ marginTop: -6 }}><Seg itens={[['receitas', 'Receitas'], ['compras', 'Lista de compras']]} valor={aba} onChange={setAba} /></div>
+      {aba === 'receitas' ? <Receitas irCompras={() => setAba('compras')} /> : <Compras />}
+    </>
+  )
+}
+
+/** Melhorias casa: cuidados, pequenas reformas e organização por cômodo. */
+export function MelhoriasCasa({ onMapa }) {
+  return (
+    <>
+      <Head eyebrow="Dia a dia" titulo="Melhorias casa" q="Cuidados, pequenas reformas e organização" onMapa={onMapa} />
+      <Casa />
     </>
   )
 }

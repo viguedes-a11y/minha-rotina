@@ -24,11 +24,18 @@ export default function Projetos({ onMapa }) {
     <>
       <Head eyebrow={`${ativos.length} ativos · sem limite`} titulo="Projetos" q="O que preciso construir" onMapa={onMapa}
         botoes={<button className="rbtn" onClick={() => setForm({})} aria-label="Novo projeto" title="Novo projeto"><Ico n="plus" /></button>} />
-      <a className="especial" href="#diaadia">
-        <Img src="/fotos/casa.jpg" />
-        <div className="t"><span className="eyebrow">Dia a dia</span><b>Casa e marmitas</b><span className="small muted">Cuidados da casa, reformas, organização, receitas e compras</span></div>
-        <Ico n="right" />
-      </a>
+      <div className="especiais">
+        <a className="especial" href="#refeicoes">
+          <Img src="/fotos/salada.jpg" />
+          <div className="t"><span className="eyebrow">Dia a dia</span><b>Refeições</b><span className="small muted">Receitas e lista de compras</span></div>
+          <Ico n="right" />
+        </a>
+        <a className="especial" href="#casa">
+          <Img src="/fotos/casa.jpg" />
+          <div className="t"><span className="eyebrow">Dia a dia</span><b>Melhorias casa</b><span className="small muted">Cuidados, reformas e organização</span></div>
+          <Ico n="right" />
+        </a>
+      </div>
       <h2>Ativos <span className="aux">ordem de prioridade</span></h2>
       <div className="plist">
         {ativos.map((p, i) => {
