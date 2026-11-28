@@ -30,15 +30,15 @@ export default function Padroes({ onMapa, ir }) {
 
   return (
     <>
-      <Head eyebrow="Como organizo meu tempo" titulo="Padrões de tempo" q="Cada semana usa um padrão de blocos" onMapa={onMapa}
-        botoes={<button className="rbtn" onClick={() => setEditar(criar('padrao', { nome: 'Novo padrão', principal: !padroes.length, dias: {} }))} aria-label="Novo padrão" title="Novo padrão"><Ico n="plus" /></button>} />
-      <p className="muted small" style={{ marginTop: -6 }}>Um padrão diz quais blocos cada dia da semana tem, por exemplo “Rotina normal” e “Férias”. Em <a href="#semana">Semana › Blocos</a> você escolhe o padrão da semana e encaixa as tarefas nos blocos.</p>
+      <Head eyebrow="Como organizo meu tempo" titulo="DRD" q="Meus modelos de blocos de tempo" onMapa={onMapa}
+        botoes={<button className="rbtn" onClick={() => setEditar(criar('padrao', { nome: 'Novo DRD', principal: !padroes.length, dias: {} }))} aria-label="Novo DRD" title="Novo DRD"><Ico n="plus" /></button>} />
+      <p className="muted small" style={{ marginTop: -6 }}>Cada DRD diz quais blocos cada dia da semana tem, por exemplo “Rotina normal” e “Férias”. Em <a href="#semana">Semana › Blocos</a> você escolhe o DRD da semana e encaixa as tarefas nos blocos.</p>
       <div className="grid1" style={{ marginTop: 14 }}>
         {padroes.map((p) => (
           <div key={p.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="row-actions" style={{ justifyContent: 'space-between' }}>
               <h3>{p.nome}</h3>
-              {p.principal ? <span className="tag a-fin">Padrão principal</span> : <button className="btn sm" onClick={() => principal(p)}>Tornar principal</button>}
+              {p.principal ? <span className="tag a-fin">DRD principal</span> : <button className="btn sm" onClick={() => principal(p)}>Tornar principal</button>}
             </div>
             <span className="small muted">{resumoPadrao(p)}</span>
             <div className="row-actions">
@@ -47,7 +47,7 @@ export default function Padroes({ onMapa, ir }) {
             </div>
           </div>
         ))}
-        {!padroes.length && <div className="vazio">Nenhum padrão ainda.<button className="btn sm pri" onClick={() => setEditar(criar('padrao', { nome: 'Rotina normal', principal: true, dias: {} }))}><Ico n="plus" /> Criar padrão</button></div>}
+        {!padroes.length && <div className="vazio">Nenhum DRD ainda.<button className="btn sm pri" onClick={() => setEditar(criar('padrao', { nome: 'Rotina normal', principal: true, dias: {} }))}><Ico n="plus" /> Criar DRD</button></div>}
       </div>
       {editar && <EditarPadrao id={editar} onFechar={() => setEditar(null)} />}
     </>
@@ -79,12 +79,12 @@ function EditarPadrao({ id, onFechar }) {
   function salvar() {
     const limpo = {}
     for (const k of ORDEM_DIAS) limpo[String(k)] = (dias[k] || []).map(({ _k, ...b }) => ({ ...b, nome: (b.nome || '').trim() || 'Bloco', fim: Math.max(b.fim, b.inicio + 15) })).sort((a, b) => a.inicio - b.inicio)
-    mudar('padrao', id, { nome: nome.trim() || 'Padrão', dias: limpo })
+    mudar('padrao', id, { nome: nome.trim() || 'DRD', dias: limpo })
     onFechar()
   }
-  if (conf) return <Confirmar texto={`Excluir o padrão “${p.nome}”? Os blocos já criados nas semanas continuam.`} onSim={() => { remover('padrao', id); onFechar() }} onNao={() => setConf(false)} />
+  if (conf) return <Confirmar texto={`Excluir o DRD “${p.nome}”? Os blocos já criados nas semanas continuam.`} onSim={() => { remover('padrao', id); onFechar() }} onNao={() => setConf(false)} />
   return (
-    <Sheet titulo="Editar padrão" onFechar={onFechar} largo>
+    <Sheet titulo="Editar DRD" onFechar={onFechar} largo>
       <div className="field"><label htmlFor="pd-n">Nome</label><input type="text" id="pd-n" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Férias da minha filha" /></div>
       <div className="chips" role="tablist" aria-label="Dia da semana">
         {ORDEM_DIAS.map((d) => <button key={d} className="chip" role="tab" aria-pressed={dia === d} onClick={() => setDia(d)}>{DSEM3[d]} <span className="small muted">{(dias[d] || []).length}</span></button>)}
@@ -110,7 +110,7 @@ function EditarPadrao({ id, onFechar }) {
         <button className="btn sm" onClick={() => copiar(ORDEM_DIAS)}>Copiar para todos os dias</button>
       </div>
       <div className="navrow">
-        {lista('padrao').length > 1 ? <button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Excluir padrão</button> : <span />}
+        {lista('padrao').length > 1 ? <button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Excluir DRD</button> : <span />}
         <button className="btn pri" onClick={salvar}>Salvar</button>
       </div>
     </Sheet>

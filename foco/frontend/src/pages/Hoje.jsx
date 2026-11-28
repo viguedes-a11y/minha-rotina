@@ -223,7 +223,7 @@ function LinhaDoTempo({ data, doDia }) {
 
   function aplicarPadrao(p) {
     lote(doPadrao(p).map((x) => ({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { nome: x.nome, area: x.area ?? null, inicio: x.inicio, fim: x.fim, data, tarefas: [], feito: false } })))
-    toast('Padrão “' + p.nome + '” aplicado neste dia')
+    toast('DRD “' + p.nome + '” aplicado neste dia')
   }
   function mover(ds, dd) {
     const novo = { ...b, inicio: b.inicio + ds, fim: b.fim + ds + dd }
@@ -279,7 +279,7 @@ function LinhaDoTempo({ data, doDia }) {
           Nenhum bloco planejado para este dia.
           <div className="row-actions" style={{ justifyContent: 'center' }}>
             {padroes.filter((p) => doPadrao(p).length).map((p) => <button key={p.id} className="btn sm pri" onClick={() => aplicarPadrao(p)}>Usar “{p.nome}”</button>)}
-            <a className="btn sm" href="#padroes">Padrões de tempo</a>
+            <a className="btn sm" href="#padroes">Editar DRD</a>
             <button className="btn sm" onClick={novoBloco}><Ico n="plus" /> Bloco vazio</button>
           </div>
         </div>

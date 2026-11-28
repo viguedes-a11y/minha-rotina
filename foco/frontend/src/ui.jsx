@@ -385,7 +385,7 @@ export function Mapa({ onFechar, ir }) {
         <button className="chip" onClick={() => vai('habitos')}><Ico n="habitos" s={15} /> Hábitos</button>
         <button className="chip" onClick={() => vai('revisao')}><Ico n="revisao" s={15} /> Revisão semanal</button>
         <button className="chip" onClick={() => vai('entrada')}><Ico n="entrada" s={15} /> Caixa de entrada · {entrada}</button>
-        <button className="chip" onClick={() => vai('padroes')}><Ico n="semana" s={15} /> Padrões de tempo</button>
+        <button className="chip" onClick={() => vai('padroes')}><Ico n="semana" s={15} /> DRD · blocos de tempo</button>
         <button className="chip" onClick={() => vai('ajustes')}><Ico n="ajustes" s={15} /> Ajustes e backup</button>
       </div>
     </Sheet>

@@ -147,7 +147,7 @@ function Blocos({ seg, onColocar, onAbrir }) {
     lote(ops)
     setTrocar(null)
     const n = ops.filter((o) => o.tipo === 'bloco' && o.op === 'criar').length
-    toast(n ? `Padrão “${p.nome}” aplicado: ${n} blocos` : `O padrão “${p.nome}” não tem blocos para ${quais.length > 1 ? 'esses dias' : 'este dia'}`)
+    toast(n ? `DRD “${p.nome}” aplicado: ${n} blocos` : `O DRD “${p.nome}” não tem blocos para ${quais.length > 1 ? 'esses dias' : 'este dia'}`)
   }
   function novoBloco(d) {
     const bs = blocos.filter((b) => b.data === d).sort((a, b) => a.inicio - b.inicio)
@@ -160,14 +160,14 @@ function Blocos({ seg, onColocar, onAbrir }) {
   return (
     <>
       <div className="card" style={{ marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div className="row-actions" style={{ justifyContent: 'space-between' }}><span className="eyebrow">Padrão de tempo desta semana</span><a className="small" href="#padroes">Editar padrões ›</a></div>
+        <div className="row-actions" style={{ justifyContent: 'space-between' }}><span className="eyebrow">DRD desta semana</span><a className="small" href="#padroes">Editar DRD ›</a></div>
         <div className="chips">
           {padroes.map((p) => <button key={p.id} className="chip" aria-pressed={!!atual && atual.id === p.id} onClick={() => usarPadrao(p)}>{p.nome}{p.principal ? ' ★' : ''}</button>)}
-          {!padroes.length && <a className="btn sm pri" href="#padroes"><Ico n="plus" /> Criar um padrão</a>}
+          {!padroes.length && <a className="btn sm pri" href="#padroes"><Ico n="plus" /> Criar um DRD</a>}
         </div>
         <p className="small muted" style={{ margin: 0 }}>{blocos.some((b) => b.data >= seg && b.data <= dias[6])
           ? 'Toque num bloco para editar ou encaixar tarefas. O que você muda aqui vale só para esta semana.'
-          : 'Esta semana ainda não tem blocos. Toque num padrão para criar os blocos' + (futuros.length && futuros.length < 7 ? ' dos dias que faltam.' : '.')}</p>
+          : 'Esta semana ainda não tem blocos. Toque num DRD para criar os blocos' + (futuros.length && futuros.length < 7 ? ' dos dias que faltam.' : '.')}</p>
       </div>
       <div className="planejar">
         <section className="aplanejar">
@@ -216,7 +216,7 @@ function Blocos({ seg, onColocar, onAbrir }) {
         </section>
       </div>
       {editar && <EditarBloco b={blocos.find((x) => x.id === editar)} onFechar={() => setEditar(null)} />}
-      {trocar && <Confirmar texto={`Trocar os blocos de ${curto(trocar.quais[0])} a ${curto(trocar.quais[trocar.quais.length - 1])} pelo padrão “${trocar.p.nome}”? As tarefas continuam nos dias, só saem dos blocos.`} sim="Trocar" onSim={() => usarPadrao(trocar.p, trocar.quais, true)} onNao={() => setTrocar(null)} />}
+      {trocar && <Confirmar texto={`Trocar os blocos de ${curto(trocar.quais[0])} a ${curto(trocar.quais[trocar.quais.length - 1])} pelo DRD “${trocar.p.nome}”? As tarefas continuam nos dias, só saem dos blocos.`} sim="Trocar" onSim={() => usarPadrao(trocar.p, trocar.quais, true)} onNao={() => setTrocar(null)} />}
     </>
   )
 }
