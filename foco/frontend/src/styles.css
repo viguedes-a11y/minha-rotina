@@ -664,3 +664,10 @@ img{max-width:100%}
 .sessoes li:last-child{border-bottom:0}
 .sessoes .s-data{font-size:12px;color:var(--ink-3);min-width:46px}
 .sessoes .s-t{flex:1;min-width:0}
+
+.chips.comodos{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chips.comodos .chip{flex:none}
+.tag-casa{font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:4px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.tag-casa.reforma{background:var(--trab-t);color:var(--trab-d)}
+.tag-casa.organizacao{background:var(--cresc-t);color:var(--cresc-d)}
+.tag-casa.cuidado{background:var(--fin-t);color:var(--fin-d)}

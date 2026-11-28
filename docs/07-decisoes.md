@@ -33,6 +33,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-11-28 | Página própria de cada projeto, só para ver; edição no botão Editar | Pedido da usuária |
 | 2026-11-28 | Projeto especial Marmitas: receitas (25 trazidas do antigo Marmitas da Semana, opcionalmente) e lista de compras agrupada pelo local de compra | Pedido da usuária |
 | 2026-11-28 | Horas trabalhadas por projeto e subprojeto: registros (sessões) criados pelo modo foco ou lançados à mão | Pedido da usuária |
+| 2026-11-28 | “Projeto especial” vira **Dia a dia**: Casa (cuidados, pequenas reformas e organização por cômodo), Receitas e Lista de compras | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

@@ -4,6 +4,7 @@ import { useStore } from '../store'
 import { fmtMin, novoId } from '../util'
 import { Confirmar, FotoBotao, Head, Ico, Img, Seg, Sheet } from '../ui'
 import RECEITAS_MARMITAS from '../receitasMarmitas.json'
+import Casa from './Casa'
 
 const CATEGORIAS = ['Proteína', 'Carboidrato', 'Legumes', 'Jantar', 'Café da manhã', 'Lanche', 'Outro']
 const UNIDADES = ['g', 'kg', 'ml', 'l', 'un', 'dente', 'maço', 'colher (sopa)', 'colher (chá)', 'xícara', 'lata', 'caixa', 'pacote', 'a gosto']
@@ -11,13 +12,13 @@ const LOCAIS_INICIAIS = ['Mercado', 'Feira', 'Açougue']
 const PLURAL = { dente: 'dentes', 'maço': 'maços', 'colher (sopa)': 'colheres (sopa)', 'colher (chá)': 'colheres (chá)', 'xícara': 'xícaras', lata: 'latas', caixa: 'caixas', pacote: 'pacotes' }
 const fmtQtd = (q, un) => { if (un === 'a gosto') return 'a gosto'; const n = Number(q || 0); const u = n > 1 && PLURAL[un] ? PLURAL[un] : un || ''; return `${n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ${u}`.trim() }
 
-export default function Cozinha({ onMapa, aba: abaInicial = 'receitas' }) {
+export default function DiaADia({ onMapa, aba: abaInicial = 'casa' }) {
   const [aba, setAba] = useState(abaInicial)
   return (
     <>
-      <Head eyebrow="Projeto especial" titulo="Marmitas" q="Receitas e compras da semana" onMapa={onMapa} />
-      <div className="toolbar" style={{ marginTop: -6 }}><Seg itens={[['receitas', 'Receitas'], ['compras', 'Lista de compras']]} valor={aba} onChange={setAba} /></div>
-      {aba === 'receitas' ? <Receitas irCompras={() => setAba('compras')} /> : <Compras />}
+      <Head eyebrow="Dia a dia" titulo={aba === 'casa' ? 'Casa' : aba === 'receitas' ? 'Marmitas' : 'Compras'} q="Casa, marmitas e compras" onMapa={onMapa} />
+      <div className="toolbar" style={{ marginTop: -6 }}><Seg itens={[['casa', 'Casa'], ['receitas', 'Receitas'], ['compras', 'Lista de compras']]} valor={aba} onChange={setAba} /></div>
+      {aba === 'casa' ? <Casa /> : aba === 'receitas' ? <Receitas irCompras={() => setAba('compras')} /> : <Compras />}
     </>
   )
 }
