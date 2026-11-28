@@ -595,3 +595,7 @@ img{max-width:100%}
 /* Blocos sem projeto ficam neutros; só os de projeto têm cor. */
 .sem-projeto{--c:var(--neutro);--t:var(--surface-2);--d:var(--ink-2)}
 .tsem li.sem-p .dot{background:var(--neutro)}
+
+.a-rotina{--c:#b5aa9a;--t:#efe9e0;--d:#6b6155}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .a-rotina{--c:#9a907f;--t:#35312b;--d:#d8d0c3}}
+:root[data-theme="dark"] .a-rotina{--c:#9a907f;--t:#35312b;--d:#d8d0c3}

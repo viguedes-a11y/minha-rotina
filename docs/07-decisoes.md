@@ -28,6 +28,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-11-28 | Os padrões de tempo se chamam **DRD** no app (método de Geronimo Theml, referência da usuária) | Pedido da usuária |
 | 2026-11-28 | Cor por projeto; blocos ligados a um projeto usam a cor dele | Pedido da usuária |
 | 2026-11-28 | Aba “Pausas de 10 min”: ritmo de 30 min de trabalho + 10 min de casa; escolher as tarefas da casa de cada dia | Pedido da usuária |
+| 2026-11-28 | Blocos do DRD ligados a projetos (cada projeto com sua cor); blocos sem projeto ficam neutros; nova opção “Rotina e autocuidado” para refeições, banho, skincare | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

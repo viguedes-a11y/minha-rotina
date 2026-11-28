@@ -71,7 +71,7 @@ function TempoSemana({ dias }) {
   for (const d of ORDEM_DIAS) for (const b of (dias || {})[String(d)] || []) {
     const p = b.projetoId ? um('projeto', b.projetoId) : null
     const k = p ? 'p:' + p.id : 'a:' + (b.area || 'pausa')
-    const nome = p ? p.nome : b.area ? (AREAS[b.area] || 'Geral') : 'Pausas e descanso'
+    const nome = p ? p.nome : b.area === 'rotina' ? 'Rotina e autocuidado' : b.area ? (AREAS[b.area] || 'Geral') : 'Pausas e descanso'
     if (!tot[k]) tot[k] = { k, nome, min: 0, b, projeto: !!p }
     tot[k].min += b.fim - b.inicio
   }
