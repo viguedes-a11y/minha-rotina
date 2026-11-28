@@ -495,3 +495,11 @@ h3{font-family:var(--serif);font-weight:500;font-size:22px}
 .swap.mini{width:26px;height:26px;padding:0;justify-content:center;border-radius:50%;opacity:.7;position:relative}
 .swap.mini:hover{opacity:1}
 .hello .fotoswap{right:8px;bottom:8px}
+
+.pthumb{position:relative;width:64px;height:64px}
+.pthumb img,.pthumb .vazio-f{width:64px;height:64px;border-radius:14px;object-fit:cover;display:block}
+.pthumb .vazio-f{background:var(--t)}
+.pt-lapis{position:absolute;right:-4px;bottom:-4px}
+.pt-lapis .swap.mini{width:24px;height:24px;opacity:.85;box-shadow:var(--shadow)}
+.cover.sem-foto{height:110px;background:var(--surface-2);border:1px dashed var(--line)}
+@media (max-width:1179px){.planejar .aplanejar{order:2}}

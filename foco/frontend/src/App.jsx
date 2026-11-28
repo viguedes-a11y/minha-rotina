@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Component, useCallback, useEffect, useState } from 'react'
 import { api, getToken, setToken } from './api'
 import { StoreProvider, useStore } from './store'
 import { Ico, Mapa, NovaTarefa } from './ui'
@@ -15,6 +15,23 @@ import Entrada from './pages/Entrada'
 const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada' }
 const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada }
 const rotaAtual = () => { const h = location.hash.slice(1); return ROTAS[h] ? h : 'hoje' }
+
+class Protecao extends Component {
+  constructor(p) { super(p); this.state = { erro: null } }
+  static getDerivedStateFromError(erro) { return { erro } }
+  componentDidUpdate(prev) { if (prev.rota !== this.props.rota && this.state.erro) this.setState({ erro: null }) }
+  render() {
+    if (!this.state.erro) return this.props.children
+    return (
+      <div className="card" style={{ marginTop: 20 }}>
+        <h3>Esta tela teve um problema</h3>
+        <p className="muted small">Seus dados estão salvos. Tire um print desta mensagem e mande para o Claude corrigir.</p>
+        <pre className="small" style={{ whiteSpace: 'pre-wrap', background: 'var(--surface-2)', padding: 10, borderRadius: 8, overflowX: 'auto' }}>{String(this.state.erro && (this.state.erro.stack || this.state.erro.message || this.state.erro)).slice(0, 600)}</pre>
+        <div className="row-actions" style={{ marginTop: 10 }}><a className="btn pri" href="#hoje" onClick={() => this.setState({ erro: null })}>Voltar ao painel</a><button className="btn" onClick={() => this.setState({ erro: null })}>Tentar de novo</button></div>
+      </div>
+    )
+  }
+}
 
 export default function App() {
   const [token, setTk] = useState(getToken())
@@ -77,7 +94,7 @@ function Casca({ onSair }) {
         <button className="navi" onClick={() => setMapa(true)}><Ico n="map" /><span>Mapa da hierarquia</span></button>
         <div className="foot">{it('ajustes', 'Ajustes e backup')}</div>
       </nav>
-      <main><div className={'wrap' + (rota === 'semana' ? ' wide' : rota === 'hoje' ? ' painel-wrap' : '')}><Pagina ir={ir} onMapa={() => setMapa(true)} onSair={onSair} /></div></main>
+      <main><div className={'wrap' + (rota === 'semana' ? ' wide' : rota === 'hoje' ? ' painel-wrap' : '')}><Protecao rota={rota}><Pagina ir={ir} onMapa={() => setMapa(true)} onSair={onSair} /></Protecao></div></main>
       <nav className="bnav" aria-label="Navegação">
         {bt('hoje')}{bt('semana')}
         <button className="fab" onClick={() => setNova(true)} aria-label="Nova tarefa"><Ico n="plus" /></button>

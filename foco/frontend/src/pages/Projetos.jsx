@@ -4,7 +4,7 @@ import { AREAS, curto, hoje, porOrdem, progressoProjeto } from '../util'
 import { Bar, Confirmar, EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Sheet, Tag, TaskRow } from '../ui'
 
 export default function Projetos({ onMapa }) {
-  const { lista, lote } = useStore()
+  const { lista, lote, mudar } = useStore()
   const [aberto, setAberto] = useState(null)
   const [form, setForm] = useState(null)
   const todos = lista('projeto')
@@ -30,7 +30,7 @@ export default function Projetos({ onMapa }) {
           const subs = todos.filter((s) => s.paiId === p.id)
           return (
             <div key={p.id} className={`pcard a-${p.area}`}>
-              {p.foto ? <Img src={p.foto} /> : <div style={{ width: 64, height: 64, borderRadius: 14, background: 'var(--t)' }} />}
+              <div className="pthumb">{p.foto ? <Img src={p.foto} /> : <div className="vazio-f" />}<span className="pt-lapis"><FotoBotao icone rotulo="Trocar foto do projeto" onFoto={(u) => mudar('projeto', p.id, { foto: u })} /></span></div>
               <div className="pm">
                 <span className="small muted">{i + 1}º · <Tag a={p.area} />{subs.length > 0 && ` · ${subs.length} subprojeto${subs.length > 1 ? 's' : ''}`}</span>
                 <button className="pn" onClick={() => setAberto(p.id)}>{p.nome}</button>
@@ -125,7 +125,8 @@ function DetalheProjeto({ id, onFechar, onEditar, onAbrir }) {
   return (
     <Sheet titulo={p.nome} onFechar={onFechar} largo>
       <div className={`a-${p.area}`}>
-        {p.foto && <div className="cover"><Img src={p.foto} /></div>}
+        <div className={'cover' + (p.foto ? '' : ' sem-foto')}>{p.foto && <Img src={p.foto} />}
+          <span style={{ position: 'absolute', right: 10, bottom: 10 }}>{p.foto ? <FotoBotao icone rotulo="Trocar foto do projeto" onFoto={(u) => mudar('projeto', id, { foto: u })} /> : <FotoBotao rotulo="Adicionar foto" onFoto={(u) => mudar('projeto', id, { foto: u })} />}</span></div>
         <div className="row-actions"><Tag a={p.area} /><span className="small muted">{{ ativo: 'Ativo', ideia: 'Ideia', pausado: 'Pausado', concluido: 'Concluído' }[p.estado]}</span></div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', margin: '12px 0' }} className="small muted"><Bar v={pr || 0} a={p.area} /><span className="num">{pr == null ? 'sem tarefas' : pr + '%'}</span>{p.prazo && <span className="num">até {curto(p.prazo)}</span>}</div>
         <div className="kv">

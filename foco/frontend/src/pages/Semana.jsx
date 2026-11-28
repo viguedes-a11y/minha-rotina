@@ -150,9 +150,21 @@ function Blocos({ seg, onColocar, onAbrir }) {
 
   return (
     <>
-      <div className="row-actions" style={{ marginBottom: 12 }}>
-        {modelos.map((m) => <button key={m.id} className="btn sm" onClick={() => aplicar(m, dias.slice(0, 5))}>Usar “{m.nome}” de seg a sex</button>)}
-      </div>
+      {!blocos.some((b) => b.data >= seg && b.data <= dias[6]) ? (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <h3>Esta semana ainda não tem blocos</h3>
+          <p className="muted small">Blocos são faixas de horário do dia (ex.: Trabalho profundo 9h–11h30). Depois você encaixa as tarefas dentro deles.</p>
+          <div className="row-actions" style={{ marginTop: 10 }}>
+            {modelos.map((m) => <button key={m.id} className="btn sm pri" onClick={() => aplicar(m, dias.slice(0, 5))}>Usar “{m.nome}” de seg a sex</button>)}
+            <button className="btn sm" onClick={() => novoBloco(dias.find((d) => d >= hoje()) || dias[0])}><Ico n="plus" /> Criar um bloco</button>
+          </div>
+        </div>
+      ) : (
+        <div className="row-actions" style={{ marginBottom: 12 }}>
+          {modelos.map((m) => <button key={m.id} className="btn sm" onClick={() => aplicar(m, dias.slice(0, 5))}>Usar “{m.nome}” nos dias vazios</button>)}
+          <span className="small muted">Toque num bloco para editar ou encaixar tarefas.</span>
+        </div>
+      )}
       <div className="planejar">
         <section className="aplanejar">
           <h2 style={{ marginTop: 0 }}>A planejar <span className="aux">{soltas.length} · {fmtMin(somaEstimativa(soltas)) || '0 min'}</span></h2>
