@@ -587,3 +587,7 @@ img{max-width:100%}
 .tsem li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tsem li .dot{width:9px;height:9px;flex:none}
 .tsem li b{font-weight:600;min-width:52px;text-align:right}
+
+.g-blk.curto{flex-direction:row;align-items:center;gap:4px;padding:1px 4px;z-index:1}
+.g-blk.curto b{-webkit-line-clamp:1;white-space:nowrap;display:block;text-overflow:ellipsis}
+.g-blk.curto i{display:none}

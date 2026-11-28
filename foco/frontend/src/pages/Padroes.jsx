@@ -31,8 +31,9 @@ function emFaixas(bs) {
 export function GradeDRD({ dias, onDia }) {
   const { um } = useStore()
   const todos = ORDEM_DIAS.flatMap((d) => (dias || {})[String(d)] || [])
-  const ini = todos.length ? Math.floor(Math.min(...todos.map((b) => b.inicio)) / 60) * 60 : 420
-  const fim = todos.length ? Math.ceil(Math.max(...todos.map((b) => b.fim)) / 60) * 60 : 1260
+  // Mostra sempre o dia inteiro (6h–22h) e estende se houver bloco antes ou depois.
+  const ini = Math.min(360, ...todos.map((b) => Math.floor(b.inicio / 60) * 60))
+  const fim = Math.max(1320, ...todos.map((b) => Math.ceil(b.fim / 60) * 60))
   const PXM = 0.8
   const horas = []
   for (let m = ini; m <= fim; m += 60) horas.push(m)
@@ -45,9 +46,9 @@ export function GradeDRD({ dias, onDia }) {
         {ORDEM_DIAS.map((d) => (
           <button key={d} type="button" className="g-dia" onClick={() => onDia && onDia(d)} aria-label={'Ver blocos de ' + DSEM3[d]}>
             {emFaixas((dias || {})[String(d)] || []).map(({ b, faixa, n }, i) => {
-              const h = Math.max(12, (b.fim - b.inicio) * PXM - 2)
+              const h = Math.max(22, (b.fim - b.inicio) * PXM - 2)
               return (
-                <span key={i} className={`g-blk a-${b.area || 'neutro'} ${b.area ? '' : 'respiro'}`} title={`${b.nome} · ${hhmm(b.inicio)}–${hhmm(b.fim)}`}
+                <span key={i} className={`g-blk a-${b.area || 'neutro'} ${b.area ? '' : 'respiro'} ${h < 34 ? 'curto' : ''}`} title={`${b.nome} · ${hhmm(b.inicio)}–${hhmm(b.fim)}`}
                   style={{ top: (b.inicio - ini) * PXM, height: h, left: (faixa / n) * 100 + '%', width: 100 / n + '%', ...corBloco(b, um) }}>
                   <b>{b.nome}</b>{h > 30 && <i className="num">{hhmm(b.inicio)} · {fmtMin(b.fim - b.inicio)}</i>}
                 </span>
