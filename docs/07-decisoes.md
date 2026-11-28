@@ -25,6 +25,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-11-28 | Caixa de entrada própria: anotar rápido e depois organizar (vira tarefa ou ideia de projeto e sai da entrada) | Pedido da usuária |
 | 2026-11-28 | Painel do dia mostra só a data no topo; foto de Valência no cartão (trocável) | Pedido da usuária |
 | 2026-11-28 | Padrões de tempo: conjuntos de blocos por dia da semana (ex.: “Rotina normal”, “Férias”); cada semana escolhe um padrão e as tarefas são encaixadas nos blocos | Pedido da usuária: horários mudam nas férias da filha |
+| 2026-11-28 | Os padrões de tempo seguem a ideia do DRD, de Geronimo Theml, que a usuária usa como referência | Informado pela usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto
