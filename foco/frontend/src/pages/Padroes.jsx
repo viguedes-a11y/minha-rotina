@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { AREAS, DSEM3, hhmm, novoId } from '../util'
 import { Confirmar, Head, Ico, Seg, Sheet, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
@@ -63,6 +63,7 @@ export default function Padroes({ onMapa, ir }) {
   const { lista, criar, lote } = useStore()
   const [editar, setEditar] = useState(null)
   const [diaIni, setDiaIni] = useState('todos')
+  const [incluir, setIncluir] = useState(false)
   const padroes = lista('padrao').sort((a, b) => (b.principal ? 1 : 0) - (a.principal ? 1 : 0) || (a.nome < b.nome ? -1 : 1))
 
   function duplicar(p) {
@@ -86,16 +87,17 @@ export default function Padroes({ onMapa, ir }) {
               {p.principal ? <span className="tag a-fin">DRD principal</span> : <button className="btn sm" onClick={() => principal(p)}>Tornar principal</button>}
             </div>
             <span className="small muted">{resumoPadrao(p)}</span>
-            <GradeDRD dias={p.dias || {}} onDia={(d) => { setDiaIni(d); setEditar(p.id) }} />
+            <GradeDRD dias={p.dias || {}} onDia={(d) => { setDiaIni(d); setIncluir(false); setEditar(p.id) }} />
             <div className="row-actions">
-              <button className="btn sm pri" onClick={() => { setDiaIni('todos'); setEditar(p.id) }}><Ico n="pen" /> Editar blocos</button>
+              <button className="btn sm pri" onClick={() => { setDiaIni('todos'); setIncluir(true); setEditar(p.id) }}><Ico n="plus" /> Incluir bloco</button>
+              <button className="btn sm" onClick={() => { setDiaIni('todos'); setIncluir(false); setEditar(p.id) }}><Ico n="pen" /> Editar blocos</button>
               <button className="btn sm" onClick={() => duplicar(p)}>Duplicar</button>
             </div>
           </div>
         ))}
         {!padroes.length && <div className="vazio">Nenhum DRD ainda.<button className="btn sm pri" onClick={() => setEditar(criar('padrao', { nome: 'Rotina normal', principal: true, dias: {} }))}><Ico n="plus" /> Criar DRD</button></div>}
       </div>
-      {editar && <EditarPadrao id={editar} diaInicial={diaIni} onFechar={() => setEditar(null)} />}
+      {editar && <EditarPadrao id={editar} diaInicial={diaIni} incluir={incluir} onFechar={() => setEditar(null)} />}
     </>
   )
 }
@@ -114,25 +116,37 @@ function paraLista(p) {
   return Object.values(grupos)
 }
 
-function EditarPadrao({ id, onFechar, diaInicial = 'todos' }) {
+function EditarPadrao({ id, onFechar, diaInicial = 'todos', incluir = false }) {
   const { um, mudar, remover, lista } = useStore()
   const p = um('padrao', id)
   const [nome, setNome] = useState(p ? p.nome : '')
-  const [blocos, setBlocos] = useState(() => (p ? paraLista(p) : []))
+  const novoItem = (lista, dia) => {
+    const vis = lista.filter((b) => dia === 'todos' || b.dias.includes(dia)).sort((a, b) => a.inicio - b.inicio)
+    const ini = Math.min(vis.length ? vis[vis.length - 1].fim : 540, 1380)
+    return { _k: novoId(), _novo: true, nome: '', area: 'neutro', inicio: ini, fim: Math.min(ini + 60, 1439), dias: dia === 'todos' ? [1, 2, 3, 4, 5] : [dia] }
+  }
+  const [blocos, setBlocos] = useState(() => { const l = p ? paraLista(p) : []; return incluir ? [...l, novoItem(l, diaInicial)] : l })
   const [ver, setVer] = useState(diaInicial)
   const [modo, setModo] = useState('lista')
   const [conf, setConf] = useState(false)
+  const rolou = useRef(null)
+  useEffect(() => {
+    const n = blocos.find((b) => b._novo)
+    if (n && rolou.current !== n._k) {
+      rolou.current = n._k
+      setTimeout(() => { const el = document.querySelector('.pbrow.novo'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, 80)
+    }
+  }, [blocos])
   if (!p) return null
   const muda = (k, campo, v) => setBlocos((l) => l.map((b) => (b._k === k ? { ...b, [campo]: v } : b)))
   const alternaDia = (k, d) => setBlocos((l) => l.map((b) => (b._k === k ? { ...b, dias: b.dias.includes(d) ? b.dias.filter((x) => x !== d) : [...b.dias, d] } : b)))
   const visiveis = blocos.filter((b) => ver === 'todos' || b.dias.includes(ver)).sort((a, b) => a.inicio - b.inicio)
   function novo() {
-    const base = visiveis.length ? visiveis[visiveis.length - 1].fim : 540
-    const ini = Math.min(base, 1380)
-    setBlocos((l) => [...l, { _k: novoId(), nome: 'Novo bloco', area: 'neutro', inicio: ini, fim: Math.min(ini + 60, 1439), dias: ver === 'todos' ? [1, 2, 3, 4, 5] : [ver] }])
+    setModo('lista')
+    setBlocos((l) => [...l.map((x) => ({ ...x, _novo: false })), novoItem(l, ver)])
   }
   function salvar() {
-    const limpos = blocos.map(({ _k, ...b }) => ({ ...b, nome: (b.nome || '').trim() || 'Bloco', fim: Math.max(b.fim, b.inicio + 15), dias: ORDEM_DIAS.filter((d) => b.dias.includes(d)) }))
+    const limpos = blocos.map(({ _k, _novo, ...b }) => ({ ...b, nome: (b.nome || '').trim() || 'Bloco', fim: Math.max(b.fim, b.inicio + 15), dias: ORDEM_DIAS.filter((d) => b.dias.includes(d)) }))
       .sort((a, b) => a.inicio - b.inicio)
     const dias = {}
     for (const d of ORDEM_DIAS) dias[String(d)] = limpos.filter((b) => b.dias.includes(d)).map(({ dias: _, ...b }) => b)
@@ -144,7 +158,8 @@ function EditarPadrao({ id, onFechar, diaInicial = 'todos' }) {
   return (
     <Sheet titulo="Editar DRD" onFechar={onFechar} largo>
       <div className="field"><label htmlFor="pd-n">Nome</label><input type="text" id="pd-n" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Férias" /></div>
-      <div className="toolbar" style={{ marginTop: 0 }}><Seg itens={[['lista', 'Lista'], ['semana', 'Semana completa']]} valor={modo} onChange={setModo} /></div>
+      <div className="toolbar" style={{ marginTop: 0, justifyContent: 'space-between' }}><Seg itens={[['lista', 'Lista'], ['semana', 'Semana completa']]} valor={modo} onChange={setModo} />
+        <button className="btn sm pri" onClick={novo}><Ico n="plus" /> Incluir bloco</button></div>
       {modo === 'semana' ? (
         <>
           <GradeDRD dias={Object.fromEntries(ORDEM_DIAS.map((d) => [String(d), blocos.filter((b) => b.dias.includes(d))]))} onDia={(d) => { setVer(d); setModo('lista') }} />
@@ -160,8 +175,9 @@ function EditarPadrao({ id, onFechar, diaInicial = 'todos' }) {
       <h2>{ver === 'todos' ? 'Blocos' : 'Blocos de ' + DSEM3[ver].toLowerCase()}</h2>
       <div className="pblocos">
         {visiveis.map((b) => (
-          <div key={b._k} className={`pbrow a-${b.area || 'neutro'}`} style={corBloco(b, um)}>
-            <input type="text" value={b.nome} onChange={(e) => muda(b._k, 'nome', e.target.value)} aria-label="Nome do bloco" className="pb-nome" />
+          <div key={b._k} className={`pbrow a-${b.area || 'neutro'} ${b._novo ? 'novo' : ''}`} style={corBloco(b, um)}>
+            <input type="text" value={b.nome} onChange={(e) => muda(b._k, 'nome', e.target.value)} aria-label="Nome do bloco" className="pb-nome" placeholder="Nome do bloco (ex.: Pilates)"
+              autoFocus={!!b._novo} />
             <OpcoesBloco valor={valorBloco(b)} onChange={(v) => setBlocos((l) => l.map((x) => (x._k === b._k ? { ...x, ...lerValorBloco(v, um) } : x)))} />
             <input type="time" value={hhmm(b.inicio)} onChange={(e) => muda(b._k, 'inicio', paraMin(e.target.value))} aria-label="Início" />
             <input type="time" value={hhmm(b.fim)} onChange={(e) => muda(b._k, 'fim', paraMin(e.target.value))} aria-label="Fim" />

@@ -560,3 +560,5 @@ img{max-width:100%}
 .g-blk i{font-style:normal;font-size:9px;opacity:.8}
 @media (min-width:700px){.g-blk b{font-size:11.5px}.g-blk i{font-size:10.5px}.g-head,.g-corpo{grid-template-columns:40px repeat(7,minmax(0,1fr));gap:5px}}
 .g-blk b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;-webkit-line-clamp:unset;word-break:normal}
+
+.pbrow.novo{outline:2px solid var(--brand);outline-offset:1px}
