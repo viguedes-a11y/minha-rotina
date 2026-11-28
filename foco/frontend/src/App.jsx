@@ -14,10 +14,11 @@ import Entrada from './pages/Entrada'
 import Padroes from './pages/Padroes'
 import Pausas from './pages/Pausas'
 import Projeto from './pages/Projeto'
+import Cozinha from './pages/Cozinha'
 import { mmss, registrarTempo, useTimer } from './timer'
 
-const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'DRD', pausas: 'Pausas de 10 min' }
-const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada, padroes: Padroes, pausas: Pausas }
+const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'DRD', pausas: 'Pausas de 10 min', marmitas: 'Marmitas', compras: 'Lista de compras' }
+const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada, padroes: Padroes, pausas: Pausas, marmitas: Cozinha, compras: (props) => <Cozinha aba="compras" {...props} /> }
 const rotaAtual = () => { const h = location.hash.slice(1); if (h.startsWith('p-')) return 'projeto'; return ROTAS[h] ? h : 'hoje' }
 PAGINAS.projeto = (props) => <Projeto key={location.hash} id={decodeURIComponent(location.hash.slice(3))} {...props} />
 
@@ -97,6 +98,8 @@ function Casca({ onSair }) {
         {it('habitos')}{it('revisao')}
         <a className="navi" href="#padroes" aria-current={rota === 'padroes' ? 'page' : undefined}><Ico n="semana" /><span>DRD · blocos de tempo</span></a>
         <a className="navi" href="#pausas" aria-current={rota === 'pausas' ? 'page' : undefined}><Ico n="habitos" /><span>Pausas de 10 min</span></a>
+        <a className="navi" href="#marmitas" aria-current={rota === 'marmitas' ? 'page' : undefined}><Ico n="receita" /><span>Marmitas e receitas</span></a>
+        <a className="navi" href="#compras" aria-current={rota === 'compras' ? 'page' : undefined}><Ico n="compras" /><span>Lista de compras</span></a>
         <a className="navi" href="#entrada" aria-current={rota === 'entrada' ? 'page' : undefined}><Ico n="entrada" /><span>Caixa de entrada</span><span className="cnt">{entrada}</span></a>
         <button className="btn pri newbtn" onClick={() => setNova(true)}><Ico n="plus" /> Nova tarefa</button>
         <button className="navi" onClick={() => setMapa(true)}><Ico n="map" /><span>Mapa da hierarquia</span></button>

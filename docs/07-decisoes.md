@@ -31,6 +31,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-11-28 | Blocos do DRD ligados a projetos (cada projeto com sua cor); blocos sem projeto ficam neutros; opção “Refeições e rotina” para refeições e o básico do dia (banho e skincare vão no projeto Autocuidado e saúde) | Pedido da usuária |
 | 2026-11-28 | Modo foco atrelado à tarefa (▶ na tarefa; tempo trabalhado registrado nela) | Pedido da usuária |
 | 2026-11-28 | Página própria de cada projeto, só para ver; edição no botão Editar | Pedido da usuária |
+| 2026-11-28 | Projeto especial Marmitas: receitas (25 trazidas do antigo Marmitas da Semana, opcionalmente) e lista de compras agrupada pelo local de compra | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

@@ -1,0 +1,982 @@
+[
+ {
+  "nome": "Frango em cubos grelhado",
+  "categoria": "Proteína",
+  "rendimento": "700 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1000,
+    "un": "g",
+    "nome": "peito de frango"
+   },
+   {
+    "qtd": 3,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 1,
+    "un": "un",
+    "nome": "limão"
+   },
+   {
+    "qtd": 10,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 20,
+    "un": "ml",
+    "nome": "azeite"
+   },
+   {
+    "qtd": 5,
+    "un": "g",
+    "nome": "páprica defumada"
+   }
+  ],
+  "preparo": [
+   "Véspera: Cortar o frango em cubos médios",
+   "Véspera: Temperar com alho amassado, limão, sal e páprica e deixar marinando na geladeira",
+   "Fogão (25 min): Grelhar em frigideira grande com azeite, em levas, sem amontoar"
+  ],
+  "tempo": 25
+ },
+ {
+  "nome": "Frango na airfryer",
+  "categoria": "Proteína",
+  "rendimento": "700 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1000,
+    "un": "g",
+    "nome": "peito de frango"
+   },
+   {
+    "qtd": 3,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 1,
+    "un": "un",
+    "nome": "limão"
+   },
+   {
+    "qtd": 10,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 10,
+    "un": "ml",
+    "nome": "azeite"
+   },
+   {
+    "qtd": 5,
+    "un": "g",
+    "nome": "páprica defumada"
+   }
+  ],
+  "preparo": [
+   "Véspera: Cortar o frango em cubos ou tiras",
+   "Véspera: Temperar e deixar marinando na geladeira",
+   "Airfryer (18 min): Airfryer a 200 °C, sacudindo o cesto na metade"
+  ],
+  "tempo": 18
+ },
+ {
+  "nome": "Carne moída refogada (patinho)",
+  "categoria": "Proteína",
+  "rendimento": "750 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1000,
+    "un": "g",
+    "nome": "patinho moído"
+   },
+   {
+    "qtd": 1,
+    "un": "un",
+    "nome": "cebola"
+   },
+   {
+    "qtd": 3,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 2,
+    "un": "un",
+    "nome": "tomate"
+   },
+   {
+    "qtd": 10,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 15,
+    "un": "ml",
+    "nome": "azeite"
+   },
+   {
+    "qtd": 1,
+    "un": "maço",
+    "nome": "cheiro-verde"
+   }
+  ],
+  "preparo": [
+   "Véspera: Picar cebola, alho e tomate e guardar em pote fechado",
+   "Véspera: Passar a carne do congelador para a geladeira",
+   "Fogão (25 min): Dourar a carne em panela grande, juntar cebola, alho e tomate e refogar até secar"
+  ],
+  "tempo": 25
+ },
+ {
+  "nome": "Sobrecoxa assada sem osso",
+  "categoria": "Proteína",
+  "rendimento": "700 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1000,
+    "un": "g",
+    "nome": "sobrecoxa sem osso"
+   },
+   {
+    "qtd": 4,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 1,
+    "un": "un",
+    "nome": "limão"
+   },
+   {
+    "qtd": 10,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 5,
+    "un": "g",
+    "nome": "páprica doce"
+   },
+   {
+    "qtd": 20,
+    "un": "ml",
+    "nome": "azeite"
+   }
+  ],
+  "preparo": [
+   "Véspera: Temperar e deixar marinando na geladeira de um dia para o outro",
+   "Forno (45 min): Assar a 200 °C coberta com papel-alumínio por 25 min, depois descobrir e dourar"
+  ],
+  "tempo": 45
+ },
+ {
+  "nome": "Tilápia na airfryer",
+  "categoria": "Proteína",
+  "rendimento": "750 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1000,
+    "un": "g",
+    "nome": "filé de tilápia"
+   },
+   {
+    "qtd": 1,
+    "un": "un",
+    "nome": "limão"
+   },
+   {
+    "qtd": 2,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 8,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 10,
+    "un": "ml",
+    "nome": "azeite"
+   }
+  ],
+  "preparo": [
+   "Véspera: Passar os filés do congelador para a geladeira",
+   "Véspera: Temperar com limão, alho e sal",
+   "Airfryer (15 min): Airfryer a 200 °C (por leva)"
+  ],
+  "tempo": 15
+ },
+ {
+  "nome": "Iscas de patinho aceboladas",
+  "categoria": "Proteína",
+  "rendimento": "700 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1000,
+    "un": "g",
+    "nome": "patinho em iscas"
+   },
+   {
+    "qtd": 2,
+    "un": "un",
+    "nome": "cebola"
+   },
+   {
+    "qtd": 3,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 10,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 20,
+    "un": "ml",
+    "nome": "azeite"
+   }
+  ],
+  "preparo": [
+   "Véspera: Cortar a carne em tiras finas (ou pedir no açougue)",
+   "Véspera: Fatiar as cebolas em meia-lua",
+   "Fogão (20 min): Selar a carne em fogo alto, em levas, e finalizar com a cebola"
+  ],
+  "tempo": 20
+ },
+ {
+  "nome": "Frango desfiado",
+  "categoria": "Proteína",
+  "rendimento": "750 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1000,
+    "un": "g",
+    "nome": "peito de frango"
+   },
+   {
+    "qtd": 1,
+    "un": "un",
+    "nome": "cebola"
+   },
+   {
+    "qtd": 2,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 2,
+    "un": "un",
+    "nome": "tomate"
+   },
+   {
+    "qtd": 10,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 15,
+    "un": "ml",
+    "nome": "azeite"
+   }
+  ],
+  "preparo": [
+   "Véspera: Picar cebola, alho e tomate",
+   "Fogão (25 min): Cozinhar o frango na panela de pressão com água e sal (15 min após pegar pressão)",
+   "Bancada (10 min): Desfiar o frango",
+   "Fogão (10 min): Refogar com cebola, alho e tomate"
+  ],
+  "tempo": 45
+ },
+ {
+  "nome": "Arroz branco",
+  "categoria": "Carboidrato",
+  "rendimento": "1500 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 500,
+    "un": "g",
+    "nome": "arroz branco"
+   },
+   {
+    "qtd": 1000,
+    "un": "ml",
+    "nome": "água"
+   },
+   {
+    "qtd": 2,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 15,
+    "un": "ml",
+    "nome": "óleo"
+   },
+   {
+    "qtd": 8,
+    "un": "g",
+    "nome": "sal"
+   }
+  ],
+  "preparo": [
+   "Fogão (25 min): Refogar o alho no óleo, juntar o arroz e a água fervente com sal; cozinhar tampado em fogo baixo"
+  ],
+  "tempo": 25
+ },
+ {
+  "nome": "Arroz integral",
+  "categoria": "Carboidrato",
+  "rendimento": "1400 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 500,
+    "un": "g",
+    "nome": "arroz integral"
+   },
+   {
+    "qtd": 1250,
+    "un": "ml",
+    "nome": "água"
+   },
+   {
+    "qtd": 2,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 15,
+    "un": "ml",
+    "nome": "óleo"
+   },
+   {
+    "qtd": 8,
+    "un": "g",
+    "nome": "sal"
+   }
+  ],
+  "preparo": [
+   "Véspera: Deixar o arroz de molho em água (opcional, acelera o cozimento)",
+   "Fogão (40 min): Refogar o alho, juntar arroz e água fervente com sal; cozinhar tampado em fogo baixo"
+  ],
+  "tempo": 40
+ },
+ {
+  "nome": "Batata-doce assada",
+  "categoria": "Carboidrato",
+  "rendimento": "1000 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1250,
+    "un": "g",
+    "nome": "batata-doce"
+   },
+   {
+    "qtd": 20,
+    "un": "ml",
+    "nome": "azeite"
+   },
+   {
+    "qtd": 6,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 2,
+    "un": "g",
+    "nome": "alecrim"
+   }
+  ],
+  "preparo": [
+   "Véspera: Lavar, descascar e cortar em cubos; guardar na geladeira coberta com água",
+   "Forno (40 min): Assar a 200 °C em assadeira untada, virando na metade"
+  ],
+  "tempo": 40
+ },
+ {
+  "nome": "Batata-doce na airfryer",
+  "categoria": "Carboidrato",
+  "rendimento": "1000 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1250,
+    "un": "g",
+    "nome": "batata-doce"
+   },
+   {
+    "qtd": 15,
+    "un": "ml",
+    "nome": "azeite"
+   },
+   {
+    "qtd": 6,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 2,
+    "un": "g",
+    "nome": "alecrim"
+   }
+  ],
+  "preparo": [
+   "Véspera: Lavar, descascar e cortar em cubos; guardar na geladeira coberta com água",
+   "Airfryer (25 min): Airfryer a 200 °C, sacudindo na metade"
+  ],
+  "tempo": 25
+ },
+ {
+  "nome": "Mandioca cozida",
+  "categoria": "Carboidrato",
+  "rendimento": "1000 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1000,
+    "un": "g",
+    "nome": "mandioca descascada"
+   },
+   {
+    "qtd": 8,
+    "un": "g",
+    "nome": "sal"
+   }
+  ],
+  "preparo": [
+   "Véspera: Descascar e cortar em pedaços (se comprar congelada, pular)",
+   "Fogão (30 min): Cozinhar na panela de pressão com água e sal (20 min após pegar pressão)"
+  ],
+  "tempo": 30
+ },
+ {
+  "nome": "Macarrão integral",
+  "categoria": "Carboidrato",
+  "rendimento": "1200 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 500,
+    "un": "g",
+    "nome": "macarrão integral"
+   },
+   {
+    "qtd": 8,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 10,
+    "un": "ml",
+    "nome": "azeite"
+   }
+  ],
+  "preparo": [
+   "Fogão (20 min): Cozinhar em água fervente com sal, 1 min a menos que a embalagem (vai reaquecer)"
+  ],
+  "tempo": 20
+ },
+ {
+  "nome": "Purê de batata",
+  "categoria": "Carboidrato",
+  "rendimento": "1000 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1000,
+    "un": "g",
+    "nome": "batata"
+   },
+   {
+    "qtd": 150,
+    "un": "ml",
+    "nome": "leite"
+   },
+   {
+    "qtd": 30,
+    "un": "g",
+    "nome": "manteiga"
+   },
+   {
+    "qtd": 6,
+    "un": "g",
+    "nome": "sal"
+   }
+  ],
+  "preparo": [
+   "Véspera: Descascar e cortar as batatas; guardar cobertas de água na geladeira",
+   "Fogão (25 min): Cozinhar as batatas até ficarem macias",
+   "Bancada (10 min): Espremer e misturar com leite quente e manteiga"
+  ],
+  "tempo": 35
+ },
+ {
+  "nome": "Feijão carioca",
+  "categoria": "Carboidrato",
+  "rendimento": "1500 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 500,
+    "un": "g",
+    "nome": "feijão carioca"
+   },
+   {
+    "qtd": 1,
+    "un": "un",
+    "nome": "cebola"
+   },
+   {
+    "qtd": 3,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 8,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 15,
+    "un": "ml",
+    "nome": "óleo"
+   },
+   {
+    "qtd": 2,
+    "un": "un",
+    "nome": "folha de louro"
+   }
+  ],
+  "preparo": [
+   "Véspera: Deixar o feijão de molho em água por 12 h (descartar a água antes de cozinhar)",
+   "Fogão (40 min): Cozinhar na pressão com louro (25–30 min após pegar pressão)",
+   "Fogão (10 min): Temperar com refogado de cebola e alho"
+  ],
+  "tempo": 50
+ },
+ {
+  "nome": "Brócolis no vapor",
+  "categoria": "Legumes",
+  "rendimento": "900 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1000,
+    "un": "g",
+    "nome": "brócolis"
+   },
+   {
+    "qtd": 5,
+    "un": "g",
+    "nome": "sal"
+   }
+  ],
+  "preparo": [
+   "Véspera: Lavar, higienizar e separar em floretes",
+   "Fogão (10 min): Cozinhar no vapor por 6–8 min e passar em água gelada (fica verdinho na marmita)"
+  ],
+  "tempo": 10
+ },
+ {
+  "nome": "Legumes assados",
+  "categoria": "Legumes",
+  "rendimento": "900 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 500,
+    "un": "g",
+    "nome": "abobrinha"
+   },
+   {
+    "qtd": 400,
+    "un": "g",
+    "nome": "cenoura"
+   },
+   {
+    "qtd": 300,
+    "un": "g",
+    "nome": "berinjela"
+   },
+   {
+    "qtd": 30,
+    "un": "ml",
+    "nome": "azeite"
+   },
+   {
+    "qtd": 6,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 2,
+    "un": "g",
+    "nome": "orégano"
+   }
+  ],
+  "preparo": [
+   "Véspera: Lavar e cortar todos os legumes em cubos do mesmo tamanho",
+   "Forno (35 min): Assar a 220 °C bem espalhados (2 assadeiras)"
+  ],
+  "tempo": 35
+ },
+ {
+  "nome": "Vagem refogada",
+  "categoria": "Legumes",
+  "rendimento": "900 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1000,
+    "un": "g",
+    "nome": "vagem"
+   },
+   {
+    "qtd": 2,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 15,
+    "un": "ml",
+    "nome": "azeite"
+   },
+   {
+    "qtd": 5,
+    "un": "g",
+    "nome": "sal"
+   }
+  ],
+  "preparo": [
+   "Véspera: Lavar e cortar as pontas",
+   "Fogão (12 min): Branquear por 3 min e refogar com alho"
+  ],
+  "tempo": 12
+ },
+ {
+  "nome": "Abobrinha refogada",
+  "categoria": "Legumes",
+  "rendimento": "700 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 1000,
+    "un": "g",
+    "nome": "abobrinha"
+   },
+   {
+    "qtd": 1,
+    "un": "un",
+    "nome": "cebola"
+   },
+   {
+    "qtd": 15,
+    "un": "ml",
+    "nome": "azeite"
+   },
+   {
+    "qtd": 5,
+    "un": "g",
+    "nome": "sal"
+   }
+  ],
+  "preparo": [
+   "Véspera: Cortar a abobrinha em meia-lua e fatiar a cebola",
+   "Fogão (12 min): Refogar em fogo alto, sem tampar"
+  ],
+  "tempo": 12
+ },
+ {
+  "nome": "Cenoura e chuchu no vapor",
+  "categoria": "Legumes",
+  "rendimento": "950 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 500,
+    "un": "g",
+    "nome": "cenoura"
+   },
+   {
+    "qtd": 500,
+    "un": "g",
+    "nome": "chuchu"
+   },
+   {
+    "qtd": 5,
+    "un": "g",
+    "nome": "sal"
+   }
+  ],
+  "preparo": [
+   "Véspera: Descascar e cortar em cubos",
+   "Fogão (15 min): Cozinhar no vapor até ficar al dente"
+  ],
+  "tempo": 15
+ },
+ {
+  "nome": "Legumes na airfryer",
+  "categoria": "Legumes",
+  "rendimento": "800 g prontos",
+  "ingredientes": [
+   {
+    "qtd": 500,
+    "un": "g",
+    "nome": "abobrinha"
+   },
+   {
+    "qtd": 500,
+    "un": "g",
+    "nome": "cenoura"
+   },
+   {
+    "qtd": 20,
+    "un": "ml",
+    "nome": "azeite"
+   },
+   {
+    "qtd": 5,
+    "un": "g",
+    "nome": "sal"
+   }
+  ],
+  "preparo": [
+   "Véspera: Lavar e cortar em cubos",
+   "Airfryer (20 min): Airfryer a 200 °C, sacudindo na metade"
+  ],
+  "tempo": 20
+ },
+ {
+  "nome": "Lasanha à bolonhesa",
+  "categoria": "Jantar",
+  "rendimento": "6 porções",
+  "ingredientes": [
+   {
+    "qtd": 500,
+    "un": "g",
+    "nome": "massa de lasanha pré-cozida"
+   },
+   {
+    "qtd": 600,
+    "un": "g",
+    "nome": "carne moída"
+   },
+   {
+    "qtd": 680,
+    "un": "g",
+    "nome": "molho de tomate"
+   },
+   {
+    "qtd": 400,
+    "un": "g",
+    "nome": "muçarela"
+   },
+   {
+    "qtd": 300,
+    "un": "g",
+    "nome": "presunto"
+   },
+   {
+    "qtd": 1,
+    "un": "un",
+    "nome": "cebola"
+   },
+   {
+    "qtd": 3,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 50,
+    "un": "g",
+    "nome": "parmesão ralado"
+   },
+   {
+    "qtd": 8,
+    "un": "g",
+    "nome": "sal"
+   }
+  ],
+  "preparo": [
+   "Véspera: Fazer o molho à bolonhesa (pode ser na véspera e guardar na geladeira)",
+   "Véspera: Fatiar ou ralar os queijos se necessário",
+   "Fogão (30 min): Molho à bolonhesa (se não fez na véspera)",
+   "Bancada (15 min): Montar as camadas: molho, massa, presunto e muçarela",
+   "Forno (40 min): Assar a 200 °C coberta por 25 min, depois descobrir e gratinar"
+  ],
+  "tempo": 85
+ },
+ {
+  "nome": "Strogonoff de frango",
+  "categoria": "Jantar",
+  "rendimento": "6 porções",
+  "ingredientes": [
+   {
+    "qtd": 900,
+    "un": "g",
+    "nome": "peito de frango"
+   },
+   {
+    "qtd": 400,
+    "un": "g",
+    "nome": "creme de leite"
+   },
+   {
+    "qtd": 200,
+    "un": "g",
+    "nome": "champignon"
+   },
+   {
+    "qtd": 1,
+    "un": "un",
+    "nome": "cebola"
+   },
+   {
+    "qtd": 2,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 200,
+    "un": "g",
+    "nome": "molho de tomate"
+   },
+   {
+    "qtd": 30,
+    "un": "g",
+    "nome": "mostarda"
+   },
+   {
+    "qtd": 30,
+    "un": "g",
+    "nome": "ketchup"
+   },
+   {
+    "qtd": 8,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 150,
+    "un": "g",
+    "nome": "batata palha"
+   }
+  ],
+  "preparo": [
+   "Véspera: Cortar o frango em cubos e temperar",
+   "Fogão (30 min): Dourar o frango, juntar cebola, alho, molhos e champignon; finalizar com o creme de leite em fogo baixo"
+  ],
+  "tempo": 30
+ },
+ {
+  "nome": "Escondidinho de carne moída",
+  "categoria": "Jantar",
+  "rendimento": "6 porções",
+  "ingredientes": [
+   {
+    "qtd": 1200,
+    "un": "g",
+    "nome": "mandioca descascada"
+   },
+   {
+    "qtd": 700,
+    "un": "g",
+    "nome": "carne moída"
+   },
+   {
+    "qtd": 200,
+    "un": "g",
+    "nome": "requeijão"
+   },
+   {
+    "qtd": 200,
+    "un": "g",
+    "nome": "muçarela"
+   },
+   {
+    "qtd": 200,
+    "un": "ml",
+    "nome": "leite"
+   },
+   {
+    "qtd": 30,
+    "un": "g",
+    "nome": "manteiga"
+   },
+   {
+    "qtd": 1,
+    "un": "un",
+    "nome": "cebola"
+   },
+   {
+    "qtd": 2,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 10,
+    "un": "g",
+    "nome": "sal"
+   }
+  ],
+  "preparo": [
+   "Véspera: Descascar e cortar a mandioca",
+   "Véspera: Picar cebola e alho",
+   "Fogão (30 min): Cozinhar a mandioca na pressão",
+   "Fogão (20 min): Refogar a carne moída",
+   "Bancada (10 min): Amassar a mandioca com leite e manteiga e montar as camadas com a carne e o requeijão",
+   "Forno (25 min): Gratinar com muçarela a 200 °C"
+  ],
+  "tempo": 85
+ },
+ {
+  "nome": "Frango assado com batatas",
+  "categoria": "Jantar",
+  "rendimento": "6 porções",
+  "ingredientes": [
+   {
+    "qtd": 1500,
+    "un": "g",
+    "nome": "coxa e sobrecoxa"
+   },
+   {
+    "qtd": 1000,
+    "un": "g",
+    "nome": "batata"
+   },
+   {
+    "qtd": 2,
+    "un": "un",
+    "nome": "cebola"
+   },
+   {
+    "qtd": 4,
+    "un": "dente",
+    "nome": "alho"
+   },
+   {
+    "qtd": 1,
+    "un": "un",
+    "nome": "limão"
+   },
+   {
+    "qtd": 30,
+    "un": "ml",
+    "nome": "azeite"
+   },
+   {
+    "qtd": 12,
+    "un": "g",
+    "nome": "sal"
+   },
+   {
+    "qtd": 2,
+    "un": "g",
+    "nome": "alecrim"
+   }
+  ],
+  "preparo": [
+   "Véspera: Temperar o frango e deixar marinando de um dia para o outro",
+   "Bancada (10 min): Cortar batatas e cebolas e montar tudo na assadeira",
+   "Forno (60 min): Assar a 200 °C coberto por 30 min e descoberto até dourar"
+  ],
+  "tempo": 70
+ }
+]
