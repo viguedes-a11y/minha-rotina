@@ -30,7 +30,7 @@ export default function Hoje({ onMapa, ir }) {
         <div className="data-topo"><Head titulo={longo(data)} onMapa={onMapa} /></div>
         <div className="hello">
           <div className="foto"><Img src={(visao && visao.fotoPainel) || '/fotos/valencia.jpg'} />
-            <span className="fotoswap"><FotoBotao onFoto={(u) => (visao ? mudar('visao', 'principal', { fotoPainel: u }) : criar('visao', { id: 'principal', fotoPainel: u }))} /></span></div>
+            <span className="fotoswap"><FotoBotao icone onFoto={(u) => (visao ? mudar('visao', 'principal', { fotoPainel: u }) : criar('visao', { id: 'principal', fotoPainel: u }))} /></span></div>
           <div className="txt">
             <div className="oi">{saudacao()} <span style={{ fontSize: 20, color: 'var(--ink-2)' }}>♡</span></div>
             <blockquote>“{(visao && visao.frase) || 'Escolho com calma e levo até o fim o que começo.'}”</blockquote>

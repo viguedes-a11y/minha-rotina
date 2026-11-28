@@ -55,7 +55,7 @@ export default function Ciclo({ onMapa, ir }) {
       <div className="hero" style={{ minHeight: 210 }}>
         <Img src={ciclo.foto || '/fotos/planner.jpg'} />
         <div className="ht"><div className="eyebrow">{ciclo.nome}</div><h1 style={{ fontSize: 34 }}>{curto(ciclo.inicio)} → {curto(fim)}</h1></div>
-        <span style={{ position: 'absolute', top: 12, right: 12, zIndex: 2 }}><FotoBotao onFoto={(u) => mudar('ciclo', ciclo.id, { foto: u })} /></span>
+        <span style={{ position: 'absolute', top: 12, right: 12, zIndex: 2 }}><FotoBotao icone onFoto={(u) => mudar('ciclo', ciclo.id, { foto: u })} /></span>
       </div>
       <div className="card" style={{ marginTop: 12 }}>
         <div className="row-actions" style={{ justifyContent: 'space-between' }}><span className="eyebrow">Resultado esperado</span><button className="btn sm" onClick={() => setForm(ciclo)}><Ico n="pen" /> {ciclo.resultado ? 'Editar' : 'Escrever'}</button></div>

@@ -92,7 +92,7 @@ export function Confirmar({ texto, sim = 'Excluir', onSim, onNao }) {
   )
 }
 
-export function FotoBotao({ onFoto, rotulo = 'Trocar foto', estilo }) {
+export function FotoBotao({ onFoto, rotulo = 'Trocar foto', estilo, icone }) {
   const { enviarFoto, toast } = useStore()
   const [enviando, setEnviando] = useState(false)
   const ref = useRef(null)
@@ -108,8 +108,8 @@ export function FotoBotao({ onFoto, rotulo = 'Trocar foto', estilo }) {
     if (r && r.url) { onFoto(r.url); toast('Foto salva') }
   }
   return (
-    <label className="swap" style={estilo}>
-      <Ico n="camera" /><span>{enviando ? 'Enviando…' : rotulo}</span>
+    <label className={icone ? 'swap mini' : 'swap'} style={estilo} title={rotulo} aria-label={rotulo}>
+      {icone ? <Ico n="pen" s={12} /> : <><Ico n="camera" /><span>{enviando ? 'Enviando…' : rotulo}</span></>}
       <input ref={ref} type="file" accept="image/*" onChange={escolher} disabled={enviando} />
     </label>
   )
