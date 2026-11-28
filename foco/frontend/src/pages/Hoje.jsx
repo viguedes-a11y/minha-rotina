@@ -307,7 +307,7 @@ function LinhaDoTempo({ data, doDia }) {
             const tks = (x.tarefas || []).map((id) => doDia.find((t) => t.id === id)).filter(Boolean)
             const h = (x.fim - x.inicio) * PX - 3
             return (
-              <button key={x.id} className={`blk a-${x.area || 'neutro'} ${x.area ? '' : 'respiro'} ${sel === x.id ? 'sel' : ''} ${x.feito ? 'feito' : ''}`}
+              <button key={x.id} className={`blk a-${x.area || 'neutro'} ${x.area ? '' : 'respiro'} ${x.projetoId ? '' : 'sem-projeto'} ${sel === x.id ? 'sel' : ''} ${x.feito ? 'feito' : ''}`}
                 style={{ top: (x.inicio - ini) * PX + 1, height: h, ...corBloco(x, um) }} onClick={() => setSel(sel === x.id ? null : x.id)} aria-label={`${x.nome}, ${hhmm(x.inicio)} a ${hhmm(x.fim)}`}>
                 <span className="bn">{x.nome}</span><span className="bh">{hhmm(x.inicio)} – {hhmm(x.fim)} · {dur(x.fim - x.inicio)}</span>
                 {h > 62 && tks.length > 0 && <ul>{tks.map((t) => <li key={t.id} className={feitaEm(t, data) ? 'f' : ''}>○ {t.titulo}</li>)}</ul>}
@@ -362,7 +362,7 @@ export function EditarBloco({ b, onFechar }) {
     <Sheet titulo={'Bloco · ' + curto(b.data)} onFechar={onFechar}>
       <div className="field"><label htmlFor="eb-n">Nome</label><input type="text" id="eb-n" value={f.nome} onChange={(e) => set('nome', e.target.value)} /></div>
       <div className="field"><label htmlFor="eb-o">Projeto ou área</label>
-        <OpcoesBloco id="eb-o" valor={valorBloco(f)} onChange={(v) => setF((x) => ({ ...x, ...lerValorBloco(v, um) }))} />
+        <OpcoesBloco id="eb-o" valor={valorBloco(f)} onChange={(v) => setF((x) => ({ ...x, ...lerValorBloco(v, um, x.nome) }))} />
         <span className="sub">Ligado a um projeto, o bloco fica com a cor do projeto.</span></div>
       <div className="field"><label>Horário</label><div className="inline"><input type="time" value={f.inicio} onChange={(e) => set('inicio', e.target.value)} aria-label="Início" style={{ width: 130 }} /> até <input type="time" value={f.fim} onChange={(e) => set('fim', e.target.value)} aria-label="Fim" style={{ width: 130 }} /></div></div>
       <div className="field">

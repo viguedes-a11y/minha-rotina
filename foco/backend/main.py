@@ -88,6 +88,28 @@ semear()
 
 
 # Ajustes de dados que rodam uma única vez (marcados em registros do tipo "config").
+CORES = ["#9ea58b", "#c9a68a", "#c7a29c", "#ada0ab", "#c4b08a", "#8fa3ad", "#8a8a5c", "#9b7f8e", "#c2a25a", "#8fb3a5", "#b98b62", "#7f8f9e"]
+
+
+def cores_projetos(db):
+    """Dá uma cor diferente a cada projeto que ainda não tem cor."""
+    marca = "migracao-cores-projetos"
+    if db.get(Registro, marca):
+        return
+    projetos = [r for r in db.execute(select(Registro).where(Registro.tipo == "projeto")).scalars()]
+    dados = [(r, json.loads(r.dados)) for r in projetos]
+    usadas = {d.get("cor") for _, d in dados if d.get("cor")}
+    livres = [c for c in CORES if c not in usadas] or CORES
+    i = 0
+    for r, d in sorted(dados, key=lambda x: x[1].get("ordem", 0)):
+        if not d.get("cor"):
+            d["cor"] = livres[i % len(livres)]
+            i += 1
+            r.dados = json.dumps(d, ensure_ascii=False)
+    db.add(Registro(id=marca, tipo="config", dados=json.dumps({"feita": agora().isoformat()})))
+    db.commit()
+
+
 MIGRACOES = [
     ("ciclo-dezembro-2026", [
         ("ciclo", "c2026-dez", {"nome": "Ciclo de dezembro", "inicio": "2026-11-28", "fim": "2027-01-03",
@@ -108,6 +130,7 @@ def padrao_inicial(db):
 
 def migrar():
     with SessionLocal() as db:
+        cores_projetos(db)
         for tipo, rid, dados in padrao_inicial(db):
             db.add(Registro(id=rid, tipo=tipo, dados=json.dumps(dados, ensure_ascii=False)))
         db.commit()

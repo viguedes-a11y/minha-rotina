@@ -48,7 +48,7 @@ export function GradeDRD({ dias, onDia }) {
             {emFaixas((dias || {})[String(d)] || []).map(({ b, faixa, n }, i) => {
               const h = Math.max(22, (b.fim - b.inicio) * PXM - 2)
               return (
-                <span key={i} className={`g-blk a-${b.area || 'neutro'} ${b.area ? '' : 'respiro'} ${h < 34 ? 'curto' : ''}`} title={`${b.nome} · ${hhmm(b.inicio)}–${hhmm(b.fim)}`}
+                <span key={i} className={`g-blk a-${b.area || 'neutro'} ${b.area ? '' : 'respiro'} ${b.projetoId ? '' : 'sem-projeto'} ${h < 34 ? 'curto' : ''}`} title={`${b.nome} · ${hhmm(b.inicio)}–${hhmm(b.fim)}`}
                   style={{ top: (b.inicio - ini) * PXM, height: h, left: (faixa / n) * 100 + '%', width: 100 / n + '%', ...corBloco(b, um) }}>
                   <b>{b.nome}</b>{h > 30 && <i className="num">{hhmm(b.inicio)} · {fmtMin(b.fim - b.inicio)}</i>}
                 </span>
@@ -64,25 +64,27 @@ export function GradeDRD({ dias, onDia }) {
 }
 
 /** Quanto tempo por semana vai para cada bloco (somando os dias). */
+/** Quanto tempo por semana vai para cada projeto (ou área, nos blocos sem projeto). */
 function TempoSemana({ dias }) {
   const { um } = useStore()
   const tot = {}
   for (const d of ORDEM_DIAS) for (const b of (dias || {})[String(d)] || []) {
-    const k = b.nome
-    if (!tot[k]) tot[k] = { nome: b.nome, min: 0, n: 0, b }
+    const p = b.projetoId ? um('projeto', b.projetoId) : null
+    const k = p ? 'p:' + p.id : 'a:' + (b.area || 'pausa')
+    const nome = p ? p.nome : b.area ? (AREAS[b.area] || 'Geral') : 'Pausas e descanso'
+    if (!tot[k]) tot[k] = { k, nome, min: 0, b, projeto: !!p }
     tot[k].min += b.fim - b.inicio
-    tot[k].n += 1
   }
-  const itens = Object.values(tot).sort((a, b) => b.min - a.min)
+  const itens = Object.values(tot).sort((a, b) => (b.projeto - a.projeto) || (b.min - a.min))
   if (!itens.length) return null
   const total = itens.reduce((n, x) => n + x.min, 0)
   return (
     <div className="tsem">
       <div className="row-actions" style={{ justifyContent: 'space-between' }}><span className="eyebrow">Tempo por semana</span><span className="small muted num">total {fmtMin(total)}</span></div>
       <ul>{itens.map((x) => (
-        <li key={x.nome} className={`a-${x.b.area || 'neutro'}`} style={corBloco(x.b, um)}>
+        <li key={x.k} className={`a-${x.b.area || 'neutro'} ${x.projeto ? '' : 'sem-projeto sem-p'}`} style={corBloco(x.b, um)}>
           <i className="dot" /><span className="n">{x.nome}</span>
-          <span className="small muted num">{x.n}× {fmtMin(Math.round(x.min / x.n))}</span><b className="num">{fmtMin(x.min)}</b>
+          {!x.projeto && <span className="small muted">sem projeto</span>}<b className="num">{fmtMin(x.min)}</b>
         </li>))}</ul>
     </div>
   )
@@ -205,10 +207,10 @@ function EditarPadrao({ id, onFechar, diaInicial = 'todos', incluir = false }) {
       <h2>{ver === 'todos' ? 'Blocos' : 'Blocos de ' + DSEM3[ver].toLowerCase()}</h2>
       <div className="pblocos">
         {visiveis.map((b) => (
-          <div key={b._k} className={`pbrow a-${b.area || 'neutro'} ${b._novo ? 'novo' : ''}`} style={corBloco(b, um)}>
+          <div key={b._k} className={`pbrow a-${b.area || 'neutro'} ${b.projetoId ? '' : 'sem-projeto'} ${b._novo ? 'novo' : ''}`} style={corBloco(b, um)}>
             <input type="text" value={b.nome} onChange={(e) => muda(b._k, 'nome', e.target.value)} aria-label="Nome do bloco" className="pb-nome" placeholder="Nome do bloco (ex.: Pilates)"
               autoFocus={!!b._novo} />
-            <OpcoesBloco valor={valorBloco(b)} onChange={(v) => setBlocos((l) => l.map((x) => (x._k === b._k ? { ...x, ...lerValorBloco(v, um) } : x)))} />
+            <OpcoesBloco valor={valorBloco(b)} onChange={(v) => setBlocos((l) => l.map((x) => (x._k === b._k ? { ...x, ...lerValorBloco(v, um, x.nome) } : x)))} />
             <input type="time" value={hhmm(b.inicio)} onChange={(e) => muda(b._k, 'inicio', paraMin(e.target.value))} aria-label="Início" />
             <input type="time" value={hhmm(b.fim)} onChange={(e) => muda(b._k, 'fim', paraMin(e.target.value))} aria-label="Fim" />
             <button className="iconbtn" onClick={() => setBlocos((l) => l.filter((x) => x._k !== b._k))} aria-label="Remover bloco"><Ico n="trash" s={16} /></button>

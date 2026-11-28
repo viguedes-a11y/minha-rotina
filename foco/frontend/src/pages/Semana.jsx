@@ -201,7 +201,7 @@ function Blocos({ seg, onColocar, onAbrir }) {
                   const tks = (b.tarefas || []).map((id) => tarefas.find((t) => t.id === id)).filter(Boolean)
                   const cap = b.fim - b.inicio, oc = somaEstimativa(tks)
                   return (
-                    <button key={b.id} className={`wblk a-${b.area || 'neutro'} ${b.area ? '' : 'respiro'}`} style={corBloco(b, um)} onClick={() => setEditar(b.id)}>
+                    <button key={b.id} className={`wblk a-${b.area || 'neutro'} ${b.area ? '' : 'respiro'} ${b.projetoId ? '' : 'sem-projeto'}`} style={corBloco(b, um)} onClick={() => setEditar(b.id)}>
                       <span className="wn">{b.nome}</span>
                       <span className="wh num">{hhmm(b.inicio)}–{hhmm(b.fim)} · {tks.length ? `${fmtMin(oc) || '0'} de ${fmtMin(cap)}` : fmtMin(cap)}</span>
                       {tks.map((t) => <span key={t.id} className={`wt ${feitaEm(t, d) ? 'f' : ''}`}>• {t.titulo}</span>)}

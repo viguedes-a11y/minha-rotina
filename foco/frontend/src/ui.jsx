@@ -49,15 +49,16 @@ export function OpcoesBloco({ valor, onChange, id }) {
   const { lista } = useStore()
   const ps = lista('projeto').filter((p) => p.estado === 'ativo').sort(porOrdem)
   return (
-    <select id={id} value={valor} onChange={(e) => onChange(e.target.value)} aria-label="Projeto ou área do bloco">
-      <optgroup label="Projeto">{ps.map((p) => <option key={p.id} value={'p:' + p.id}>{p.nome}</option>)}</optgroup>
-      <optgroup label="Área">{Object.entries(AREAS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="neutro">Geral</option><option value="">Pausa</option></optgroup>
+    <select id={id} value={valor} onChange={(e) => onChange(e.target.value)} aria-label="Projeto do bloco">
+      <optgroup label="Projetos">{ps.map((p) => <option key={p.id} value={'p:' + p.id}>{p.nome}</option>)}</optgroup>
+      <optgroup label="Sem projeto">{Object.entries(AREAS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="neutro">Geral</option><option value="">Pausa / descanso</option></optgroup>
     </select>
   )
 }
 export const valorBloco = (b) => (b.projetoId ? 'p:' + b.projetoId : b.area || '')
-export function lerValorBloco(v, um) {
-  if (v.startsWith('p:')) { const p = um('projeto', v.slice(2)); return { projetoId: v.slice(2), area: (p && p.area) || 'neutro' } }
+export const nomeCurto = (p) => (p && p.nome ? p.nome.split(/[:—]/)[0].trim() : '')
+export function lerValorBloco(v, um, nomeAtual) {
+  if (v.startsWith('p:')) { const p = um('projeto', v.slice(2)); const r = { projetoId: v.slice(2), area: (p && p.area) || 'neutro' }; if (!nomeAtual || nomeAtual === 'Novo bloco') r.nome = nomeCurto(p); return r }
   return { projetoId: '', area: v || null }
 }
 

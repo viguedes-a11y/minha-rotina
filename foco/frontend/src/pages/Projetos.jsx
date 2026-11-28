@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { AREAS, curto, hoje, porOrdem, progressoProjeto } from '../util'
-import { Bar, Confirmar, EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Sheet, Tag, TaskRow, SeletorCor, corVars } from '../ui'
+import { Bar, Confirmar, EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Sheet, Tag, TaskRow, SeletorCor, corVars, CORES } from '../ui'
 
 export default function Projetos({ onMapa }) {
   const { lista, lote, mudar } = useStore()
@@ -69,7 +69,7 @@ export default function Projetos({ onMapa }) {
 export function FormProjeto({ p, onFechar }) {
   const { criar, mudar, lista } = useStore()
   const novo = !p.id
-  const [f, setF] = useState(() => ({ cor: p.cor || '', nome: p.nome || '', area: p.area || 'trab', estado: p.estado || 'ativo', metaId: p.metaId || '', resultado: p.resultado || '', pronto: p.pronto || '', prazo: p.prazo || '', foto: p.foto || '', paiId: p.paiId || '' }))
+  const [f, setF] = useState(() => ({ cor: p.cor || (p.id ? '' : (CORES.find((c) => !lista('projeto').some((x) => x.cor === c)) || CORES[0])), nome: p.nome || '', area: p.area || 'trab', estado: p.estado || 'ativo', metaId: p.metaId || '', resultado: p.resultado || '', pronto: p.pronto || '', prazo: p.prazo || '', foto: p.foto || '', paiId: p.paiId || '' }))
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
   const metas = lista('meta').sort((a, b) => (a.ano + (a.ordem ?? 0) < b.ano + (b.ordem ?? 0) ? -1 : 1))
   const pais = lista('projeto').filter((x) => !x.paiId && x.id !== p.id && x.estado !== 'concluido').sort(porOrdem)
@@ -104,6 +104,7 @@ function DetalheProjeto({ id, onFechar, onEditar, onAbrir }) {
   const [pausar, setPausar] = useState(false)
   const [motivo, setMotivo] = useState('')
   const [conf, setConf] = useState(false)
+  const [concluir, setConcluir] = useState(false)
   const [marco, setMarco] = useState({ titulo: '', data: '' })
   const [verFeitas, setVerFeitas] = useState(false)
   const p = um('projeto', id)
@@ -116,6 +117,7 @@ function DetalheProjeto({ id, onFechar, onEditar, onAbrir }) {
   const meta = p.metaId ? um('meta', p.metaId) : null
   const pr = progressoProjeto(lista('tarefa'), id)
 
+  if (concluir) return <Confirmar texto={`Marcar “${p.nome}” como concluído? Ele sai dos ativos e vai para Concluídos (dá para reativar depois).`} sim="Concluir" onSim={() => { mudar('projeto', id, { estado: 'concluido', concluidoEm: hoje() }); setConcluir(false); toast('Projeto concluído. Parabéns!') }} onNao={() => setConcluir(false)} />
   if (conf) return <Confirmar texto={`Excluir o projeto “${p.nome}”? As tarefas dele continuam, mas ficam sem projeto.`} onSim={() => { remover('projeto', id); onFechar() }} onNao={() => setConf(false)} />
   if (pausar) return (
     <Sheet titulo="Pausar projeto" onFechar={() => setPausar(false)}>
@@ -163,8 +165,8 @@ function DetalheProjeto({ id, onFechar, onEditar, onAbrir }) {
           </div>
           <div className="row-actions">
             {p.estado === 'ativo' && <button className="btn" onClick={() => setPausar(true)}>Pausar</button>}
-            {p.estado !== 'ativo' && <button className="btn" onClick={() => { mudar('projeto', id, { estado: 'ativo', motivo: '' }); toast('Projeto ativo') }}>Ativar</button>}
-            {p.estado !== 'concluido' && <button className="btn pri" onClick={() => { mudar('projeto', id, { estado: 'concluido', concluidoEm: hoje() }); toast('Projeto concluído. Parabéns!') }}>Concluir</button>}
+            {p.estado !== 'ativo' && <button className={p.estado === 'concluido' ? 'btn pri' : 'btn'} onClick={() => { mudar('projeto', id, { estado: 'ativo', motivo: '', concluidoEm: '' }); toast('Projeto ativo de novo') }}>{p.estado === 'concluido' ? 'Reativar' : 'Ativar'}</button>}
+            {p.estado !== 'concluido' && <button className="btn pri" onClick={() => setConcluir(true)}>Concluir</button>}
           </div>
         </div>
       </div>
