@@ -96,3 +96,15 @@ export async function reduzirImagem(file, max = 1400) {
     URL.revokeObjectURL(url)
   }
 }
+
+/* ---------- horas trabalhadas ---------- */
+export function idsDoProjeto(projetos, pid) {
+  const ids = new Set([pid])
+  let mudou = true
+  while (mudou) { mudou = false; for (const p of projetos) if (p.paiId && ids.has(p.paiId) && !ids.has(p.id)) { ids.add(p.id); mudou = true } }
+  return ids
+}
+export function horasProjeto(sessoes, projetos, pid, desde = '') {
+  const ids = idsDoProjeto(projetos, pid)
+  return sessoes.filter((s) => ids.has(s.projetoId) && (!desde || (s.data || '') >= desde)).reduce((n, s) => n + (+s.min || 0), 0)
+}

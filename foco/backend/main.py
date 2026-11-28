@@ -61,7 +61,7 @@ Base.metadata.create_all(bind=engine)
 
 TIPOS = {
     "visao", "meta", "projeto", "tarefa", "bloco", "modelo_dia", "habito",
-    "registro_habito", "revisao", "ciclo", "marco", "config", "padrao", "semana", "pausa", "pausa_dia", "receita", "compra",
+    "registro_habito", "revisao", "ciclo", "marco", "config", "padrao", "semana", "pausa", "pausa_dia", "receita", "compra", "sessao",
 }
 MAX_FOTO = 8 * 1024 * 1024
 
@@ -144,9 +144,26 @@ def cores_mais_vivas(db):
     db.commit()
 
 
+def sessoes_iniciais(db):
+    """Transforma o tempo já somado nas tarefas (modo foco) em registros de horas."""
+    marca = "migracao-sessoes"
+    if db.get(Registro, marca):
+        return
+    hoje_iso = agora().date().isoformat()
+    for r in db.execute(select(Registro).where(Registro.tipo == "tarefa")).scalars():
+        d = json.loads(r.dados)
+        if (d.get("tempoGasto") or 0) > 0:
+            db.add(Registro(id="s-" + r.id, tipo="sessao", dados=json.dumps({
+                "projetoId": d.get("projetoId") or "", "tarefaId": r.id, "data": (d.get("feitaEm") or "")[:10] or hoje_iso,
+                "min": d["tempoGasto"], "origem": "foco", "nota": ""}, ensure_ascii=False)))
+    db.add(Registro(id=marca, tipo="config", dados=json.dumps({"feita": agora().isoformat()})))
+    db.commit()
+
+
 def migrar():
     with SessionLocal() as db:
         cores_projetos(db)
+        sessoes_iniciais(db)
         cores_mais_vivas(db)
         for tipo, rid, dados in padrao_inicial(db):
             db.add(Registro(id=rid, tipo=tipo, dados=json.dumps(dados, ensure_ascii=False)))

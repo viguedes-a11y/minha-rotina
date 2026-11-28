@@ -121,10 +121,16 @@ function Casca({ onSair }) {
 }
 
 function PilulaTimer({ oculta }) {
-  const { lista, mudar } = useStore()
+  const { lista, mudar, criar } = useStore()
   const tarefas = lista('tarefa')
   useEffect(() => {
-    registrarTempo((id, min) => { const t = tarefas.find((x) => x.id === id); if (t) mudar('tarefa', id, { tempoGasto: (t.tempoGasto || 0) + min }) })
+    registrarTempo((id, min) => {
+      const t = tarefas.find((x) => x.id === id)
+      if (!t) return
+      mudar('tarefa', id, { tempoGasto: (t.tempoGasto || 0) + min })
+      const d = new Date()
+      criar('sessao', { projetoId: t.projetoId || '', tarefaId: id, data: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), min, origem: 'foco', nota: '', criadoEm: d.toISOString() })
+    })
   })
   const t = useTimer('', true)
   useEffect(() => { document.title = t.rodando ? `${mmss(t.resta)} · ${t.fase === 'trabalho' ? (t.tarefaTitulo || 'Foco') : 'Pausa'}` : 'Foco' })

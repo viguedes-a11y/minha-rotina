@@ -1,8 +1,8 @@
 // Página de um projeto: para ver. A edição fica no botão “Editar”.
 import { useState } from 'react'
 import { useStore } from '../store'
-import { AREAS, curto, fmtMin, hoje, progressoProjeto } from '../util'
-import { Bar, Confirmar, EditarTarefa, FotoBotao, Ico, Img, NovaTarefa, Sheet, TaskRow, corVars } from '../ui'
+import { AREAS, addD, curto, fmtMin, hoje, horasProjeto, idsDoProjeto, progressoProjeto, segunda } from '../util'
+import { Bar, Confirmar, EditarTarefa, Estimativa, FotoBotao, Ico, Img, NovaTarefa, Sheet, TaskRow, corVars } from '../ui'
 import { BotaoFocar } from '../foco'
 import { FormProjeto } from './Projetos'
 
@@ -17,6 +17,8 @@ export default function Projeto({ id, ir }) {
   const [conf, setConf] = useState(null)
   const [motivo, setMotivo] = useState('')
   const [marco, setMarco] = useState(null)
+  const [registrar, setRegistrar] = useState(false)
+  const [verTodas, setVerTodas] = useState(false)
   const p = um('projeto', id)
   if (!p) {
     return <div className="vazio" style={{ marginTop: 30 }}>Projeto não encontrado.<a className="btn sm" href="#projetos">Voltar aos projetos</a></div>
@@ -29,7 +31,13 @@ export default function Projeto({ id, ir }) {
   const marcos = lista('marco').filter((m) => m.projetoId === id).sort((a, b) => (a.data < b.data ? -1 : 1))
   const meta = p.metaId ? um('meta', p.metaId) : null
   const pr = progressoProjeto(lista('tarefa'), id)
-  const gasto = todas.reduce((n, t) => n + (+t.tempoGasto || 0), 0)
+  const projetos = lista('projeto')
+  const sessoes = lista('sessao')
+  const ids = idsDoProjeto(projetos, id)
+  const minhas = sessoes.filter((x) => ids.has(x.projetoId)).sort((a, b) => ((a.data || '') + (a.criadoEm || '') < (b.data || '') + (b.criadoEm || '') ? 1 : -1))
+  const gasto = horasProjeto(sessoes, projetos, id)
+  const semana = horasProjeto(sessoes, projetos, id, segunda(hoje()))
+  const mes = horasProjeto(sessoes, projetos, id, hoje().slice(0, 8) + '01')
   const estimado = abertas.reduce((n, t) => n + (+t.estimativa || 0), 0)
 
   return (
@@ -65,6 +73,31 @@ export default function Projeto({ id, ir }) {
           {p.pronto ? <p className="statement" style={{ fontSize: 20, marginTop: 6 }}>{p.pronto}</p>
             : <p className="small muted">Como você vai saber que acabou? <button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setForm(p)}>Escrever</button></p>}
         </div>
+      </div>
+
+      <h2>Horas trabalhadas <button className="aux tlink" style={{ textDecoration: 'underline' }} onClick={() => setRegistrar(true)}>+ registrar horas</button></h2>
+      <div className="card horas">
+        <div className="horas-tot">
+          <div><span className="eyebrow">Total</span><b className="num">{fmtMin(gasto) || '0h'}</b></div>
+          <div><span className="eyebrow">Esta semana</span><b className="num">{fmtMin(semana) || '0h'}</b></div>
+          <div><span className="eyebrow">Este mês</span><b className="num">{fmtMin(mes) || '0h'}</b></div>
+        </div>
+        {subs.length > 0 && (
+          <ul className="tsem-lista">{[p, ...subs].map((x) => { const m = x.id === id ? sessoes.filter((s) => s.projetoId === id).reduce((n, s) => n + (+s.min || 0), 0) : horasProjeto(sessoes, projetos, x.id); return (
+            <li key={x.id} style={corVars(x.cor || p.cor)}><i className="dot" /><span className="n">{x.id === id ? 'Direto no projeto' : x.nome}</span><b className="num">{fmtMin(m) || '0h'}</b></li>) })}</ul>
+        )}
+        {minhas.length > 0 ? (
+          <ul className="sessoes">{(verTodas ? minhas : minhas.slice(0, 6)).map((x) => {
+            const t = x.tarefaId ? lista('tarefa').find((y) => y.id === x.tarefaId) : null
+            const sp = x.projetoId !== id ? projetos.find((y) => y.id === x.projetoId) : null
+            return (
+              <li key={x.id}><span className="s-data num">{curto(x.data)}</span>
+                <span className="s-t">{t ? t.titulo : x.nota || (x.origem === 'foco' ? 'Modo foco' : 'Trabalho')}{sp && <span className="small muted"> · {sp.nome}</span>}{t && x.nota && <span className="small muted"> · {x.nota}</span>}</span>
+                <b className="num">{fmtMin(x.min)}</b>
+                <button className="iconbtn" onClick={() => remover('sessao', x.id)} aria-label="Apagar registro"><Ico n="trash" s={13} /></button></li>)
+          })}</ul>
+        ) : <p className="small muted" style={{ margin: '8px 0 0' }}>As horas entram sozinhas quando você usa o ▶ (modo foco) numa tarefa deste projeto. Trabalhou sem o cronômetro? Toque em “registrar horas”.</p>}
+        {minhas.length > 6 && <button className="btn sm" style={{ marginTop: 8 }} onClick={() => setVerTodas(!verTodas)}>{verTodas ? 'Ver menos' : `Ver todos os ${minhas.length} registros`}</button>}
       </div>
 
       <h2>Próximas tarefas <span className="aux">{abertas.length}</span></h2>
@@ -117,6 +150,7 @@ export default function Projeto({ id, ir }) {
           <div className="navrow"><button className="btn" onClick={() => setConf(null)}>Voltar</button><button className="btn pri" onClick={() => { mudar('projeto', id, { estado: 'pausado', motivo: motivo.trim() }); setConf(null); toast('Projeto pausado') }}>Pausar</button></div>
         </Sheet>
       )}
+      {registrar && <RegistrarHoras p={p} subs={subs} tarefas={abertas.concat(feitas)} onFechar={() => setRegistrar(false)} />}
       {marco && (
         <Sheet titulo="Novo marco" onFechar={() => setMarco(null)}>
           <div className="field"><label htmlFor="mc-t">O que acontece</label><input type="text" id="mc-t" value={marco.titulo} onChange={(e) => setMarco({ ...marco, titulo: e.target.value })} placeholder="Ex.: página de vendas no ar" autoFocus /></div>
@@ -125,5 +159,35 @@ export default function Projeto({ id, ir }) {
         </Sheet>
       )}
     </div>
+  )
+}
+
+function RegistrarHoras({ p, subs, tarefas, onFechar }) {
+  const { criar, toast } = useStore()
+  const [data, setData] = useState(hoje())
+  const [min, setMin] = useState(60)
+  const [alvo, setAlvo] = useState(p.id)
+  const [tarefaId, setTarefaId] = useState('')
+  const [nota, setNota] = useState('')
+  const doAlvo = tarefas.filter((t) => t.projetoId === alvo)
+  function salvar() {
+    if (!(+min > 0)) { toast('Escolha quanto tempo você trabalhou.'); return }
+    criar('sessao', { projetoId: alvo, tarefaId, data, min: +min, nota: nota.trim(), origem: 'manual', criadoEm: new Date().toISOString() })
+    toast(fmtMin(+min) + ' registradas')
+    onFechar()
+  }
+  return (
+    <Sheet titulo="Registrar horas" onFechar={onFechar}>
+      <div className="field"><label>Quanto tempo?</label><Estimativa valor={min} onChange={setMin} /></div>
+      <div className="field"><label htmlFor="rh-d">Quando</label>
+        <div className="inline"><input type="date" id="rh-d" value={data} onChange={(e) => setData(e.target.value)} style={{ maxWidth: 190 }} />
+          <button type="button" className="btn sm" onClick={() => setData(hoje())}>Hoje</button><button type="button" className="btn sm" onClick={() => setData(addD(hoje(), -1))}>Ontem</button></div></div>
+      {subs.length > 0 && <div className="field"><label htmlFor="rh-p">Em qual parte?</label>
+        <select id="rh-p" value={alvo} onChange={(e) => { setAlvo(e.target.value); setTarefaId('') }}><option value={p.id}>{p.nome} (geral)</option>{subs.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></div>}
+      {doAlvo.length > 0 && <div className="field"><label htmlFor="rh-t">Em qual tarefa? <span className="small muted" style={{ fontWeight: 400 }}>(opcional)</span></label>
+        <select id="rh-t" value={tarefaId} onChange={(e) => setTarefaId(e.target.value)}><option value="">Nenhuma em especial</option>{doAlvo.map((t) => <option key={t.id} value={t.id}>{t.titulo}</option>)}</select></div>}
+      <div className="field"><label htmlFor="rh-n">O que você fez? <span className="small muted" style={{ fontWeight: 400 }}>(opcional)</span></label><input type="text" id="rh-n" value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ex.: gravei a aula 3" /></div>
+      <div className="navrow"><span /><button className="btn pri" onClick={salvar}>Registrar</button></div>
+    </Sheet>
   )
 }

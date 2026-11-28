@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { AREAS, curto, hoje, porOrdem, progressoProjeto } from '../util'
+import { AREAS, curto, fmtMin, hoje, horasProjeto, porOrdem, progressoProjeto } from '../util'
 import { Bar, Confirmar, EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Sheet, Tag, TaskRow, SeletorCor, corVars, CORES } from '../ui'
 
 export default function Projetos({ onMapa }) {
@@ -9,6 +9,7 @@ export default function Projetos({ onMapa }) {
   const [form, setForm] = useState(null)
   const todos = lista('projeto')
   const tarefas = lista('tarefa')
+  const sessoes = lista('sessao')
   const ativos = todos.filter((p) => p.estado === 'ativo' && !p.paiId).sort(porOrdem)
   const grupos = [['ideia', 'Ideias'], ['pausado', 'Pausados'], ['concluido', 'Concluídos']]
 
@@ -39,7 +40,7 @@ export default function Projetos({ onMapa }) {
               <div className="pm">
                 <span className="small muted">{i + 1}º · <Tag a={p.area} />{subs.length > 0 && ` · ${subs.length} subprojeto${subs.length > 1 ? 's' : ''}`}</span>
                 <a className="pn" href={'#p-' + p.id} style={{ textDecoration: 'none', color: 'inherit' }}>{p.nome}</a>
-                <div className="row"><Bar v={pr || 0} a={p.area} /><span className="num">{pr == null ? 'sem tarefas' : pr + '%'}</span>{p.prazo && <span className="num">até {curto(p.prazo)}</span>}</div>
+                <div className="row"><Bar v={pr || 0} a={p.area} /><span className="num">{pr == null ? 'sem tarefas' : pr + '%'}</span>{horasProjeto(sessoes, todos, p.id) > 0 && <span className="num">{fmtMin(horasProjeto(sessoes, todos, p.id))}</span>}{p.prazo && <span className="num">até {curto(p.prazo)}</span>}</div>
               </div>
               <div className="ord">
                 <button className="iconbtn" onClick={() => ordem(i, -1)} disabled={i === 0} style={i === 0 ? { opacity: 0.25 } : undefined} aria-label="Subir prioridade"><Ico n="up" /></button>
