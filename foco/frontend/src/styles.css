@@ -562,3 +562,20 @@ img{max-width:100%}
 .g-blk b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;-webkit-line-clamp:unset;word-break:normal}
 
 .pbrow.novo{outline:2px solid var(--brand);outline-offset:1px}
+
+/* Grade do DRD: no celular, rola para o lado (só ela) para os nomes caberem */
+.grade{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.g-blk b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:normal;overflow-wrap:normal;hyphens:auto}
+.g-horas,.g-head>span:first-child{position:sticky;left:0;z-index:3;background:var(--surface)}
+.g-dica{display:none;font-size:11.5px;color:var(--ink-3);margin:6px 2px 0}
+@media (max-width:899px){
+  .g-head,.g-corpo{grid-template-columns:34px repeat(7,104px);gap:4px;width:max-content}
+  .g-blk b{font-size:11.5px}
+  .g-blk i{font-size:10.5px}
+  .g-dica{display:block}
+}
+.grade{padding-left:0}
+.g-blk b{hyphens:manual}
+.g-horas{box-shadow:4px 0 6px -4px rgba(0,0,0,.12)}
+.g-horas span{left:4px}
+@media (max-width:899px){.g-head,.g-corpo{grid-template-columns:38px repeat(7,122px)}}

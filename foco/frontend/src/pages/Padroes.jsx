@@ -37,6 +37,7 @@ export function GradeDRD({ dias, onDia }) {
   const horas = []
   for (let m = ini; m <= fim; m += 60) horas.push(m)
   return (
+    <>
     <div className="grade">
       <div className="g-head"><span />{ORDEM_DIAS.map((d) => <span key={d}>{DSEM3[d]}</span>)}</div>
       <div className="g-corpo" style={{ height: (fim - ini) * PXM, '--hora': 60 * PXM + 'px' }}>
@@ -56,6 +57,8 @@ export function GradeDRD({ dias, onDia }) {
         ))}
       </div>
     </div>
+    <p className="g-dica">Deslize a grade para o lado para ver todos os dias ›</p>
+    </>
   )
 }
 
