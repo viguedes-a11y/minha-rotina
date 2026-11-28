@@ -28,6 +28,9 @@ export default function Visao({ onMapa }) {
   }
   const V = ed ? ed.visao : visao
   const metas = (ed ? ed.metas : metasTodas).filter((m) => m.ano === ano).sort(porOrdem)
+  const fotoVisao = (patch) => mudar('visao', 'principal', patch)
+  const fotoArea = (a, u) => fotoVisao({ areas: { ...(visao.areas || {}), [a]: { ...((visao.areas || {})[a] || {}), foto: u } } })
+  const lapis = (onFoto, pos = { right: 8, bottom: 8 }) => <span style={{ position: 'absolute', zIndex: 2, ...pos }}><FotoBotao icone onFoto={onFoto} /></span>
   const setV = (k, val) => setEd((e) => ({ ...e, visao: { ...e.visao, [k]: val } }))
   const setArea = (a, k, val) => setEd((e) => ({ ...e, visao: { ...e.visao, areas: { ...e.visao.areas, [a]: { ...(e.visao.areas[a] || {}), [k]: val } } } }))
   const setMeta = (id, k, val) => setEd((e) => ({ ...e, metas: e.metas.map((m) => (m.id === id ? { ...m, [k]: val } : m)) }))
@@ -43,7 +46,7 @@ export default function Visao({ onMapa }) {
       <div className="hero">
         <Img src={V.heroFoto} />
         <div className="ht"><div className="eyebrow">Onde quero chegar</div><h1>Minha vida em {ed ? <input type="number" className="ed" value={V.ano} onChange={(e) => setV('ano', +e.target.value)} style={{ width: 110, display: 'inline-block', fontSize: 28 }} aria-label="Ano da visão" /> : V.ano}</h1></div>
-        {ed && <span style={{ position: 'absolute', top: 12, right: 12, zIndex: 2 }}><FotoBotao onFoto={(u) => setV('heroFoto', u)} /></span>}
+        {ed ? <span style={{ position: 'absolute', top: 12, right: 12, zIndex: 2 }}><FotoBotao onFoto={(u) => setV('heroFoto', u)} /></span> : lapis((u) => fotoVisao({ heroFoto: u }), { top: 12, right: 12 })}
       </div>
 
       {ed ? (
@@ -66,7 +69,7 @@ export default function Visao({ onMapa }) {
           const x = (V.areas || {})[a] || {}
           return (
             <div key={a} className={`gcard a-${a}`}>
-              <div className="gimg"><Img src={x.foto} />{ed && <span style={{ position: 'absolute', right: 8, bottom: 8 }}><FotoBotao onFoto={(u) => setArea(a, 'foto', u)} /></span>}</div>
+              <div className="gimg"><Img src={x.foto} />{ed ? <span style={{ position: 'absolute', right: 8, bottom: 8 }}><FotoBotao onFoto={(u) => setArea(a, 'foto', u)} /></span> : lapis((u) => fotoArea(a, u))}</div>
               <div className="gbody"><Tag a={a} />
                 {ed ? <textarea className="ed" value={x.texto || ''} onChange={(e) => setArea(a, 'texto', e.target.value)} aria-label={'Visão para ' + AREAS[a]} /> : <p>{x.texto || '—'}</p>}
               </div>
@@ -93,7 +96,7 @@ export default function Visao({ onMapa }) {
           </div>
         ) : (
           <div key={m.id} className={`gcard a-${m.area}`}>
-            <div className="gimg"><Img src={m.foto} /></div>
+            <div className="gimg"><Img src={m.foto} />{lapis((u) => mudar('meta', m.id, { foto: u }))}</div>
             <div className="gbody"><Tag a={m.area} /><span className="nm">{m.nome}</span>
               {m.detalhe && <span className="ln num" style={{ color: 'var(--d)' }}>{m.detalhe}</span>}
               <Bar v={m.progresso} a={m.area} />
@@ -110,9 +113,10 @@ export default function Visao({ onMapa }) {
         {mood.map((u, i) => (
           <div key={i} className="mural-item"><Img src={u} />{ed && <button className="iconbtn mural-x" onClick={() => setV('mural', mood.filter((_, j) => j !== i))} aria-label="Tirar foto do mural"><Ico n="trash" s={15} /></button>}</div>
         ))}
-        {ed && <div className="mural-item add"><FotoBotao rotulo="Adicionar" onFoto={(u) => setV('mural', [...mood, u])} /></div>}
+        {ed ? <div className="mural-item add"><FotoBotao rotulo="Adicionar" onFoto={(u) => setV('mural', [...mood, u])} /></div>
+          : <div className="mural-item add"><FotoBotao rotulo="Adicionar" onFoto={(u) => fotoVisao({ mural: [...(visao.mural || []), u] })} /></div>}
       </div>
-      {!mood.length && !ed && <p className="small muted">Toque no lápis para juntar fotos que lembram a vida que você quer.</p>}
+      {!mood.length && !ed && <p className="small muted">Junte fotos que lembram a vida que você quer. Elas aparecem no mural do painel.</p>}
 
       <h2>Próximos marcos</h2>
       {marcos.length ? <div className="listcard">{marcos.map((m) => <div key={m.id} className={`ms a-${m.area || 'neutro'}`}><span className="ic"><Ico n="star" /></span><div className="t"><span style={{ fontWeight: 500 }}>{m.titulo}</span><div className="small muted">{AREAS[m.area] || ''}</div></div><span className="dt">{curto(m.data)}</span></div>)}</div>
