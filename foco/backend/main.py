@@ -88,7 +88,8 @@ semear()
 
 
 # Ajustes de dados que rodam uma única vez (marcados em registros do tipo "config").
-CORES = ["#9ea58b", "#c9a68a", "#c7a29c", "#ada0ab", "#c4b08a", "#8fa3ad", "#8a8a5c", "#9b7f8e", "#c2a25a", "#8fb3a5", "#b98b62", "#7f8f9e"]
+CORES_ANTIGAS = ["#9ea58b", "#c9a68a", "#c7a29c", "#ada0ab", "#c4b08a", "#8fa3ad", "#8a8a5c", "#9b7f8e", "#c2a25a", "#8fb3a5", "#b98b62", "#7f8f9e"]
+CORES = ["#7fa36b", "#d08159", "#5f8fb4", "#a07cc0", "#d4a637", "#cf6f86", "#4fa29a", "#8a9a3d", "#8c5a7c", "#b5773f", "#64748b", "#e08e6d"]
 
 
 def cores_projetos(db):
@@ -128,9 +129,25 @@ def padrao_inicial(db):
     return [("padrao", "rotina-normal", {"nome": "Rotina normal", "principal": True, "dias": dias})]
 
 
+def cores_mais_vivas(db):
+    """Troca as cores da primeira paleta (muito parecidas) pelas equivalentes mais distintas."""
+    marca = "migracao-cores-vivas"
+    if db.get(Registro, marca):
+        return
+    troca = dict(zip(CORES_ANTIGAS, CORES))
+    for r in db.execute(select(Registro).where(Registro.tipo == "projeto")).scalars():
+        d = json.loads(r.dados)
+        if d.get("cor") in troca:
+            d["cor"] = troca[d["cor"]]
+            r.dados = json.dumps(d, ensure_ascii=False)
+    db.add(Registro(id=marca, tipo="config", dados=json.dumps({"feita": agora().isoformat()})))
+    db.commit()
+
+
 def migrar():
     with SessionLocal() as db:
         cores_projetos(db)
+        cores_mais_vivas(db)
         for tipo, rid, dados in padrao_inicial(db):
             db.add(Registro(id=rid, tipo=tipo, dados=json.dumps(dados, ensure_ascii=False)))
         db.commit()

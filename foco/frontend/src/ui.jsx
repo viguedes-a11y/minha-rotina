@@ -30,8 +30,8 @@ export const I = {
   repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/></svg>',
 }
 
-export const CORES = ['#9ea58b', '#c9a68a', '#c7a29c', '#ada0ab', '#c4b08a', '#8fa3ad', '#8a8a5c', '#9b7f8e', '#c2a25a', '#8fb3a5', '#b98b62', '#7f8f9e']
-export const corVars = (c) => (c ? { '--c': c, '--t': `color-mix(in srgb, ${c} 24%, var(--surface))`, '--d': `color-mix(in srgb, ${c} 62%, var(--ink))` } : undefined)
+export const CORES = ['#7fa36b', '#d08159', '#5f8fb4', '#a07cc0', '#d4a637', '#cf6f86', '#4fa29a', '#8a9a3d', '#8c5a7c', '#b5773f', '#64748b', '#e08e6d']
+export const corVars = (c) => (c ? { '--c': c, '--t': `color-mix(in srgb, ${c} 32%, var(--surface))`, '--d': `color-mix(in srgb, ${c} 72%, var(--ink))` } : undefined)
 /** Cor de um bloco: a do projeto ligado a ele, se houver; senão fica a cor da área (pela classe). */
 export const corBloco = (b, um) => { const p = b && b.projetoId ? um('projeto', b.projetoId) : null; return p && p.cor ? corVars(p.cor) : undefined }
 

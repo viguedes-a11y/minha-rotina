@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { AREAS, DSEM3, fmtMin, hhmm, novoId } from '../util'
-import { Confirmar, Head, Ico, Seg, Sheet, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
+import { Confirmar, Head, Ico, Seg, Sheet, SeletorCor, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
 
 // Ordem de exibição: segunda a domingo (getDay: 1..6, 0)
 export const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0]
@@ -66,7 +66,8 @@ export function GradeDRD({ dias, onDia }) {
 /** Quanto tempo por semana vai para cada bloco (somando os dias). */
 /** Quanto tempo por semana vai para cada projeto (ou área, nos blocos sem projeto). */
 function TempoSemana({ dias }) {
-  const { um } = useStore()
+  const { um, mudar } = useStore()
+  const [corDe, setCorDe] = useState(null)
   const tot = {}
   for (const d of ORDEM_DIAS) for (const b of (dias || {})[String(d)] || []) {
     const p = b.projetoId ? um('projeto', b.projetoId) : null
@@ -82,10 +83,17 @@ function TempoSemana({ dias }) {
     <div className="tsem">
       <div className="row-actions" style={{ justifyContent: 'space-between' }}><span className="eyebrow">Tempo por semana</span><span className="small muted num">total {fmtMin(total)}</span></div>
       <ul>{itens.map((x) => (
-        <li key={x.k} className={`a-${x.b.area || 'neutro'} ${x.projeto ? '' : 'sem-projeto sem-p'}`} style={corBloco(x.b, um)}>
+        <li key={x.k} className={`a-${x.b.area || 'neutro'} ${x.projeto ? 'proj' : 'sem-projeto sem-p'}`} style={corBloco(x.b, um)} onClick={x.projeto ? () => setCorDe(x.k.slice(2)) : undefined} title={x.projeto ? 'Trocar a cor do projeto' : undefined}>
           <i className="dot" /><span className="n">{x.nome}</span>
           {!x.projeto && <span className="small muted">sem projeto</span>}<b className="num">{fmtMin(x.min)}</b>
         </li>))}</ul>
+      <p className="small muted" style={{ margin: '6px 0 0' }}>Toque num projeto para trocar a cor dele.</p>
+      {corDe && um('projeto', corDe) && (
+        <Sheet titulo={'Cor de ' + um('projeto', corDe).nome} onFechar={() => setCorDe(null)}>
+          <SeletorCor valor={um('projeto', corDe).cor || ''} onChange={(v) => { mudar('projeto', corDe, { cor: v }); setCorDe(null) }} />
+          <p className="small muted">A cor vale para os blocos e as tarefas deste projeto em todo o app.</p>
+        </Sheet>
+      )}
     </div>
   )
 }
