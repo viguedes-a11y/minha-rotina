@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { BotaoFocar, CartaoFoco } from '../foco'
+import { useTimer } from '../timer'
 import { usePausasDoDia } from './Pausas'
 import { useStore } from '../store'
 import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
@@ -24,11 +26,13 @@ export default function Hoje({ onMapa, ir }) {
   const dow = new Date(data + 'T12:00').getDay()
 
   const prio = pri.length
+  const timerHoje = useTimer('')
   const minutosDia = somaEstimativa(doDia.filter((t) => !feitaEm(t, data)))
   return (
     <div className="painel">
       <div className="col">
         <div className="data-topo"><Head titulo={longo(data)} onMapa={onMapa} /></div>
+        {timerHoje.rodando && ehHoje && <div style={{ marginBottom: 18 }}><CartaoFoco /></div>}
         <div className="hello">
           <div className="foto"><Img src={(visao && visao.fotoPainel) || '/fotos/valencia.jpg'} />
             <span className="fotoswap"><FotoBotao icone onFoto={(u) => (visao ? mudar('visao', 'principal', { fotoPainel: u }) : criar('visao', { id: 'principal', fotoPainel: u }))} /></span></div>
@@ -74,10 +78,10 @@ export default function Hoje({ onMapa, ir }) {
         {modo === 'lista' ? (
           <>
             <h2 id="prioridades">Prioridades <span className="aux">{pri.length} de 3{somaEstimativa(pri) ? ' · ' + fmtMin(somaEstimativa(pri)) : ''}</span></h2>
-            {pri.length ? <ul className="tasks pri-cards">{pri.map((t) => <TaskRow key={t.id} t={t} data={data} estrela todasDoDia={doDia} onAbrir={setEditando} />)}</ul>
+            {pri.length ? <ul className="tasks pri-cards">{pri.map((t) => <TaskRow key={t.id} t={t} data={data} estrela todasDoDia={doDia} onAbrir={setEditando} extra={ehHoje && <BotaoFocar t={t} />} />)}</ul>
               : <p className="muted small">Toque na estrela de uma tarefa para torná-la prioridade. No máximo 3 por dia.</p>}
             <h2>{ehHoje ? 'Também hoje' : 'Também neste dia'}</h2>
-            {outras.length ? <div className="listcard"><ul className="tasks">{outras.map((t) => <TaskRow key={t.id} t={t} data={data} estrela todasDoDia={doDia} onAbrir={setEditando} />)}</ul></div>
+            {outras.length ? <div className="listcard"><ul className="tasks">{outras.map((t) => <TaskRow key={t.id} t={t} data={data} estrela todasDoDia={doDia} onAbrir={setEditando} extra={ehHoje && <BotaoFocar t={t} />} />)}</ul></div>
               : <div className="vazio">Nada mais planejado.<button className="btn sm" onClick={() => setNova(true)}><Ico n="plus" /> Adicionar tarefa</button></div>}
             {atrasadas.length > 0 && <>
               <h2>Atrasadas <span className="aux">{atrasadas.length}</span></h2>

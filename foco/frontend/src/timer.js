@@ -1,10 +1,15 @@
-// Cronômetro 30 + 10. O estado fica no aparelho (localStorage) e usa horários absolutos,
-// então continua certo se a tela bloquear ou se você trocar de página.
+// Cronômetro de foco (ritmo 30 + 10) atrelado a uma tarefa.
+// O estado fica no aparelho (localStorage) com horários absolutos: continua certo se a tela
+// bloquear ou se você trocar de página. O tempo trabalhado é somado na tarefa.
 import { useEffect, useState } from 'react'
 
 const CHAVE = 'foco.timer'
-const PADRAO = { rodando: false, fase: 'trabalho', inicio: 0, pausadoEm: 0, ciclo: 1, trab: 30, casa: 10 }
+const PADRAO = { rodando: false, fase: 'trabalho', inicio: 0, pausadoEm: 0, contaDesde: 0, ciclo: 1, trab: 30, casa: 10, tarefaId: '', tarefaTitulo: '' }
 let audio = null
+let aoContar = null
+
+/** O app registra aqui como somar minutos numa tarefa. */
+export function registrarTempo(fn) { aoContar = fn }
 
 function ler() {
   try { return { ...PADRAO, ...(JSON.parse(localStorage.getItem(CHAVE)) || {}) } } catch { return { ...PADRAO } }
@@ -21,11 +26,19 @@ export function restante(s, agora = Date.now()) {
 }
 export const mmss = (ms) => { const t = Math.ceil(ms / 1000); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') }
 
+/** Soma na tarefa o tempo de trabalho ainda não contado. */
+function contabilizar(s, fim) {
+  if (!s.rodando || s.fase !== 'trabalho' || !s.tarefaId || !aoContar) return
+  const de = Math.max(s.inicio, s.contaDesde || 0)
+  const ate = Math.min(s.pausadoEm || fim || Date.now(), s.inicio + duracao(s))
+  const min = Math.round((ate - de) / 60000)
+  if (min > 0) aoContar(s.tarefaId, min)
+}
+
 function som() {
   try {
     if (!audio) return
-    const notas = [660, 880, 660]
-    notas.forEach((f, i) => {
+    ;[660, 880, 660].forEach((f, i) => {
       const o = audio.createOscillator(), g = audio.createGain()
       o.type = 'sine'; o.frequency.value = f
       const t = audio.currentTime + i * 0.28
@@ -39,32 +52,44 @@ function avisar(titulo, texto) {
   try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]) } catch { /* sem vibração */ }
   try { if ('Notification' in window && Notification.permission === 'granted') new Notification(titulo, { body: texto, icon: '/icone-192.png' }) } catch { /* sem notificação */ }
 }
+function prepararAviso() {
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume() } catch { /* sem som */ }
+  try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission() } catch { /* sem notificação */ }
+}
 
 export const acoes = {
-  comecar(trab, casa) {
-    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume() } catch { /* sem som */ }
-    try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission() } catch { /* sem notificação */ }
+  /** Começa (ou recomeça) um bloco de trabalho focado numa tarefa. */
+  focar(tarefa, trab, casa) {
+    prepararAviso()
     const s = ler()
-    gravar({ ...s, rodando: true, fase: 'trabalho', inicio: Date.now(), pausadoEm: 0, ciclo: 1, trab: trab || s.trab, casa: casa || s.casa })
+    contabilizar(s)
+    const agora = Date.now()
+    gravar({ ...s, rodando: true, fase: 'trabalho', inicio: agora, contaDesde: agora, pausadoEm: 0, ciclo: s.rodando ? s.ciclo : 1,
+      trab: trab || s.trab, casa: casa || s.casa, tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '' })
+  },
+  /** Troca a tarefa sem reiniciar o relógio (o tempo até aqui fica na tarefa anterior). */
+  trocarTarefa(tarefa) {
+    const s = ler()
+    contabilizar(s)
+    gravar({ ...s, contaDesde: Date.now(), tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '' })
   },
   pausar() { const s = ler(); if (s.rodando && !s.pausadoEm) gravar({ ...s, pausadoEm: Date.now() }) },
   continuar() {
     const s = ler()
     try { audio && audio.resume() } catch { /* sem som */ }
-    if (s.pausadoEm) gravar({ ...s, inicio: s.inicio + (Date.now() - s.pausadoEm), pausadoEm: 0 })
+    if (s.pausadoEm) { const d = Date.now() - s.pausadoEm; gravar({ ...s, inicio: s.inicio + d, contaDesde: (s.contaDesde || s.inicio) + d, pausadoEm: 0 }) }
   },
-  pular() { const s = ler(); gravar(proxima(s, Date.now())) },
-  parar() { gravar({ ...ler(), rodando: false, inicio: 0, pausadoEm: 0 }) },
-  ajustar(trab, casa) { const s = ler(); gravar({ ...s, trab, casa }) },
+  pular() { const s = ler(); contabilizar(s); gravar(proxima(s, Date.now())) },
+  parar() { const s = ler(); contabilizar(s); gravar({ ...s, rodando: false, inicio: 0, pausadoEm: 0, contaDesde: 0 }) },
 }
 function proxima(s, agora) {
   return s.fase === 'trabalho'
     ? { ...s, fase: 'casa', inicio: agora, pausadoEm: 0 }
-    : { ...s, fase: 'trabalho', inicio: agora, pausadoEm: 0, ciclo: s.ciclo + 1 }
+    : { ...s, fase: 'trabalho', inicio: agora, contaDesde: agora, pausadoEm: 0, ciclo: s.ciclo + 1 }
 }
 
-/** Estado vivo do cronômetro; troca de fase sozinho quando o tempo acaba. */
-export function useTimer(proximaTarefa) {
+/** Estado vivo do cronômetro. Só a instância “principal” (uma por app) troca de fase e avisa. */
+export function useTimer(proximaTarefa, principal = false) {
   const [s, setS] = useState(ler)
   const [, tick] = useState(0)
   useEffect(() => {
@@ -72,17 +97,19 @@ export function useTimer(proximaTarefa) {
     window.addEventListener('foco-timer', at)
     window.addEventListener('storage', at)
     const id = setInterval(() => {
-      const cur = ler()
-      if (cur.rodando && !cur.pausadoEm && restante(cur) <= 0) {
-        const fim = cur.inicio + duracao(cur)
-        const nova = proxima(cur, Math.max(fim, Date.now() - 1000))
-        gravar(nova)
-        if (cur.fase === 'trabalho') avisar('Hora da pausa de ' + cur.casa + ' min', proximaTarefa ? 'Próxima: ' + proximaTarefa : 'Levante, respire e cuide da casa.')
-        else avisar('De volta ao trabalho', cur.trab + ' minutos de foco.')
+      if (principal) {
+        const cur = ler()
+        if (cur.rodando && !cur.pausadoEm && restante(cur) <= 0) {
+          const fim = cur.inicio + duracao(cur)
+          if (cur.fase === 'trabalho') contabilizar(cur, fim)
+          gravar(proxima(cur, Math.max(fim, Date.now() - 1000)))
+          if (cur.fase === 'trabalho') avisar('Hora da pausa de ' + cur.casa + ' min', proximaTarefa ? 'Próxima: ' + proximaTarefa : 'Levante, respire e cuide da casa.')
+          else avisar('De volta ao trabalho', cur.tarefaTitulo ? 'Foco em: ' + cur.tarefaTitulo : cur.trab + ' minutos de foco.')
+        }
       }
       tick((n) => n + 1)
     }, 1000)
     return () => { window.removeEventListener('foco-timer', at); window.removeEventListener('storage', at); clearInterval(id) }
-  }, [proximaTarefa])
+  }, [proximaTarefa, principal])
   return { ...s, resta: restante(s) }
 }

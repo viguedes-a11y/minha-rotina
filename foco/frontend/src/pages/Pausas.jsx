@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { addD, hoje, longo } from '../util'
 import { Head, Ico } from '../ui'
-import { acoes, mmss, useTimer, duracao } from '../timer'
+import { CartaoFoco } from '../foco'
 
 // Ideias para começar a lista. Só viram itens se ela tocar nelas.
 const SUGESTOES = ['Lavar a louça', 'Estender a roupa', 'Dobrar roupas', 'Arrumar a cama', 'Varrer a cozinha', 'Limpar a pia', 'Tirar o lixo', 'Regar as plantas', 'Organizar uma gaveta', 'Passar pano no banheiro']
@@ -53,7 +53,7 @@ export default function Pausas({ onMapa }) {
         </div>
       </div>
 
-      {data === hoje() && <Cronometro proxima={P.sel.find((x) => !P.feitas.includes(x.id))} onFeita={P.alternar} />}
+      {data === hoje() && <CartaoFoco />}
 
       <h2>Pausas do dia <span className="aux">{feitasN} de {P.sel.length} feitas{P.sel.length ? ` · ${P.sel.length * 10} min` : ''}</span></h2>
       {P.sel.length ? (
@@ -94,46 +94,5 @@ export default function Pausas({ onMapa }) {
       )}
       <p className="small muted" style={{ marginTop: 22 }}>Seu ritmo: 30 minutos de trabalho e 10 minutos de casa. As pausas escolhidas aparecem também no painel de Hoje.</p>
     </>
-  )
-}
-
-function Cronometro({ proxima, onFeita }) {
-  const t = useTimer(proxima ? proxima.nome : '')
-  const [trab, setTrab] = useState(t.trab)
-  const [casa, setCasa] = useState(t.casa)
-  const pct = t.rodando ? 100 - Math.round((t.resta / duracao(t)) * 100) : 0
-  const emCasa = t.rodando && t.fase === 'casa'
-  return (
-    <div className={'card crono ' + (emCasa ? 'casa' : '')}>
-      <div className="row-actions" style={{ justifyContent: 'space-between' }}>
-        <span className="eyebrow">{!t.rodando ? 'Cronômetro' : emCasa ? 'Pausa de casa' : 'Trabalho · ciclo ' + t.ciclo}</span>
-        {t.rodando && t.pausadoEm > 0 && <span className="small muted">pausado</span>}
-      </div>
-      <div className="crono-t num">{mmss(t.rodando ? t.resta : trab * 60000)}</div>
-      {t.rodando && <div className="bar a-fin" style={{ height: 6 }}><i style={{ width: pct + '%' }} /></div>}
-      <p className="crono-prox">
-        {emCasa ? (proxima ? <>Agora: <b>{proxima.nome}</b></> : 'Levante, respire e cuide da casa.')
-          : proxima ? <>Na próxima pausa: <b>{proxima.nome}</b></> : <span className="muted">Escolha abaixo as pausas do dia.</span>}
-      </p>
-      {!t.rodando ? (
-        <>
-          <div className="crono-cfg">
-            <span className="small muted">Trabalho</span>
-            <div className="chips">{[25, 30, 45, 50].map((m) => <button key={m} className="chip" aria-pressed={trab === m} onClick={() => setTrab(m)}>{m} min</button>)}</div>
-            <span className="small muted">Casa</span>
-            <div className="chips">{[5, 10, 15].map((m) => <button key={m} className="chip" aria-pressed={casa === m} onClick={() => setCasa(m)}>{m} min</button>)}</div>
-          </div>
-          <button className="btn pri" style={{ justifyContent: 'center', width: '100%', marginTop: 12 }} onClick={() => acoes.comecar(trab, casa)}>Começar {trab} + {casa}</button>
-        </>
-      ) : (
-        <div className="row-actions" style={{ marginTop: 12 }}>
-          {t.pausadoEm ? <button className="btn pri" onClick={acoes.continuar}>Continuar</button> : <button className="btn" onClick={acoes.pausar}>Pausar</button>}
-          {emCasa && proxima && <button className="btn pri" onClick={() => onFeita(proxima.id)}><Ico n="check" s={13} /> Feito</button>}
-          <button className="btn" onClick={acoes.pular}>{emCasa ? 'Voltar ao trabalho' : 'Ir para a pausa'}</button>
-          <button className="btn danger" onClick={acoes.parar}>Parar</button>
-        </div>
-      )}
-      <p className="small muted" style={{ margin: '10px 0 0' }}>No fim de cada fase toca um som. Com o Foco instalado na tela de início, também chega um aviso.</p>
-    </div>
   )
 }

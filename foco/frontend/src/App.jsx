@@ -13,7 +13,7 @@ import Ajustes from './pages/Ajustes'
 import Entrada from './pages/Entrada'
 import Padroes from './pages/Padroes'
 import Pausas from './pages/Pausas'
-import { mmss, useTimer } from './timer'
+import { mmss, registrarTempo, useTimer } from './timer'
 
 const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'DRD', pausas: 'Pausas de 10 min' }
 const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada, padroes: Padroes, pausas: Pausas }
@@ -106,7 +106,7 @@ function Casca({ onSair }) {
         {bt('projetos')}{bt('visao', 'Visão')}
       </nav>
       {pendentes > 0 && <div className="sync" role="status">Salvando…</div>}
-      <PilulaTimer oculta={rota === 'pausas'} />
+      <PilulaTimer oculta={rota === 'pausas' || rota === 'hoje'} />
       {mapa && <Mapa onFechar={() => setMapa(false)} ir={ir} />}
       {nova && <NovaTarefa onFechar={() => setNova(false)} />}
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
@@ -115,8 +115,13 @@ function Casca({ onSair }) {
 }
 
 function PilulaTimer({ oculta }) {
-  const t = useTimer('')
-  useEffect(() => { document.title = t.rodando ? `${mmss(t.resta)} · ${t.fase === 'trabalho' ? 'Trabalho' : 'Casa'}` : 'Foco' })
+  const { lista, mudar } = useStore()
+  const tarefas = lista('tarefa')
+  useEffect(() => {
+    registrarTempo((id, min) => { const t = tarefas.find((x) => x.id === id); if (t) mudar('tarefa', id, { tempoGasto: (t.tempoGasto || 0) + min }) })
+  })
+  const t = useTimer('', true)
+  useEffect(() => { document.title = t.rodando ? `${mmss(t.resta)} · ${t.fase === 'trabalho' ? (t.tarefaTitulo || 'Foco') : 'Pausa'}` : 'Foco' })
   if (!t.rodando || oculta) return null
-  return <a className={'tpill ' + (t.fase === 'casa' ? 'casa' : '')} href="#pausas">⏱ <b className="num">{mmss(t.resta)}</b> {t.fase === 'trabalho' ? 'trabalho' : 'pausa de casa'}{t.pausadoEm ? ' · pausado' : ''}</a>
+  return <a className={'tpill ' + (t.fase === 'casa' ? 'casa' : '')} href="#hoje">⏱ <b className="num">{mmss(t.resta)}</b> {t.fase === 'trabalho' ? (t.tarefaTitulo || 'foco') : 'pausa de casa'}{t.pausadoEm ? ' · pausado' : ''}</a>
 }

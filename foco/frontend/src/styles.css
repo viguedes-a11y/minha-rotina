@@ -608,3 +608,8 @@ img{max-width:100%}
 
 .mural-lapis{position:absolute;right:5px;bottom:5px;z-index:2}
 .mural-lapis .swap.mini{width:24px;height:24px}
+
+.foco-tarefa{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.foco-tarefa b{font-family:var(--serif);font-size:22px;font-weight:500;line-height:1.2}
+.tpill{max-width:calc(100% - 120px);overflow:hidden;text-overflow:ellipsis}
+.tile span{justify-content:center;text-align:center}
