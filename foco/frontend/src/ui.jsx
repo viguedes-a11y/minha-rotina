@@ -1,0 +1,291 @@
+import { useEffect, useRef, useState } from 'react'
+import { useStore } from './store'
+import { fotoUrl } from './api'
+import { AREAS, DSEM3, addD, curto, hoje, segunda, reduzirImagem, feitaEm, porOrdem } from './util'
+
+export const I = {
+  hoje: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
+  semana: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  projetos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
+  ciclo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5H12z" fill="currentColor" stroke="none" opacity=".3"/></svg>',
+  visao: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 19l6-9 4 5 3-4 5 8z"/><circle cx="17" cy="6" r="2"/></svg>',
+  habitos: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="4.5" height="4.5" rx="1.2"/><rect x="9.75" y="4" width="4.5" height="4.5" rx="1.2" opacity=".4"/><rect x="15.5" y="4" width="4.5" height="4.5" rx="1.2"/><rect x="4" y="9.75" width="4.5" height="4.5" rx="1.2" opacity=".4"/><rect x="9.75" y="9.75" width="4.5" height="4.5" rx="1.2"/><rect x="15.5" y="9.75" width="4.5" height="4.5" rx="1.2"/><rect x="4" y="15.5" width="4.5" height="4.5" rx="1.2"/><rect x="9.75" y="15.5" width="4.5" height="4.5" rx="1.2" opacity=".4"/></svg>',
+  revisao: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/></svg>',
+  entrada: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 13.5l2.5-8h12l2.5 8v5h-17z"/><path d="M3.5 13.5h5l1.5 2.5h4l1.5-2.5h5"/></svg>',
+  ajustes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>',
+  starO: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10l6 6 6-6"/></svg>',
+  map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M6.5 10.5h11M9 15h6M10.5 19.5h3"/></svg>',
+  left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></svg>',
+  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg>',
+  flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M9 3.5v4M15 3.5v4"/></svg>',
+  camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/></svg>',
+  repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/></svg>',
+}
+
+export function Ico({ n, s }) {
+  const html = s ? I[n].replace('<svg', `<svg width="${s}" height="${s}"`) : I[n]
+  return <span style={{ display: 'inline-flex' }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
+}
+
+export function Lavanda() {
+  const pts = [[33, 10], [35, 15], [32, 19], [34, 24], [31, 28], [49, 21], [46, 25], [48, 30], [44, 33], [46, 38], [40, 34], [42, 39], [39, 43]]
+  return (
+    <svg className="lav" viewBox="0 0 62 72" fill="none" aria-hidden="true">
+      <path d="M20 70C22 50 26 30 34 8M30 70c2-18 8-34 20-50M38 70c-2-14-2-26 2-38" stroke="var(--fin)" strokeWidth="1.6" strokeLinecap="round" />
+      {pts.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx="3.2" ry="2.1" transform={`rotate(${i % 2 ? -30 : 30} ${x} ${y})`} fill="var(--cresc)" opacity={0.55 + ((i * 37) % 40) / 100} />)}
+    </svg>
+  )
+}
+
+export function Seg({ itens, valor, onChange }) {
+  return (
+    <div className="seg" role="group">
+      {itens.map(([k, l]) => <button key={k} type="button" aria-pressed={valor === k} onClick={() => onChange(k)}>{l}</button>)}
+    </div>
+  )
+}
+
+export const Tag = ({ a, children }) => <span className={`tag a-${a || 'neutro'}`}>{children || AREAS[a] || 'Avulsa'}</span>
+export const Bar = ({ v, a }) => <div className={`bar a-${a || 'neutro'}`}><i style={{ width: Math.max(0, Math.min(100, v || 0)) + '%' }} /></div>
+
+export function Head({ eyebrow, titulo, q, botoes, onMapa }) {
+  return (
+    <header className="head">
+      <div className="txt"><div className="eyebrow">{eyebrow}</div><h1>{titulo}</h1>{q && <p className="q">{q}</p>}</div>
+      <div className="hbtns">{botoes}<button className="rbtn only-m" onClick={onMapa} aria-label="Abrir mapa e outras telas"><Ico n="map" /></button></div>
+    </header>
+  )
+}
+
+export function Sheet({ titulo, onFechar, children, largo }) {
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') onFechar() }
+    document.addEventListener('keydown', k)
+    return () => document.removeEventListener('keydown', k)
+  }, [onFechar])
+  return (
+    <div className="sheet-bg" onClick={(e) => { if (e.target === e.currentTarget) onFechar() }}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={titulo} style={largo ? { maxWidth: 680 } : undefined}>
+        <div className="grab" />
+        <div className="sh"><h3 style={{ fontSize: 24 }}>{titulo}</h3><button className="btn sm" onClick={onFechar}>Fechar</button></div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/* Confirmação dentro da página (sem janelas do navegador). */
+export function Confirmar({ texto, sim = 'Excluir', onSim, onNao }) {
+  return (
+    <Sheet titulo="Tem certeza?" onFechar={onNao}>
+      <p className="muted">{texto}</p>
+      <div className="navrow"><button className="btn" onClick={onNao}>Cancelar</button><button className="btn pri" onClick={onSim}>{sim}</button></div>
+    </Sheet>
+  )
+}
+
+export function FotoBotao({ onFoto, rotulo = 'Trocar foto', estilo }) {
+  const { enviarFoto, toast } = useStore()
+  const [enviando, setEnviando] = useState(false)
+  const ref = useRef(null)
+  async function escolher(e) {
+    const f = e.target.files && e.target.files[0]
+    e.target.value = ''
+    if (!f) return
+    setEnviando(true)
+    toast('Enviando foto…')
+    const blob = await reduzirImagem(f)
+    const r = await enviarFoto(blob)
+    setEnviando(false)
+    if (r && r.url) { onFoto(r.url); toast('Foto salva') }
+  }
+  return (
+    <label className="swap" style={estilo}>
+      <Ico n="camera" /><span>{enviando ? 'Enviando…' : rotulo}</span>
+      <input ref={ref} type="file" accept="image/*" onChange={escolher} disabled={enviando} />
+    </label>
+  )
+}
+
+export const Img = ({ src, ...p }) => (fotoUrl(src) ? <img src={fotoUrl(src)} alt="" loading="lazy" {...p} /> : null)
+
+/* ---------- tarefas ---------- */
+export function useTarefa() {
+  const { mudar, toast } = useStore()
+  return {
+    alternar(t, data) {
+      if (t.recorrencia) {
+        const c = new Set(t.concluidas || [])
+        c.has(data) ? c.delete(data) : c.add(data)
+        mudar('tarefa', t.id, { concluidas: [...c].sort().slice(-400) })
+      } else {
+        mudar('tarefa', t.id, { feita: !t.feita, feitaEm: !t.feita ? new Date().toISOString() : null })
+      }
+    },
+    prioridade(t, todasDoDia) {
+      if (!t.prioridade && todasDoDia.filter((x) => x.prioridade && !x.recorrencia).length >= 3) {
+        toast('Você já tem 3 prioridades. Tire uma para incluir outra.')
+        return
+      }
+      mudar('tarefa', t.id, { prioridade: !t.prioridade })
+    },
+  }
+}
+
+export function TaskRow({ t, data, estrela, todasDoDia, onAbrir, mostrarAtraso, extra }) {
+  const { um } = useStore()
+  const { alternar, prioridade } = useTarefa()
+  const p = t.projetoId ? um('projeto', t.projetoId) : null
+  const a = (p && p.area) || t.area || 'neutro'
+  const feita = feitaEm(t, data)
+  const atras = mostrarAtraso && !t.recorrencia && t.data && t.data < hoje() && !t.feita
+  const subs = t.subtarefas || []
+  return (
+    <li className={`task a-${a} ${feita ? 'done' : ''}`}>
+      <button className="chk" aria-pressed={feita} aria-label={'Concluir: ' + t.titulo} onClick={() => alternar(t, data)} dangerouslySetInnerHTML={{ __html: I.check }} />
+      <div className="tt">
+        <button className="tlink tn" onClick={() => onAbrir && onAbrir(t)}>{t.titulo}</button>
+        <span className="meta">
+          <Tag a={a}>{p ? p.nome.split(/[:—]/)[0].trim() : null}</Tag>
+          {t.recorrencia && <span>↻ recorrente</span>}
+          {subs.length > 0 && <span>{subs.filter((s) => s.f).length}/{subs.length} etapas</span>}
+          {atras && <span>era para {DSEM3[new Date(t.data + 'T12:00').getDay()].toLowerCase()}, {curto(t.data)}</span>}
+        </span>
+      </div>
+      <div className="side-act">
+        {extra}
+        {estrela && !t.recorrencia && (
+          <button className={`iconbtn ${t.prioridade ? 'on' : ''}`} onClick={() => prioridade(t, todasDoDia || [])} aria-label={t.prioridade ? 'Tirar das prioridades' : 'Tornar prioridade'} title={t.prioridade ? 'Tirar das prioridades' : 'Tornar prioridade'}>
+            <Ico n={t.prioridade ? 'star' : 'starO'} />
+          </button>
+        )}
+      </div>
+    </li>
+  )
+}
+
+export function OpcoesProjeto({ valor, onChange, id }) {
+  const { lista } = useStore()
+  const ps = lista('projeto').filter((p) => p.estado !== 'concluido').sort(porOrdem)
+  return (
+    <select id={id} value={valor || ''} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Sem projeto</option>
+      {ps.map((p) => <option key={p.id} value={p.id}>{p.nome}{p.estado !== 'ativo' ? ` (${p.estado})` : ''}</option>)}
+    </select>
+  )
+}
+
+const QUANDO = [['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Esta semana'], ['data', 'Escolher dia'], ['entrada', 'Caixa de entrada']]
+
+export function NovaTarefa({ onFechar, padrao = {} }) {
+  const { criar, toast } = useStore()
+  const [titulo, setTitulo] = useState('')
+  const [proj, setProj] = useState(padrao.projetoId || '')
+  const [quando, setQuando] = useState(padrao.quando || 'hoje')
+  const [data, setData] = useState(padrao.data || hoje())
+  const [pri, setPri] = useState(false)
+  function salvar(e) {
+    e.preventDefault()
+    const t = titulo.trim()
+    if (!t) { toast('Escreva o nome da tarefa.'); return }
+    const base = { titulo: t, projetoId: proj || '', prioridade: pri, feita: false, criadoEm: new Date().toISOString() }
+    if (quando === 'entrada') Object.assign(base, { entrada: true, data: null })
+    else if (quando === 'semana') Object.assign(base, { data: null, semana: segunda(padrao.data || hoje()) })
+    else Object.assign(base, { data: quando === 'hoje' ? hoje() : quando === 'amanha' ? addD(hoje(), 1) : data })
+    criar('tarefa', base)
+    toast(quando === 'entrada' ? 'Guardada na caixa de entrada' : 'Tarefa adicionada')
+    setTitulo('')
+    if (!padrao.continuar) onFechar()
+  }
+  return (
+    <Sheet titulo="Nova tarefa" onFechar={onFechar}>
+      <form onSubmit={salvar}>
+        <div className="field"><label htmlFor="nt-t">O que precisa ser feito?</label><input type="text" id="nt-t" autoFocus autoComplete="off" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Ligar para o consulado" /></div>
+        <div className="field"><label htmlFor="nt-p">Projeto</label><OpcoesProjeto id="nt-p" valor={proj} onChange={setProj} /></div>
+        <div className="field"><label>Quando</label><div className="chips">{QUANDO.map(([k, l]) => <button type="button" key={k} className="chip" aria-pressed={quando === k} onClick={() => setQuando(k)}>{l}</button>)}</div>
+          {quando === 'data' && <input type="date" value={data} onChange={(e) => setData(e.target.value)} style={{ marginTop: 8 }} />}</div>
+        {quando !== 'entrada' && <label className="chk-sm"><input type="checkbox" checked={pri} onChange={(e) => setPri(e.target.checked)} /> Prioridade do dia</label>}
+        <div className="navrow"><span /><button className="btn pri" type="submit">Adicionar</button></div>
+      </form>
+    </Sheet>
+  )
+}
+
+export function EditarTarefa({ t, onFechar }) {
+  const { mudar, remover } = useStore()
+  const [f, setF] = useState(() => ({
+    titulo: t.titulo || '', projetoId: t.projetoId || '', data: t.data || '', notas: t.notas || '',
+    prioridade: !!t.prioridade, subtarefas: t.subtarefas || [],
+    rec: t.recorrencia ? t.recorrencia.tipo : 'nao', dias: (t.recorrencia && t.recorrencia.dias) || [],
+  }))
+  const [nova, setNova] = useState('')
+  const [conf, setConf] = useState(false)
+  const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
+  function salvar() {
+    const patch = { titulo: f.titulo.trim() || t.titulo, projetoId: f.projetoId, notas: f.notas, prioridade: f.prioridade, subtarefas: f.subtarefas }
+    if (f.rec === 'nao') {
+      Object.assign(patch, { recorrencia: null, data: f.data || null, entrada: t.entrada && !f.data && !t.semana })
+      if (f.data) patch.semana = null
+    } else {
+      Object.assign(patch, { recorrencia: { tipo: f.rec, dias: f.rec === 'semanal' ? f.dias : [] }, inicio: t.inicio || f.data || hoje(), data: null, semana: null, entrada: false })
+    }
+    mudar('tarefa', t.id, patch)
+    onFechar()
+  }
+  if (conf) return <Confirmar texto={`Excluir “${t.titulo}”?`} onSim={() => { remover('tarefa', t.id); onFechar() }} onNao={() => setConf(false)} />
+  return (
+    <Sheet titulo="Tarefa" onFechar={onFechar}>
+      <div className="field"><label htmlFor="et-t">Nome</label><input type="text" id="et-t" value={f.titulo} onChange={(e) => set('titulo', e.target.value)} /></div>
+      <div className="field"><label htmlFor="et-p">Projeto</label><OpcoesProjeto id="et-p" valor={f.projetoId} onChange={(v) => set('projetoId', v)} /></div>
+      <div className="field"><label>Repetir</label>
+        <div className="chips">{[['nao', 'Não repete'], ['diaria', 'Todo dia'], ['semanal', 'Dias da semana'], ['mensal', 'Todo mês']].map(([k, l]) => <button type="button" key={k} className="chip" aria-pressed={f.rec === k} onClick={() => set('rec', k)}>{l}</button>)}</div>
+        {f.rec === 'semanal' && <div className="chips" style={{ marginTop: 8 }}>{DSEM3.map((d, i) => <button type="button" key={i} className="chip" aria-pressed={f.dias.includes(i)} onClick={() => set('dias', f.dias.includes(i) ? f.dias.filter((x) => x !== i) : [...f.dias, i])}>{d}</button>)}</div>}
+      </div>
+      {f.rec === 'nao' && <div className="field"><label htmlFor="et-d">Dia</label><input type="date" id="et-d" value={f.data || ''} onChange={(e) => set('data', e.target.value)} /></div>}
+      {f.rec !== 'nao' && <div className="field"><label htmlFor="et-d">Começa em</label><input type="date" id="et-d" value={f.data || t.inicio || hoje()} onChange={(e) => set('data', e.target.value)} /></div>}
+      {f.rec === 'nao' && <label className="chk-sm" style={{ marginBottom: 14 }}><input type="checkbox" checked={f.prioridade} onChange={(e) => set('prioridade', e.target.checked)} /> Prioridade do dia</label>}
+      <div className="field"><label>Etapas</label>
+        <ul className="subtasks">{f.subtarefas.map((s, i) => (
+          <li key={i}><input type="checkbox" checked={!!s.f} onChange={() => set('subtarefas', f.subtarefas.map((x, j) => (j === i ? { ...x, f: !x.f } : x)))} aria-label={'Concluir etapa ' + s.t} />
+            <span style={{ flex: 1, textDecoration: s.f ? 'line-through' : 'none' }}>{s.t}</span>
+            <button className="iconbtn" onClick={() => set('subtarefas', f.subtarefas.filter((_, j) => j !== i))} aria-label="Remover etapa"><Ico n="trash" s={15} /></button></li>
+        ))}</ul>
+        <form className="inline" style={{ display: 'flex', gap: 8 }} onSubmit={(e) => { e.preventDefault(); if (nova.trim()) { set('subtarefas', [...f.subtarefas, { t: nova.trim(), f: false }]); setNova('') } }}>
+          <input type="text" value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Nova etapa" aria-label="Nova etapa" /><button className="btn sm" type="submit">Adicionar</button>
+        </form>
+      </div>
+      <div className="field"><label htmlFor="et-n">Notas</label><textarea id="et-n" value={f.notas} onChange={(e) => set('notas', e.target.value)} /></div>
+      <div className="navrow"><button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Excluir</button><button className="btn pri" onClick={salvar}>Salvar</button></div>
+    </Sheet>
+  )
+}
+
+export function Mapa({ onFechar, ir }) {
+  const { lista } = useStore()
+  const entrada = lista('tarefa').filter((t) => t.entrada).length
+  const lv = [['visao', 'Visão de vida', 'Onde quero chegar', 100, '--f1', 1], ['visao', 'Metas anuais', 'O que quero conquistar', 92, '--f2', 1], ['ciclo', 'Ciclos de 12 semanas', 'O que vou priorizar', 84, '--f3', 1], ['projetos', 'Projetos', 'O que preciso construir', 76, '--f4', 0], ['semana', 'Tarefas semanais', 'O que preciso executar', 68, '--f5', 0], ['hoje', 'Ações diárias', 'O que faço hoje', 60, '--f6', 0]]
+  const vai = (r) => { ir(r); onFechar() }
+  return (
+    <Sheet titulo="Mapa do Foco" onFechar={onFechar}>
+      <nav className="funnel" aria-label="Hierarquia">
+        {lv.map(([r, n, q, w, c, dark], i) => (
+          <button key={i} className="fl" onClick={() => vai(r)} style={{ '--w': w + '%', '--fb': `var(${c})`, '--fi': `var(${dark ? '--f-ink-dark' : '--f-ink-light'})` }}><b>{n}</b><span>{q}</span></button>
+        ))}
+      </nav>
+      <div className="chips">
+        <button className="chip" onClick={() => vai('habitos')}><Ico n="habitos" s={15} /> Hábitos</button>
+        <button className="chip" onClick={() => vai('revisao')}><Ico n="revisao" s={15} /> Revisão semanal</button>
+        <button className="chip" onClick={() => vai('revisao')}><Ico n="entrada" s={15} /> Caixa de entrada · {entrada}</button>
+        <button className="chip" onClick={() => vai('ajustes')}><Ico n="ajustes" s={15} /> Ajustes e backup</button>
+      </div>
+    </Sheet>
+  )
+}

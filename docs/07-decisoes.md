@@ -16,6 +16,9 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-11-28 | Hábitos com visualização tipo “ano em pixels” | Referência da usuária (`referencias/habitos-ano-em-pixels.jpg`) |
 | 2026-11-28 | **Sem limite de projetos ativos**; projetos ordenados por prioridade | Decisão da usuária |
 | 2026-11-28 | Estética: creme, pastéis por área, serifa nos títulos, cartões com imagem | Referência da usuária (`referencias/estetica-vision-board.jpg`) |
+| 2026-11-28 | App real no mesmo formato do PlanetaZen: React + FastAPI + PostgreSQL na Railway; abre no celular e no computador; senha única; cópia de segurança em Ajustes | Pedido da usuária: “que não se perca nada” |
+| 2026-11-28 | O app mora em `foco/` dentro do repositório `minha-rotina` | Não há como criar repositório novo nesta sessão; pode ser movido depois |
+| 2026-11-28 | Estética neutra (bege, oliva, fotos suaves, painel em colunas) | Referência da usuária (`referencias/estetica-painel.jpg`) |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto
@@ -38,9 +41,5 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 11. Os hábitos (hoje “futuro”) deveriam subir de prioridade?
 
 ### Técnicas (necessárias para a Fase 2)
-12. Sincronização celular ↔ computador já no MVP? (Recomendação: sim, senão o uso nos dois aparelhos fica quebrado.)
-13. Precisa funcionar sem internet?
-14. Formato: aplicativo web instalável (PWA — um código para celular e computador) ou apps nativos?
-    (Recomendação inicial: PWA.)
-15. O Foco fica neste repositório (`minha-rotina`) ou ganha um repositório próprio?
+13. Precisa funcionar sem internet? (Hoje precisa de conexão para salvar.)
 16. A página “Minha Rotina” atual deve ser substituída/absorvida pelo Foco no futuro?

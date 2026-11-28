@@ -13,21 +13,25 @@ projetos e tarefas**, com ênfase em **concluir projetos antes de iniciar outros
   mas também não devem antecipar complexidade que o uso pessoal ainda não exige.
 - Plataformas: celular e computador, com a mesma experiência adaptada a cada tela.
 
-## 2. Fase atual: PROTÓTIPO (Fase 1)
+## 2. Fase atual: MVP DE USO PESSOAL (Fase 2)
 
-> **Ainda não escreva o aplicativo de verdade.** O que existe é um protótipo navegável
-> (`prototipo/foco.html`): um único arquivo HTML com dados de exemplo, sem salvar nada,
-> feito para validar navegação e visual. Ajustes nele são bem-vindos; stack e arquitetura
-> do app real só na Fase 2.
+O app de verdade está em `foco/` (React + FastAPI + PostgreSQL, hospedado na Railway, como o PlanetaZen).
+O protótipo antigo (`prototipo/foco.html`) fica só como referência visual.
 
-Estamos discutindo metodologia, funcionalidades, referências visuais e navegação.
-O trabalho é feito **por etapas, em conjunto com a usuária**:
+O trabalho continua **por etapas, em conjunto com a usuária**:
 
 1. Proponha; não decida sozinho. Toda escolha relevante vira uma pergunta ou uma opção recomendada.
-2. Só avance para a próxima fase do roadmap quando a usuária aprovar explicitamente.
-3. Quando uma decisão for tomada, registre-a em `docs/07-decisoes.md` (data, decisão, motivo)
-   e atualize os documentos afetados.
-4. Prefira mudanças pequenas e revisáveis a grandes reescritas.
+2. Mudanças pequenas e revisáveis. Teste no celular (largura ~390 px) e no computador antes de entregar.
+3. Quando uma decisão for tomada, registre-a em `docs/07-decisoes.md` e atualize os documentos afetados.
+4. **Nunca perder dados**: nada de apagar ou recriar tabelas; o modelo de dados é a tabela genérica
+   `registros` (tipo + JSON). Campos novos entram no JSON, com valor padrão no app.
+
+### Convenções do código
+- Frontend em `foco/frontend/src`: uma página por arquivo em `pages/`, peças comuns em `ui.jsx`,
+  datas e regras em `util.js`, dados e salvamento em `store.jsx` (atualiza a tela na hora e salva no servidor).
+- Backend em `foco/backend/main.py`; dados iniciais em `seed.py` (só o que a usuária contou, nada inventado).
+- Estética: tons neutros (bege, oliva), Cormorant Garamond nos títulos, Inter no texto, Allura em toques
+  cursivos, rótulos de seção em caixa alta com ✧, fotos com o filtro `--photo`. Referências em `docs/referencias/`.
 
 ## 3. Mapa da documentação
 
@@ -40,7 +44,8 @@ O trabalho é feito **por etapas, em conjunto com a usuária**:
 | `docs/05-referencias-visuais.md` | Direções visuais, tipografia, cores, referências |
 | `docs/06-roadmap.md` | Fases, entregas e critérios para avançar |
 | `docs/07-decisoes.md` | Registro de decisões tomadas e perguntas em aberto |
-| `prototipo/foco.html` | Protótipo navegável (dados de exemplo) |
+| `foco/` | O app de verdade (veja `foco/README.md` para publicar) |
+| `prototipo/foco.html` | Protótipo antigo, só referência visual |
 | `docs/referencias/` | Imagens de referência enviadas pela usuária (hierarquia, estética, hábitos, blocos de tempo) |
 
 ## 4. Glossário do domínio
@@ -94,4 +99,3 @@ executar) → Ações diárias (o que faço hoje).
 
 - Idioma: português do Brasil em documentação, interface e mensagens de commit.
 - Datas absolutas (ex.: 2026-11-28), nunca “semana que vem”.
-- Convenções de código, stack e estrutura de pastas serão definidas na Fase 2 do roadmap.

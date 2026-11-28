@@ -13,7 +13,7 @@
 
 **Para avançar:** perguntas de `07-decisoes.md` marcadas como necessárias para a Fase 1 respondidas.
 
-## Fase 1 — Protótipo visual e navegável ⟵ estamos aqui
+## Fase 1 — Protótipo visual e navegável ✅
 
 Primeira versão: `prototipo/foco.html` (2026-11-28), com dados de exemplo e sem salvar nada.
 
@@ -24,7 +24,10 @@ Primeira versão: `prototipo/foco.html` (2026-11-28), com dados de exemplo e sem
 
 **Para avançar:** navegação e visual aprovados.
 
-## Fase 2 — MVP de uso pessoal
+## Fase 2 — MVP de uso pessoal ⟵ estamos aqui
+
+Primeira versão em `foco/` (2026-11-28): todas as telas salvando no banco. Falta publicar na Railway (`foco/README.md`).
+
 **Objetivo:** usar o Foco de verdade durante um ciclo de 12 semanas.
 - Definir stack e convenções de código (atualizar `AGENTS.md`).
 - Áreas, visão, metas anuais, ciclo, projetos (em ordem de prioridade), tarefas e subtarefas.

@@ -1,0 +1,297 @@
+"""Foco — servidor.
+
+Guarda tudo em um banco (SQLite no computador, PostgreSQL na Railway) e serve o
+app (React) já compilado. Os dados ficam em uma tabela genérica de registros
+(tipo + JSON), o que permite evoluir o app sem migrações de banco a cada mudança.
+"""
+import base64
+import hashlib
+import hmac
+import json
+import os
+import time
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
+from sqlalchemy import Column, DateTime, LargeBinary, String, Text, create_engine, select
+from sqlalchemy.orm import Session, declarative_base, sessionmaker
+
+from .seed import dados_iniciais
+
+load_dotenv()
+
+# ---------------------------------------------------------------- banco
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./foco.db")
+for prefixo in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(prefixo):
+        DATABASE_URL = "postgresql+psycopg2://" + DATABASE_URL[len(prefixo):]
+        break
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+Base = declarative_base()
+
+
+def agora():
+    return datetime.now(timezone.utc)
+
+
+class Registro(Base):
+    __tablename__ = "registros"
+    id = Column(String(80), primary_key=True)
+    tipo = Column(String(32), index=True, nullable=False)
+    dados = Column(Text, nullable=False)
+    criado = Column(DateTime(timezone=True), default=agora)
+    atualizado = Column(DateTime(timezone=True), default=agora, onupdate=agora)
+
+
+class Foto(Base):
+    __tablename__ = "fotos"
+    id = Column(String(80), primary_key=True)
+    mime = Column(String(64), nullable=False)
+    dados = Column(LargeBinary, nullable=False)
+    criado = Column(DateTime(timezone=True), default=agora)
+
+
+Base.metadata.create_all(bind=engine)
+
+TIPOS = {
+    "visao", "meta", "projeto", "tarefa", "bloco", "modelo_dia", "habito",
+    "registro_habito", "revisao", "ciclo", "marco",
+}
+MAX_FOTO = 8 * 1024 * 1024
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def semear():
+    """Na primeira vez, cria a visão de rascunho, os projetos atuais e o modelo de dia."""
+    with SessionLocal() as db:
+        if db.execute(select(Registro.id).limit(1)).first():
+            return
+        for tipo, rid, dados in dados_iniciais():
+            db.add(Registro(id=rid, tipo=tipo, dados=json.dumps(dados, ensure_ascii=False)))
+        db.commit()
+
+
+semear()
+
+# ---------------------------------------------------------------- acesso
+SENHA = os.getenv("FOCO_SENHA", "")
+SEGREDO = (os.getenv("SECRET_KEY") or hashlib.sha256(("foco:" + SENHA).encode()).hexdigest()).encode()
+VALIDADE = 60 * 60 * 24 * 365  # um ano: não precisa entrar de novo toda hora
+
+
+def gerar_token() -> str:
+    exp = str(int(time.time()) + VALIDADE)
+    assinatura = hmac.new(SEGREDO, exp.encode(), hashlib.sha256).hexdigest()
+    return base64.urlsafe_b64encode(f"{exp}.{assinatura}".encode()).decode()
+
+
+def token_valido(token: str) -> bool:
+    try:
+        exp, assinatura = base64.urlsafe_b64decode(token.encode()).decode().split(".", 1)
+    except Exception:
+        return False
+    esperado = hmac.new(SEGREDO, exp.encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(esperado, assinatura) and int(exp) > time.time()
+
+
+def exige_login(request: Request):
+    auth = request.headers.get("authorization", "")
+    token = auth[7:] if auth.lower().startswith("bearer ") else request.query_params.get("t", "")
+    if not token or not token_valido(token):
+        raise HTTPException(status_code=401, detail="Entre com sua senha.")
+
+
+app = FastAPI(title="Foco")
+
+
+@app.get("/api/saude")
+def saude():
+    return {"ok": True, "senha_configurada": bool(SENHA)}
+
+
+@app.post("/api/login")
+async def login(request: Request):
+    corpo = await request.json()
+    if not SENHA:
+        raise HTTPException(status_code=500, detail="Defina a variável FOCO_SENHA no servidor.")
+    if not hmac.compare_digest(str(corpo.get("senha", "")), SENHA):
+        time.sleep(0.8)
+        raise HTTPException(status_code=401, detail="Senha incorreta.")
+    return {"token": gerar_token()}
+
+
+# ---------------------------------------------------------------- registros
+def para_json(r: Registro) -> dict:
+    d = json.loads(r.dados)
+    d["id"] = r.id
+    d["_atualizado"] = r.atualizado.isoformat() if r.atualizado else None
+    return d
+
+
+def limpa(dados: dict) -> dict:
+    return {k: v for k, v in dados.items() if k not in ("id", "_atualizado")}
+
+
+def confere_tipo(tipo: str):
+    if tipo not in TIPOS:
+        raise HTTPException(status_code=404, detail="Tipo desconhecido.")
+
+
+@app.get("/api/tudo", dependencies=[Depends(exige_login)])
+def tudo(db: Session = Depends(get_db)):
+    saida = {t: [] for t in TIPOS}
+    for r in db.execute(select(Registro)).scalars():
+        saida.setdefault(r.tipo, []).append(para_json(r))
+    return saida
+
+
+@app.post("/api/r/{tipo}", dependencies=[Depends(exige_login)])
+async def criar(tipo: str, request: Request, db: Session = Depends(get_db)):
+    confere_tipo(tipo)
+    corpo = await request.json()
+    rid = str(corpo.get("id") or uuid.uuid4())
+    existente = db.get(Registro, rid)
+    if existente:
+        existente.tipo = tipo
+        existente.dados = json.dumps(limpa(corpo), ensure_ascii=False)
+        r = existente
+    else:
+        r = Registro(id=rid, tipo=tipo, dados=json.dumps(limpa(corpo), ensure_ascii=False))
+        db.add(r)
+    db.commit()
+    db.refresh(r)
+    return para_json(r)
+
+
+@app.patch("/api/r/{tipo}/{rid}", dependencies=[Depends(exige_login)])
+async def mudar(tipo: str, rid: str, request: Request, db: Session = Depends(get_db)):
+    confere_tipo(tipo)
+    corpo = await request.json()
+    r = db.get(Registro, rid)
+    if not r:
+        r = Registro(id=rid, tipo=tipo, dados="{}")
+        db.add(r)
+    atual = json.loads(r.dados)
+    atual.update(limpa(corpo))
+    r.dados = json.dumps(atual, ensure_ascii=False)
+    r.atualizado = agora()
+    db.commit()
+    db.refresh(r)
+    return para_json(r)
+
+
+@app.delete("/api/r/{tipo}/{rid}", dependencies=[Depends(exige_login)])
+def remover(tipo: str, rid: str, db: Session = Depends(get_db)):
+    confere_tipo(tipo)
+    r = db.get(Registro, rid)
+    if r:
+        db.delete(r)
+        db.commit()
+    return {"ok": True}
+
+
+@app.post("/api/lote", dependencies=[Depends(exige_login)])
+async def lote(request: Request, db: Session = Depends(get_db)):
+    """Várias mudanças de uma vez (ex.: reordenar projetos)."""
+    ops = await request.json()
+    if not isinstance(ops, list) or len(ops) > 500:
+        raise HTTPException(status_code=400, detail="Lote inválido.")
+    for op in ops:
+        tipo, rid, acao = op.get("tipo"), str(op.get("id", "")), op.get("op")
+        confere_tipo(tipo)
+        r = db.get(Registro, rid)
+        if acao == "remover":
+            if r:
+                db.delete(r)
+            continue
+        dados = limpa(op.get("dados") or {})
+        if not r:
+            r = Registro(id=rid or str(uuid.uuid4()), tipo=tipo, dados="{}")
+            db.add(r)
+        atual = json.loads(r.dados) if acao == "mudar" else {}
+        atual.update(dados)
+        r.dados = json.dumps(atual, ensure_ascii=False)
+        r.atualizado = agora()
+    db.commit()
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- fotos
+@app.post("/api/fotos", dependencies=[Depends(exige_login)])
+async def enviar_foto(arquivo: UploadFile = File(...), db: Session = Depends(get_db)):
+    mime = arquivo.content_type or ""
+    if not mime.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Envie uma imagem.")
+    conteudo = await arquivo.read()
+    if len(conteudo) > MAX_FOTO:
+        raise HTTPException(status_code=413, detail="Imagem grande demais (máximo 8 MB).")
+    fid = uuid.uuid4().hex
+    db.add(Foto(id=fid, mime=mime, dados=conteudo))
+    db.commit()
+    return {"id": fid, "url": f"/api/fotos/{fid}"}
+
+
+@app.get("/api/fotos/{fid}", dependencies=[Depends(exige_login)])
+def ver_foto(fid: str, db: Session = Depends(get_db)):
+    f = db.get(Foto, fid)
+    if not f:
+        raise HTTPException(status_code=404, detail="Foto não encontrada.")
+    return Response(content=f.dados, media_type=f.mime, headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
+# ---------------------------------------------------------------- cópia de segurança
+@app.get("/api/exportar", dependencies=[Depends(exige_login)])
+def exportar(db: Session = Depends(get_db)):
+    registros = [{"id": r.id, "tipo": r.tipo, "dados": json.loads(r.dados)} for r in db.execute(select(Registro)).scalars()]
+    fotos = [{"id": f.id, "mime": f.mime, "base64": base64.b64encode(f.dados).decode()} for f in db.execute(select(Foto)).scalars()]
+    corpo = json.dumps({"app": "foco", "versao": 1, "exportado": agora().isoformat(), "registros": registros, "fotos": fotos}, ensure_ascii=False)
+    nome = f"foco-backup-{agora().strftime('%Y-%m-%d')}.json"
+    return Response(content=corpo, media_type="application/json", headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+
+
+@app.post("/api/importar", dependencies=[Depends(exige_login)])
+async def importar(request: Request, db: Session = Depends(get_db)):
+    """Restaura uma cópia de segurança. Substitui todos os dados atuais."""
+    corpo = await request.json()
+    if corpo.get("app") != "foco" or not isinstance(corpo.get("registros"), list):
+        raise HTTPException(status_code=400, detail="Este arquivo não é uma cópia de segurança do Foco.")
+    db.query(Registro).delete()
+    for r in corpo["registros"]:
+        if r.get("tipo") in TIPOS:
+            db.add(Registro(id=str(r["id"]), tipo=r["tipo"], dados=json.dumps(r.get("dados") or {}, ensure_ascii=False)))
+    for f in corpo.get("fotos") or []:
+        if not db.get(Foto, f["id"]):
+            db.add(Foto(id=f["id"], mime=f.get("mime", "image/jpeg"), dados=base64.b64decode(f["base64"])))
+    db.commit()
+    return {"ok": True, "registros": len(corpo["registros"])}
+
+
+# ---------------------------------------------------------------- app compilado
+STATIC = Path(__file__).parent / "static"
+
+
+@app.get("/{caminho:path}")
+def app_web(caminho: str):
+    if caminho.startswith("api/"):
+        raise HTTPException(status_code=404)
+    alvo = (STATIC / caminho).resolve()
+    if caminho and alvo.is_file() and STATIC.resolve() in alvo.parents:
+        cache = "public, max-age=31536000, immutable" if caminho.startswith("assets/") else "no-cache"
+        return FileResponse(alvo, headers={"Cache-Control": cache})
+    indice = STATIC / "index.html"
+    if indice.is_file():
+        return FileResponse(indice, headers={"Cache-Control": "no-cache"})
+    return JSONResponse({"detail": "App ainda não compilado. Rode o build do frontend."}, status_code=503)

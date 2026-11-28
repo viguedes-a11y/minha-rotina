@@ -1,0 +1,87 @@
+export const AREAS = {
+  vida: 'Vida e moradia',
+  trab: 'Trabalho e negócios',
+  fin: 'Finanças',
+  cresc: 'Crescimento pessoal',
+  saude: 'Saúde',
+}
+export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+export const DSEM = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+export const DSEM3 = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+
+export const dt = (s) => new Date(s + 'T12:00:00')
+export const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+export const hoje = () => iso(new Date())
+export const addD = (s, n) => { const d = dt(s); d.setDate(d.getDate() + n); return iso(d) }
+export const segunda = (s) => { const d = dt(s); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return iso(d) }
+export const diffD = (a, b) => Math.round((dt(b) - dt(a)) / 86400000)
+export const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
+export const dur = (m) => (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : m + ' min')
+export const curto = (s) => { if (!s) return ''; const d = dt(s); return d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3) }
+export const longo = (s) => { const d = dt(s); return DSEM[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()] }
+export const minutosAgora = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() }
+export const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2))
+export const porOrdem = (a, b) => (a.ordem ?? 0) - (b.ordem ?? 0)
+
+export function saudacao() {
+  const h = new Date().getHours()
+  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'
+}
+
+/* ---------- tarefas ---------- */
+export function recorreEm(t, data) {
+  const r = t.recorrencia
+  if (!r) return false
+  if (t.inicio && data < t.inicio) return false
+  if (t.fim && data > t.fim) return false
+  const dia = dt(data).getDay()
+  if (r.tipo === 'diaria') return true
+  if (r.tipo === 'semanal') return (r.dias || []).includes(dia)
+  if (r.tipo === 'mensal') return dt(data).getDate() === dt(t.inicio || data).getDate()
+  return false
+}
+export const feitaEm = (t, data) => (t.recorrencia ? (t.concluidas || []).includes(data) : !!t.feita)
+
+export function tarefasDoDia(tarefas, data) {
+  return tarefas.filter((t) => !t.entrada && (t.recorrencia ? recorreEm(t, data) : t.data === data))
+}
+export function tarefasDaSemana(tarefas, seg) {
+  const fim = addD(seg, 6)
+  return tarefas.filter((t) => !t.entrada && !t.recorrencia && ((t.data && t.data >= seg && t.data <= fim) || (!t.data && t.semana === seg)))
+}
+export function execucao(tarefas, seg) {
+  const w = tarefasDaSemana(tarefas, seg)
+  const f = w.filter((t) => t.feita).length
+  return { f, n: w.length, pct: w.length ? Math.round((f / w.length) * 100) : 0 }
+}
+export function progressoProjeto(tarefas, pid) {
+  const ts = tarefas.filter((t) => t.projetoId === pid && !t.recorrencia)
+  if (!ts.length) return null
+  return Math.round((ts.filter((t) => t.feita).length / ts.length) * 100)
+}
+
+/* ---------- ciclos ---------- */
+export function cicloAtual(ciclos, data) {
+  const ord = [...ciclos].sort((a, b) => (a.inicio < b.inicio ? -1 : 1))
+  const atual = ord.find((c) => data >= c.inicio && diffD(c.inicio, data) < 91)
+  if (atual) return { ciclo: atual, semana: Math.floor(diffD(atual.inicio, data) / 7) + 1 }
+  const prox = ord.find((c) => c.inicio > data)
+  return { ciclo: null, proximo: prox || null }
+}
+
+/* ---------- fotos ---------- */
+export async function reduzirImagem(file, max = 1400) {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = url })
+    const k = Math.min(1, max / Math.max(img.width, img.height))
+    const c = document.createElement('canvas')
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+    return await new Promise((ok) => c.toBlob((b) => ok(b || file), 'image/jpeg', 0.82))
+  } catch {
+    return file
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
