@@ -34,6 +34,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-11-28 | Projeto especial Marmitas: receitas (25 trazidas do antigo Marmitas da Semana, opcionalmente) e lista de compras agrupada pelo local de compra | Pedido da usuária |
 | 2026-11-28 | Horas trabalhadas por projeto e subprojeto: registros (sessões) criados pelo modo foco ou lançados à mão | Pedido da usuária |
 | 2026-11-28 | Duas áreas separadas do dia a dia: **Refeições** (receitas e lista de compras) e **Melhorias casa** (cuidados, pequenas reformas e organização por cômodo) | Pedido da usuária |
+| 2026-11-28 | Receita pode ser programada: escolher o dia e encaixar num bloco existente ou criar um bloco ali mesmo (vira a tarefa “Preparar …” com os passos do preparo); “Criar bloco neste dia” vale também para qualquer tarefa | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

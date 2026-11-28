@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store'
 import { fotoUrl } from './api'
-import { AREAS, DSEM3, addD, curto, hoje, segunda, reduzirImagem, feitaEm, porOrdem, fmtMin, somaEstimativa, tarefasDoDia, hhmm } from './util'
+import { AREAS, DSEM3, addD, curto, hoje, segunda, reduzirImagem, feitaEm, porOrdem, fmtMin, somaEstimativa, tarefasDoDia, hhmm, novoId } from './util'
 
 export const I = {
   receita: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-1.5 1-2 1-3M13 7c0-1.5 1-2 1-3"/></svg>',
@@ -354,28 +354,48 @@ export function EditarTarefa({ t, onFechar }) {
 }
 
 /* Escolher o dia (e o bloco) de uma tarefa, vendo quanto tempo cada dia já tem planejado. */
-export function ColocarNoDia({ t, onFechar, semanaInicial }) {
+// Se `t` ainda não tem id (ex.: preparo de uma receita), a tarefa só é criada ao confirmar.
+// `blocoPadrao` ({ nome, valor }) preenche o formulário de criar bloco.
+export function ColocarNoDia({ t, onFechar, semanaInicial, blocoPadrao, titulo = 'Colocar num dia', aoColocar }) {
   const { lista, mudar, lote, toast, um } = useStore()
   const [seg, setSeg] = useState(semanaInicial || segunda(t.data || hoje()))
   const [dia, setDia] = useState(t.data || '')
+  const [novo, setNovo] = useState(null)
   const tarefas = lista('tarefa')
   const blocos = lista('bloco')
   const dias = Array.from({ length: 7 }, (_, i) => addD(seg, i))
   const doDia = (d) => tarefasDoDia(tarefas, d).filter((x) => x.id !== t.id)
   const blocosDia = dia ? blocos.filter((b) => b.data === dia).sort((a, b) => a.inicio - b.inicio) : []
-  function colocar(blocoId) {
-    const ops = [{ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { ...t, data: dia, semana: null, entrada: false } }]
+  function colocar(blocoId, blocoNovo) {
+    const tid = t.id || novoId()
+    const ops = [t.id ? { op: 'mudar', tipo: 'tarefa', id: tid, dados: { ...t, data: dia, semana: null, entrada: false } }
+      : { op: 'criar', tipo: 'tarefa', id: tid, dados: { ...t, data: dia, semana: null, entrada: false } }]
+    if (blocoNovo) ops.push({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { ...blocoNovo, data: dia, tarefas: [tid], feito: false } })
     for (const b of blocos) {
-      const tem = (b.tarefas || []).includes(t.id)
-      if (b.id === blocoId && !tem) ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []), t.id] } })
-      if (b.id !== blocoId && tem) ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: b.tarefas.filter((x) => x !== t.id) } })
+      const tem = (b.tarefas || []).includes(tid)
+      if (b.id === blocoId && !tem) ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []), tid] } })
+      if (b.id !== blocoId && tem) ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: b.tarefas.filter((x) => x !== tid) } })
     }
     lote(ops)
-    toast('Tarefa colocada em ' + curto(dia))
+    toast((t.id ? 'Tarefa colocada em ' : 'Programado para ') + curto(dia) + (blocoNovo ? ' · bloco criado' : ''))
+    if (aoColocar) aoColocar(dia)
     onFechar()
   }
+  function abrirNovo() {
+    const ultimo = blocosDia.length ? blocosDia[blocosDia.length - 1].fim : 9 * 60
+    const inicio = Math.min(ultimo, 22 * 60)
+    const duracao = Math.max((blocoPadrao && blocoPadrao.duracao) || 30, Math.ceil((+t.estimativa || 60) / 30) * 30)
+    setNovo({ nome: (blocoPadrao && blocoPadrao.nome) || 'Novo bloco', valor: (blocoPadrao && blocoPadrao.valor) || 'neutro', inicio, fim: Math.min(inicio + duracao, 24 * 60 - 1) })
+  }
+  const lerHora = (v) => { const [h, m] = (v || '0:0').split(':').map(Number); return h * 60 + (m || 0) }
+  function criarBloco(e) {
+    e.preventDefault()
+    if (novo.fim <= novo.inicio) { toast('O fim precisa ser depois do início'); return }
+    const tipo = lerValorBloco(novo.valor, um, '')
+    colocar(null, { nome: novo.nome.trim() || 'Novo bloco', area: tipo.area ?? null, projetoId: tipo.projetoId || '', inicio: novo.inicio, fim: novo.fim })
+  }
   return (
-    <Sheet titulo="Colocar num dia" onFechar={onFechar}>
+    <Sheet titulo={titulo} onFechar={onFechar}>
       <p className="muted small" style={{ marginTop: -6 }}>{t.titulo}{t.estimativa ? ` · ${fmtMin(t.estimativa)}` : ''}</p>
       <div className="toolbar" style={{ justifyContent: 'space-between' }}>
         <button className="btn sm" onClick={() => setSeg(addD(seg, -7))} aria-label="Semana anterior"><Ico n="left" /></button>
@@ -384,7 +404,7 @@ export function ColocarNoDia({ t, onFechar, semanaInicial }) {
       </div>
       <div className="diasel">
         {dias.map((d) => { const ts = doDia(d); const min = somaEstimativa(ts); return (
-          <button key={d} className="diaopt" aria-pressed={dia === d} onClick={() => setDia(d)}>
+          <button key={d} className="diaopt" aria-pressed={dia === d} onClick={() => { setDia(d); setNovo(null) }}>
             <b>{DSEM3[new Date(d + 'T12:00').getDay()]} {new Date(d + 'T12:00').getDate()}</b>
             <span>{ts.length} tarefa{ts.length === 1 ? '' : 's'}{min ? ` · ${fmtMin(min)}` : ''}</span>
           </button>) })}
@@ -397,9 +417,22 @@ export function ColocarNoDia({ t, onFechar, semanaInicial }) {
               <span><b>{b.nome}</b> <span className="num">{hhmm(b.inicio)}–{hhmm(b.fim)}</span></span>
               <span className="small">{fmtMin(ocup) || '0 min'} de {fmtMin(cap)} ocupados</span>
             </button>) })}
+          {!novo && <button className="btn" onClick={abrirNovo}><Ico n="plus" /> Criar bloco neste dia</button>}
+          {novo && (
+            <form className="card novo-bloco" onSubmit={criarBloco}>
+              <span className="eyebrow">Novo bloco · {DSEM3[new Date(dia + 'T12:00').getDay()]} {curto(dia)}</span>
+              <div className="field"><label htmlFor="nb-nome">Nome</label><input type="text" id="nb-nome" value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} /></div>
+              <div className="nb-horas">
+                <div className="field"><label htmlFor="nb-ini">Início</label><input type="time" id="nb-ini" value={hhmm(novo.inicio)} onChange={(e) => { const i = lerHora(e.target.value); setNovo({ ...novo, inicio: i, fim: Math.min(i + (novo.fim - novo.inicio), 24 * 60 - 1) }) }} /></div>
+                <div className="field"><label htmlFor="nb-fim">Fim</label><input type="time" id="nb-fim" value={hhmm(novo.fim)} onChange={(e) => setNovo({ ...novo, fim: lerHora(e.target.value) })} /></div>
+              </div>
+              <div className="field"><label htmlFor="nb-tipo">É de qual projeto?</label><OpcoesBloco id="nb-tipo" valor={novo.valor} onChange={(v) => setNovo({ ...novo, valor: v })} /></div>
+              <div className="navrow"><button type="button" className="btn" onClick={() => setNovo(null)}>Cancelar</button><button type="submit" className="btn pri">Criar e colocar</button></div>
+            </form>
+          )}
           <button className="btn" onClick={() => colocar(null)}>Só no dia, sem bloco</button>
         </div>
-        {!blocosDia.length && <p className="small muted">Este dia ainda não tem blocos. Monte os blocos em Semana › Blocos.</p>}
+        {!blocosDia.length && !novo && <p className="small muted">Este dia ainda não tem blocos. Crie um aqui ou aplique um DRD em Semana › Blocos.</p>}
       </>}
     </Sheet>
   )

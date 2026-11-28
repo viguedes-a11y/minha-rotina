@@ -1,8 +1,8 @@
-// Projeto especial: Marmitas — receitas e lista de compras (com o local de cada compra).
+// Refeições: receitas (com preparo programado num dia/bloco) e lista de compras (com o local de cada compra).
 import { useState } from 'react'
 import { useStore } from '../store'
-import { fmtMin, novoId } from '../util'
-import { Confirmar, FotoBotao, Head, Ico, Img, Seg, Sheet } from '../ui'
+import { DSEM3, curto, fmtMin, hhmm, hoje, novoId } from '../util'
+import { ColocarNoDia, Confirmar, FotoBotao, Head, Ico, Img, Seg, Sheet } from '../ui'
 import RECEITAS_MARMITAS from '../receitasMarmitas.json'
 import Casa from './Casa'
 
@@ -35,8 +35,19 @@ export function MelhoriasCasa({ onMapa }) {
 }
 
 /* ---------------- receitas ---------------- */
+// Preparos programados: tarefas ligadas a uma receita (receitaId), de hoje em diante e ainda não feitas.
+function useProgramadas() {
+  const { lista } = useStore()
+  const blocos = lista('bloco')
+  return lista('tarefa').filter((t) => t.receitaId && !t.feita && t.data && t.data >= hoje())
+    .sort((a, b) => a.data.localeCompare(b.data))
+    .map((t) => ({ t, bloco: blocos.find((b) => (b.tarefas || []).includes(t.id)) }))
+}
+const diaCurto = (d) => DSEM3[new Date(d + 'T12:00').getDay()] + ' ' + curto(d)
+const quandoTxt = ({ t, bloco }) => diaCurto(t.data) + (bloco ? ` · ${bloco.nome} ${hhmm(bloco.inicio)}` : '')
+
 function Receitas({ irCompras }) {
-  const { lista, lote, toast } = useStore()
+  const { lista, lote, toast, um } = useStore()
   const [busca, setBusca] = useState('')
   const [cat, setCat] = useState('Todas')
   const [ver, setVer] = useState(null)
@@ -45,6 +56,7 @@ function Receitas({ irCompras }) {
   const q = busca.trim().toLowerCase()
   const filtradas = todas.filter((r) => (cat === 'Todas' || r.categoria === cat) && (!q || (r.nome || '').toLowerCase().includes(q) || (r.ingredientes || []).some((i) => (i.nome || '').toLowerCase().includes(q))))
   const cats = ['Todas', ...CATEGORIAS.filter((c) => todas.some((r) => r.categoria === c))]
+  const programadas = useProgramadas()
 
   function importar() {
     const existentes = new Set(todas.map((r) => (r.nome || '').toLowerCase()))
@@ -60,6 +72,14 @@ function Receitas({ irCompras }) {
         <input type="text" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar receita ou ingrediente" aria-label="Buscar receita" style={{ flex: '1 1 200px' }} />
         <button className="btn pri" onClick={() => setEditar({})}><Ico n="plus" /> Receita</button>
       </div>
+      {programadas.length > 0 && <>
+        <h2 style={{ marginTop: 4 }}>Programadas <span className="aux">{programadas.length}</span></h2>
+        <div className="programadas">{programadas.map((x) => (
+          <button key={x.t.id} className="prog" onClick={() => setVer(x.t.receitaId)}>
+            <span className="dt">{diaCurto(x.t.data)}</span>
+            <span style={{ flex: 1, minWidth: 0 }}><b>{(um('receita', x.t.receitaId) || {}).nome || x.t.titulo}</b>{x.bloco && <span className="small muted"> · {x.bloco.nome} {hhmm(x.bloco.inicio)}</span>}</span>
+          </button>))}</div>
+      </>}
       {todas.length > 0 && <div className="chips" style={{ marginBottom: 12 }}>{cats.map((c) => <button key={c} className="chip" aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}</div>}
       {!todas.length ? (
         <div className="vazio">
@@ -92,8 +112,15 @@ function VerReceita({ id, onFechar, onEditar, irCompras }) {
   const [marcados, setMarcados] = useState(() => new Set((r ? r.ingredientes || [] : []).map((_, i) => i)))
   const [local, setLocal] = useState('')
   const [conf, setConf] = useState(false)
+  const [programar, setProgramar] = useState(null)
   const locais = useLocais()
+  const minhas = useProgramadas().filter((x) => x.t.receitaId === id)
   if (!r) return null
+  if (programar) return (
+    <ColocarNoDia t={programar} titulo={programar.id ? 'Mudar o dia do preparo' : 'Quando vou fazer?'} blocoPadrao={{ nome: 'Cozinhar', valor: 'rotina', duracao: 60 }} onFechar={() => setProgramar(null)} />
+  )
+  const novoPreparo = () => ({ titulo: 'Preparar ' + r.nome, receitaId: r.id, projetoId: '', area: 'vida', estimativa: +r.tempo || 0, feita: false, prioridade: false,
+    descricao: 'Receita em Refeições' + (r.rendimento ? ' · rende ' + r.rendimento : ''), subtarefas: (r.preparo || []).map((p) => ({ t: p, f: false })), criadoEm: new Date().toISOString() })
   const ings = r.ingredientes || []
   function paraLista() {
     const ops = ings.filter((_, i) => marcados.has(i)).map((i) => ({ op: 'criar', tipo: 'compra', id: novoId(), dados: { nome: i.nome, qtd: fmtQtd(i.qtd, i.un), local: local || '', comprado: false, receita: r.nome, criadoEm: new Date().toISOString() } }))
@@ -107,6 +134,10 @@ function VerReceita({ id, onFechar, onEditar, irCompras }) {
     <Sheet titulo={r.nome} onFechar={onFechar} largo>
       {r.foto && <div className="cover"><Img src={r.foto} /></div>}
       <div className="row-actions"><span className="tag a-trab">{r.categoria || 'Outro'}</span><span className="small muted">{[r.rendimento, r.tempo ? fmtMin(r.tempo) + ' de preparo' : ''].filter(Boolean).join(' · ')}</span></div>
+      <div className="row-actions" style={{ marginTop: 10 }}>
+        <button className="btn pri" onClick={() => setProgramar(novoPreparo())}><Ico n="cal" /> Programar preparo</button>
+        {minhas.map((x) => <button key={x.t.id} className="chip" onClick={() => setProgramar(x.t)} title="Mudar o dia ou o bloco">{quandoTxt(x)}</button>)}
+      </div>
       <h2>Ingredientes <span className="aux">marque o que precisa comprar</span></h2>
       <ul className="subtasks">{ings.map((i, k) => (
         <li key={k}><input type="checkbox" checked={marcados.has(k)} onChange={() => setMarcados((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n })} aria-label={'Comprar ' + i.nome} />
