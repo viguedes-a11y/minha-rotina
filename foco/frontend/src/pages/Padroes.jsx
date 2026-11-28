@@ -21,7 +21,7 @@ export default function Padroes({ onMapa, ir }) {
   const padroes = lista('padrao').sort((a, b) => (b.principal ? 1 : 0) - (a.principal ? 1 : 0) || (a.nome < b.nome ? -1 : 1))
 
   function duplicar(p) {
-    const id = criar('padrao', { nome: p.nome + ' (cópia)', principal: false, dias: JSON.parse(JSON.stringify(p.dias || {})) })
+    const id = criar('padrao', { nome: p.nome + ' (cópia)', principal: false, dias: JSON.parse(JSON.stringify(p.dias || {})), ...(p.blocos ? { blocos: JSON.parse(JSON.stringify(p.blocos)) } : {}) })
     setEditar(id)
   }
   function principal(p) {
@@ -54,44 +54,58 @@ export default function Padroes({ onMapa, ir }) {
   )
 }
 
+// Lista única de blocos, cada um com os dias da semana em que vale.
+function paraLista(p) {
+  if (Array.isArray(p.blocos)) return p.blocos.map((b) => ({ ...b, dias: [...(b.dias || [])], _k: novoId() }))
+  const grupos = {}
+  for (const d of ORDEM_DIAS) {
+    for (const b of (p.dias || {})[String(d)] || []) {
+      const k = [b.nome, b.area ?? '', b.inicio, b.fim].join('|')
+      if (!grupos[k]) grupos[k] = { nome: b.nome, area: b.area ?? null, inicio: b.inicio, fim: b.fim, dias: [], _k: novoId() }
+      grupos[k].dias.push(d)
+    }
+  }
+  return Object.values(grupos)
+}
+
 function EditarPadrao({ id, onFechar }) {
   const { um, mudar, remover, lista } = useStore()
   const p = um('padrao', id)
   const [nome, setNome] = useState(p ? p.nome : '')
-  const [dias, setDias] = useState(() => {
-    const d = JSON.parse(JSON.stringify((p && p.dias) || {}))
-    for (const k of ORDEM_DIAS) d[k] = (d[k] || []).map((b) => ({ ...b, _k: novoId() }))
-    return d
-  })
-  const [dia, setDia] = useState(1)
+  const [blocos, setBlocos] = useState(() => (p ? paraLista(p) : []))
+  const [ver, setVer] = useState('todos')
   const [conf, setConf] = useState(false)
   if (!p) return null
-  const blocos = (dias[dia] || []).slice().sort((a, b) => a.inicio - b.inicio)
-  const setBlocos = (lst) => setDias((d) => ({ ...d, [dia]: lst }))
-  const muda = (k, campo, v) => setBlocos((dias[dia] || []).map((b) => (b._k === k ? { ...b, [campo]: v } : b)))
+  const muda = (k, campo, v) => setBlocos((l) => l.map((b) => (b._k === k ? { ...b, [campo]: v } : b)))
+  const alternaDia = (k, d) => setBlocos((l) => l.map((b) => (b._k === k ? { ...b, dias: b.dias.includes(d) ? b.dias.filter((x) => x !== d) : [...b.dias, d] } : b)))
+  const visiveis = blocos.filter((b) => ver === 'todos' || b.dias.includes(ver)).sort((a, b) => a.inicio - b.inicio)
   function novo() {
-    const ini = blocos.length ? blocos[blocos.length - 1].fim : 540
-    setBlocos([...(dias[dia] || []), { _k: novoId(), nome: 'Novo bloco', area: 'neutro', inicio: ini, fim: Math.min(ini + 60, 1439) }])
-  }
-  function copiar(alvos) {
-    setDias((d) => { const n = { ...d }; for (const a of alvos) if (a !== dia) n[a] = (d[dia] || []).map((b) => ({ ...b, _k: novoId() })); return n })
+    const base = visiveis.length ? visiveis[visiveis.length - 1].fim : 540
+    const ini = Math.min(base, 1380)
+    setBlocos((l) => [...l, { _k: novoId(), nome: 'Novo bloco', area: 'neutro', inicio: ini, fim: Math.min(ini + 60, 1439), dias: ver === 'todos' ? [1, 2, 3, 4, 5] : [ver] }])
   }
   function salvar() {
-    const limpo = {}
-    for (const k of ORDEM_DIAS) limpo[String(k)] = (dias[k] || []).map(({ _k, ...b }) => ({ ...b, nome: (b.nome || '').trim() || 'Bloco', fim: Math.max(b.fim, b.inicio + 15) })).sort((a, b) => a.inicio - b.inicio)
-    mudar('padrao', id, { nome: nome.trim() || 'DRD', dias: limpo })
+    const limpos = blocos.map(({ _k, ...b }) => ({ ...b, nome: (b.nome || '').trim() || 'Bloco', fim: Math.max(b.fim, b.inicio + 15), dias: ORDEM_DIAS.filter((d) => b.dias.includes(d)) }))
+      .sort((a, b) => a.inicio - b.inicio)
+    const dias = {}
+    for (const d of ORDEM_DIAS) dias[String(d)] = limpos.filter((b) => b.dias.includes(d)).map(({ dias: _, ...b }) => b)
+    mudar('padrao', id, { nome: nome.trim() || 'DRD', blocos: limpos, dias })
     onFechar()
   }
+  const contar = (d) => blocos.filter((b) => b.dias.includes(d)).length
   if (conf) return <Confirmar texto={`Excluir o DRD “${p.nome}”? Os blocos já criados nas semanas continuam.`} onSim={() => { remover('padrao', id); onFechar() }} onNao={() => setConf(false)} />
   return (
     <Sheet titulo="Editar DRD" onFechar={onFechar} largo>
-      <div className="field"><label htmlFor="pd-n">Nome</label><input type="text" id="pd-n" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Férias da minha filha" /></div>
-      <div className="chips" role="tablist" aria-label="Dia da semana">
-        {ORDEM_DIAS.map((d) => <button key={d} className="chip" role="tab" aria-pressed={dia === d} onClick={() => setDia(d)}>{DSEM3[d]} <span className="small muted">{(dias[d] || []).length}</span></button>)}
+      <div className="field"><label htmlFor="pd-n">Nome</label><input type="text" id="pd-n" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Férias" /></div>
+      <div className="field"><label>Mostrar</label>
+        <div className="chips">
+          <button className="chip" aria-pressed={ver === 'todos'} onClick={() => setVer('todos')}>Todos os blocos <span className="small muted">{blocos.length}</span></button>
+          {ORDEM_DIAS.map((d) => <button key={d} className="chip" aria-pressed={ver === d} onClick={() => setVer(d)}>{DSEM3[d]} <span className="small muted">{contar(d)}</span></button>)}
+        </div>
       </div>
-      <h2>Blocos de {DSEM3[dia].toLowerCase()}</h2>
+      <h2>{ver === 'todos' ? 'Blocos' : 'Blocos de ' + DSEM3[ver].toLowerCase()}</h2>
       <div className="pblocos">
-        {blocos.map((b) => (
+        {visiveis.map((b) => (
           <div key={b._k} className={`pbrow a-${b.area || 'neutro'}`}>
             <input type="text" value={b.nome} onChange={(e) => muda(b._k, 'nome', e.target.value)} aria-label="Nome do bloco" className="pb-nome" />
             <select value={b.area || ''} onChange={(e) => muda(b._k, 'area', e.target.value || null)} aria-label="Área">
@@ -99,16 +113,16 @@ function EditarPadrao({ id, onFechar }) {
             </select>
             <input type="time" value={hhmm(b.inicio)} onChange={(e) => muda(b._k, 'inicio', paraMin(e.target.value))} aria-label="Início" />
             <input type="time" value={hhmm(b.fim)} onChange={(e) => muda(b._k, 'fim', paraMin(e.target.value))} aria-label="Fim" />
-            <button className="iconbtn" onClick={() => setBlocos((dias[dia] || []).filter((x) => x._k !== b._k))} aria-label="Remover bloco"><Ico n="trash" s={16} /></button>
+            <button className="iconbtn" onClick={() => setBlocos((l) => l.filter((x) => x._k !== b._k))} aria-label="Remover bloco"><Ico n="trash" s={16} /></button>
+            <div className="pb-dias" role="group" aria-label="Dias em que este bloco vale">
+              {ORDEM_DIAS.map((d) => <button key={d} type="button" className="pb-dia" aria-pressed={b.dias.includes(d)} onClick={() => alternaDia(b._k, d)}>{DSEM3[d]}</button>)}
+            </div>
           </div>
         ))}
-        {!blocos.length && <p className="small muted">Nenhum bloco neste dia (dia livre).</p>}
+        {!visiveis.length && <p className="small muted">{ver === 'todos' ? 'Nenhum bloco ainda.' : 'Nenhum bloco neste dia (dia livre).'}</p>}
       </div>
-      <div className="row-actions" style={{ marginTop: 10 }}>
-        <button className="btn sm" onClick={novo}><Ico n="plus" /> Bloco</button>
-        <button className="btn sm" onClick={() => copiar([1, 2, 3, 4, 5])}>Copiar este dia para seg–sex</button>
-        <button className="btn sm" onClick={() => copiar(ORDEM_DIAS)}>Copiar para todos os dias</button>
-      </div>
+      <div className="row-actions" style={{ marginTop: 10 }}><button className="btn sm" onClick={novo}><Ico n="plus" /> Bloco</button>
+        <span className="small muted">Marque em cada bloco os dias em que ele acontece.</span></div>
       <div className="navrow">
         {lista('padrao').length > 1 ? <button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Excluir DRD</button> : <span />}
         <button className="btn pri" onClick={salvar}>Salvar</button>

@@ -523,3 +523,9 @@ html,body{overflow-x:hidden;max-width:100%}
 main,.wrap,.col{min-width:0;max-width:100%}
 img{max-width:100%}
 .tile,.gcard,.mural-item,.pcard,.card,.listcard,.hello,.affirm{min-width:0}
+
+.pb-dias{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap}
+.pb-dia{font-size:12px;padding:5px 9px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink-3)}
+.pb-dia[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+/* iPhone: campos com letra menor que 16px fazem o Safari dar zoom e a tela parece cortada */
+@media (max-width:899px){input,select,textarea,.pbrow input,.pbrow select,.captura input{font-size:16px!important}}
