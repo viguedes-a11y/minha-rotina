@@ -30,6 +30,37 @@ export const I = {
   repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/></svg>',
 }
 
+export const CORES = ['#9ea58b', '#c9a68a', '#c7a29c', '#ada0ab', '#c4b08a', '#8fa3ad', '#8a8a5c', '#9b7f8e', '#c2a25a', '#8fb3a5', '#b98b62', '#7f8f9e']
+export const corVars = (c) => (c ? { '--c': c, '--t': `color-mix(in srgb, ${c} 24%, var(--surface))`, '--d': `color-mix(in srgb, ${c} 62%, var(--ink))` } : undefined)
+/** Cor de um bloco: a do projeto ligado a ele, se houver; senão fica a cor da área (pela classe). */
+export const corBloco = (b, um) => { const p = b && b.projetoId ? um('projeto', b.projetoId) : null; return p && p.cor ? corVars(p.cor) : undefined }
+
+export function SeletorCor({ valor, onChange }) {
+  return (
+    <div className="cores" role="radiogroup" aria-label="Cor">
+      {CORES.map((c) => <button key={c} type="button" className="cor" style={{ background: c }} aria-pressed={valor === c} aria-label={'Cor ' + c} onClick={() => onChange(c)} />)}
+      <button type="button" className="cor nenhuma" aria-pressed={!valor} aria-label="Sem cor (usar a da área)" onClick={() => onChange('')}>×</button>
+    </div>
+  )
+}
+
+/** Escolha do que o bloco é: um projeto (pega a cor do projeto) ou só uma área. Valor: 'p:<id>' | área | 'neutro' | ''. */
+export function OpcoesBloco({ valor, onChange, id }) {
+  const { lista } = useStore()
+  const ps = lista('projeto').filter((p) => p.estado === 'ativo').sort(porOrdem)
+  return (
+    <select id={id} value={valor} onChange={(e) => onChange(e.target.value)} aria-label="Projeto ou área do bloco">
+      <optgroup label="Projeto">{ps.map((p) => <option key={p.id} value={'p:' + p.id}>{p.nome}</option>)}</optgroup>
+      <optgroup label="Área">{Object.entries(AREAS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="neutro">Geral</option><option value="">Pausa</option></optgroup>
+    </select>
+  )
+}
+export const valorBloco = (b) => (b.projetoId ? 'p:' + b.projetoId : b.area || '')
+export function lerValorBloco(v, um) {
+  if (v.startsWith('p:')) { const p = um('projeto', v.slice(2)); return { projetoId: v.slice(2), area: (p && p.area) || 'neutro' } }
+  return { projetoId: '', area: v || null }
+}
+
 export function Ico({ n, s }) {
   const html = s ? I[n].replace('<svg', `<svg width="${s}" height="${s}"`) : I[n]
   return <span style={{ display: 'inline-flex' }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
@@ -149,7 +180,7 @@ export function TaskRow({ t, data, estrela, todasDoDia, onAbrir, mostrarAtraso, 
   const atras = mostrarAtraso && !t.recorrencia && t.data && t.data < hoje() && !t.feita
   const subs = t.subtarefas || []
   return (
-    <li className={`task a-${a} ${feita ? 'done' : ''}`}>
+    <li className={`task a-${a} ${feita ? 'done' : ''}`} style={p && p.cor ? corVars(p.cor) : undefined}>
       <button className="chk" aria-pressed={feita} aria-label={'Concluir: ' + t.titulo} onClick={() => alternar(t, data)} dangerouslySetInnerHTML={{ __html: I.check }} />
       <div className="tt">
         <button className="tlink tn" onClick={() => onAbrir && onAbrir(t)}>{t.titulo}</button>
@@ -319,7 +350,7 @@ export function EditarTarefa({ t, onFechar }) {
 
 /* Escolher o dia (e o bloco) de uma tarefa, vendo quanto tempo cada dia já tem planejado. */
 export function ColocarNoDia({ t, onFechar, semanaInicial }) {
-  const { lista, mudar, lote, toast } = useStore()
+  const { lista, mudar, lote, toast, um } = useStore()
   const [seg, setSeg] = useState(semanaInicial || segunda(t.data || hoje()))
   const [dia, setDia] = useState(t.data || '')
   const tarefas = lista('tarefa')
@@ -357,7 +388,7 @@ export function ColocarNoDia({ t, onFechar, semanaInicial }) {
         <h2>Em qual bloco?</h2>
         <div className="grid1">
           {blocosDia.map((b) => { const ocup = somaEstimativa((b.tarefas || []).map((id) => tarefas.find((x) => x.id === id)).filter(Boolean).filter((x) => x.id !== t.id)); const cap = b.fim - b.inicio; return (
-            <button key={b.id} className={`bopt a-${b.area || 'neutro'}`} onClick={() => colocar(b.id)}>
+            <button key={b.id} className={`bopt a-${b.area || 'neutro'}`} style={corBloco(b, um)} onClick={() => colocar(b.id)}>
               <span><b>{b.nome}</b> <span className="num">{hhmm(b.inicio)}–{hhmm(b.fim)}</span></span>
               <span className="small">{fmtMin(ocup) || '0 min'} de {fmtMin(cap)} ocupados</span>
             </button>) })}

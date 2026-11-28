@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { AREAS, curto, hoje, porOrdem, progressoProjeto } from '../util'
-import { Bar, Confirmar, EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Sheet, Tag, TaskRow } from '../ui'
+import { Bar, Confirmar, EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Sheet, Tag, TaskRow, SeletorCor, corVars } from '../ui'
 
 export default function Projetos({ onMapa }) {
   const { lista, lote, mudar } = useStore()
@@ -29,7 +29,7 @@ export default function Projetos({ onMapa }) {
           const pr = progressoProjeto(tarefas, p.id)
           const subs = todos.filter((s) => s.paiId === p.id)
           return (
-            <div key={p.id} className={`pcard a-${p.area}`}>
+            <div key={p.id} className={`pcard a-${p.area}`} style={corVars(p.cor)}>
               <div className="pthumb">{p.foto ? <Img src={p.foto} /> : <div className="vazio-f" />}<span className="pt-lapis"><FotoBotao icone rotulo="Trocar foto do projeto" onFoto={(u) => mudar('projeto', p.id, { foto: u })} /></span></div>
               <div className="pm">
                 <span className="small muted">{i + 1}º · <Tag a={p.area} />{subs.length > 0 && ` · ${subs.length} subprojeto${subs.length > 1 ? 's' : ''}`}</span>
@@ -69,7 +69,7 @@ export default function Projetos({ onMapa }) {
 export function FormProjeto({ p, onFechar }) {
   const { criar, mudar, lista } = useStore()
   const novo = !p.id
-  const [f, setF] = useState(() => ({ nome: p.nome || '', area: p.area || 'trab', estado: p.estado || 'ativo', metaId: p.metaId || '', resultado: p.resultado || '', pronto: p.pronto || '', prazo: p.prazo || '', foto: p.foto || '', paiId: p.paiId || '' }))
+  const [f, setF] = useState(() => ({ cor: p.cor || '', nome: p.nome || '', area: p.area || 'trab', estado: p.estado || 'ativo', metaId: p.metaId || '', resultado: p.resultado || '', pronto: p.pronto || '', prazo: p.prazo || '', foto: p.foto || '', paiId: p.paiId || '' }))
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
   const metas = lista('meta').sort((a, b) => (a.ano + (a.ordem ?? 0) < b.ano + (b.ordem ?? 0) ? -1 : 1))
   const pais = lista('projeto').filter((x) => !x.paiId && x.id !== p.id && x.estado !== 'concluido').sort(porOrdem)
@@ -84,6 +84,7 @@ export function FormProjeto({ p, onFechar }) {
     <Sheet titulo={novo ? (f.paiId ? 'Novo subprojeto' : 'Novo projeto') : 'Editar projeto'} onFechar={onFechar}>
       <div className="field"><label htmlFor="fp-n">Nome</label><input type="text" id="fp-n" value={f.nome} onChange={(e) => set('nome', e.target.value)} autoFocus /></div>
       <div className="field"><label>Área da vida</label><div className="chips">{Object.entries(AREAS).map(([k, l]) => <button key={k} type="button" className={`chip a-${k}`} aria-pressed={f.area === k} onClick={() => set('area', k)}><i className="dot" />{l}</button>)}</div></div>
+      <div className="field"><label>Cor do projeto</label><SeletorCor valor={f.cor} onChange={(v) => set('cor', v)} /><span className="sub">Usada nas tarefas e nos blocos ligados a este projeto.</span></div>
       <div className="field"><label>Situação</label><div className="chips">{[['ideia', 'Ideia'], ['ativo', 'Ativo'], ['pausado', 'Pausado'], ['concluido', 'Concluído']].map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={f.estado === k} onClick={() => set('estado', k)}>{l}</button>)}</div></div>
       <div className="field"><label htmlFor="fp-m">Meta ligada</label><select id="fp-m" value={f.metaId} onChange={(e) => set('metaId', e.target.value)}><option value="">Nenhuma</option>{metas.map((m) => <option key={m.id} value={m.id}>{m.ano} · {m.nome}</option>)}</select></div>
       <div className="field"><label htmlFor="fp-pai">É parte de outro projeto?</label><select id="fp-pai" value={f.paiId} onChange={(e) => set('paiId', e.target.value)}><option value="">Não, é um projeto principal</option>{pais.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></div>
@@ -124,9 +125,10 @@ function DetalheProjeto({ id, onFechar, onEditar, onAbrir }) {
   )
   return (
     <Sheet titulo={p.nome} onFechar={onFechar} largo>
-      <div className={`a-${p.area}`}>
+      <div className={`a-${p.area}`} style={corVars(p.cor)}>
         <div className={'cover' + (p.foto ? '' : ' sem-foto')}>{p.foto && <Img src={p.foto} />}
           <span style={{ position: 'absolute', right: 10, bottom: 10 }}>{p.foto ? <FotoBotao icone rotulo="Trocar foto do projeto" onFoto={(u) => mudar('projeto', id, { foto: u })} /> : <FotoBotao rotulo="Adicionar foto" onFoto={(u) => mudar('projeto', id, { foto: u })} />}</span></div>
+        <div style={{ margin: '0 0 10px' }}><SeletorCor valor={p.cor || ''} onChange={(v) => mudar('projeto', id, { cor: v })} /></div>
         <div className="row-actions"><Tag a={p.area} /><span className="small muted">{{ ativo: 'Ativo', ideia: 'Ideia', pausado: 'Pausado', concluido: 'Concluído' }[p.estado]}</span></div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', margin: '12px 0' }} className="small muted"><Bar v={pr || 0} a={p.area} /><span className="num">{pr == null ? 'sem tarefas' : pr + '%'}</span>{p.prazo && <span className="num">até {curto(p.prazo)}</span>}</div>
         <div className="kv">

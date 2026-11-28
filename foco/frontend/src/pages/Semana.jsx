@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { ColocarNoDia, Confirmar, EditarTarefa, Head, Ico, NovaTarefa, Seg, Tag, TaskRow, useTarefa } from '../ui'
+import { ColocarNoDia, Confirmar, EditarTarefa, Head, Ico, NovaTarefa, Seg, Tag, TaskRow, useTarefa, corBloco } from '../ui'
 import { EditarBloco } from './Hoje'
 import { DSEM3, MESES, aPlanejar, addD, cicloAtual, curto, dt, execucao, feitaEm, fmtMin, hhmm, hoje, iso, novoId, porOrdem, rotuloSemana, segunda, somaEstimativa, tarefasDaSemana, tarefasDoDia } from '../util'
 
@@ -142,7 +142,7 @@ function Blocos({ seg, onColocar, onAbrir }) {
     const existentes = blocos.filter((b) => quais.includes(b.data))
     if (existentes.length && !confirmado) { setTrocar({ p, quais }); return }
     const ops = existentes.map((b) => ({ op: 'remover', tipo: 'bloco', id: b.id }))
-    for (const d of quais) for (const x of blocosDoPadrao(p, d)) ops.push({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { nome: x.nome, area: x.area ?? null, inicio: x.inicio, fim: x.fim, data: d, tarefas: [], feito: false } })
+    for (const d of quais) for (const x of blocosDoPadrao(p, d)) ops.push({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { nome: x.nome, area: x.area ?? null, projetoId: x.projetoId || '', inicio: x.inicio, fim: x.fim, data: d, tarefas: [], feito: false } })
     if (quais.length > 1) ops.push({ op: 'criar', tipo: 'semana', id: seg, dados: { padraoId: p.id } })
     lote(ops)
     setTrocar(null)
@@ -201,7 +201,7 @@ function Blocos({ seg, onColocar, onAbrir }) {
                   const tks = (b.tarefas || []).map((id) => tarefas.find((t) => t.id === id)).filter(Boolean)
                   const cap = b.fim - b.inicio, oc = somaEstimativa(tks)
                   return (
-                    <button key={b.id} className={`wblk a-${b.area || 'neutro'} ${b.area ? '' : 'respiro'}`} onClick={() => setEditar(b.id)}>
+                    <button key={b.id} className={`wblk a-${b.area || 'neutro'} ${b.area ? '' : 'respiro'}`} style={corBloco(b, um)} onClick={() => setEditar(b.id)}>
                       <span className="wn">{b.nome}</span>
                       <span className="wh num">{hhmm(b.inicio)}–{hhmm(b.fim)}{tks.length ? ` · ${fmtMin(oc) || '0'} de ${fmtMin(cap)}` : ''}</span>
                       {tks.map((t) => <span key={t.id} className={`wt ${feitaEm(t, d) ? 'f' : ''}`}>• {t.titulo}</span>)}

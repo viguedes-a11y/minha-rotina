@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { AREAS, DSEM3, hhmm, novoId } from '../util'
-import { Confirmar, Head, Ico, Sheet } from '../ui'
+import { Confirmar, Head, Ico, Sheet, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
 
 // Ordem de exibição: segunda a domingo (getDay: 1..6, 0)
 export const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0]
@@ -106,11 +106,9 @@ function EditarPadrao({ id, onFechar }) {
       <h2>{ver === 'todos' ? 'Blocos' : 'Blocos de ' + DSEM3[ver].toLowerCase()}</h2>
       <div className="pblocos">
         {visiveis.map((b) => (
-          <div key={b._k} className={`pbrow a-${b.area || 'neutro'}`}>
+          <div key={b._k} className={`pbrow a-${b.area || 'neutro'}`} style={corBloco(b, um)}>
             <input type="text" value={b.nome} onChange={(e) => muda(b._k, 'nome', e.target.value)} aria-label="Nome do bloco" className="pb-nome" />
-            <select value={b.area || ''} onChange={(e) => muda(b._k, 'area', e.target.value || null)} aria-label="Área">
-              {Object.entries(AREAS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="neutro">Geral</option><option value="">Pausa</option>
-            </select>
+            <OpcoesBloco valor={valorBloco(b)} onChange={(v) => setBlocos((l) => l.map((x) => (x._k === b._k ? { ...x, ...lerValorBloco(v, um) } : x)))} />
             <input type="time" value={hhmm(b.inicio)} onChange={(e) => muda(b._k, 'inicio', paraMin(e.target.value))} aria-label="Início" />
             <input type="time" value={hhmm(b.fim)} onChange={(e) => muda(b._k, 'fim', paraMin(e.target.value))} aria-label="Fim" />
             <button className="iconbtn" onClick={() => setBlocos((l) => l.filter((x) => x._k !== b._k))} aria-label="Remover bloco"><Ico n="trash" s={16} /></button>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa } from '../ui'
+import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
 import { AREAS, addD, aPlanejar, cicloAtual, curto, dur, fimCiclo, fmtMin, hhmm, hoje, longo, minutosAgora, rotuloSemana, saudacao, segunda, somaEstimativa, tarefasDoDia, feitaEm, novoId } from '../util'
 
 const PX = 1.2
@@ -207,7 +207,7 @@ function Marcos() {
 }
 
 function LinhaDoTempo({ data, doDia }) {
-  const { lista, criar, mudar, remover, lote, toast } = useStore()
+  const { lista, criar, mudar, remover, lote, toast, um } = useStore()
   const [sel, setSel] = useState(null)
   const [cascata, setCascata] = useState(true)
   const [editar, setEditar] = useState(null)
@@ -222,7 +222,7 @@ function LinhaDoTempo({ data, doDia }) {
   const b = blocos.find((x) => x.id === sel)
 
   function aplicarPadrao(p) {
-    lote(doPadrao(p).map((x) => ({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { nome: x.nome, area: x.area ?? null, inicio: x.inicio, fim: x.fim, data, tarefas: [], feito: false } })))
+    lote(doPadrao(p).map((x) => ({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { nome: x.nome, area: x.area ?? null, projetoId: x.projetoId || '', inicio: x.inicio, fim: x.fim, data, tarefas: [], feito: false } })))
     toast('DRD “' + p.nome + '” aplicado neste dia')
   }
   function mover(ds, dd) {
@@ -291,7 +291,7 @@ function LinhaDoTempo({ data, doDia }) {
             const h = (x.fim - x.inicio) * PX - 3
             return (
               <button key={x.id} className={`blk a-${x.area || 'neutro'} ${x.area ? '' : 'respiro'} ${sel === x.id ? 'sel' : ''} ${x.feito ? 'feito' : ''}`}
-                style={{ top: (x.inicio - ini) * PX + 1, height: h }} onClick={() => setSel(sel === x.id ? null : x.id)} aria-label={`${x.nome}, ${hhmm(x.inicio)} a ${hhmm(x.fim)}`}>
+                style={{ top: (x.inicio - ini) * PX + 1, height: h, ...corBloco(x, um) }} onClick={() => setSel(sel === x.id ? null : x.id)} aria-label={`${x.nome}, ${hhmm(x.inicio)} a ${hhmm(x.fim)}`}>
                 <span className="bn">{x.nome}</span><span className="bh">{hhmm(x.inicio)} – {hhmm(x.fim)} · {dur(x.fim - x.inicio)}</span>
                 {h > 62 && tks.length > 0 && <ul>{tks.map((t) => <li key={t.id} className={feitaEm(t, data) ? 'f' : ''}>○ {t.titulo}</li>)}</ul>}
               </button>
@@ -309,8 +309,8 @@ function LinhaDoTempo({ data, doDia }) {
 const paraMin = (v) => { const [h, m] = (v || '0:0').split(':').map(Number); return h * 60 + m }
 
 export function EditarBloco({ b, onFechar }) {
-  const { lista, lote, remover } = useStore()
-  const [f, setF] = useState(() => b ? { nome: b.nome, area: b.area || '', inicio: hhmm(b.inicio), fim: hhmm(b.fim), tarefas: b.tarefas || [] } : null)
+  const { lista, lote, remover, um } = useStore()
+  const [f, setF] = useState(() => b ? { nome: b.nome, area: b.area || '', projetoId: b.projetoId || '', inicio: hhmm(b.inicio), fim: hhmm(b.fim), tarefas: b.tarefas || [] } : null)
   const [conf, setConf] = useState(false)
   if (!b || !f) return null
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
@@ -323,7 +323,7 @@ export function EditarBloco({ b, onFechar }) {
   const alterna = (id) => set('tarefas', f.tarefas.includes(id) ? f.tarefas.filter((x) => x !== id) : [...f.tarefas, id])
   function salvar() {
     const i = paraMin(f.inicio), e = Math.max(paraMin(f.fim), i + 15)
-    const ops = [{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { nome: f.nome.trim() || 'Bloco', area: f.area || null, inicio: i, fim: e, tarefas: f.tarefas } }]
+    const ops = [{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { nome: f.nome.trim() || 'Bloco', area: f.area || null, projetoId: f.projetoId || '', inicio: i, fim: e, tarefas: f.tarefas } }]
     for (const id of f.tarefas) {
       const t = tarefas.find((x) => x.id === id)
       if (t && !t.recorrencia && t.data !== b.data) ops.push({ op: 'mudar', tipo: 'tarefa', id, dados: { data: b.data, semana: null, entrada: false } })
@@ -344,11 +344,9 @@ export function EditarBloco({ b, onFechar }) {
   return (
     <Sheet titulo={'Bloco · ' + curto(b.data)} onFechar={onFechar}>
       <div className="field"><label htmlFor="eb-n">Nome</label><input type="text" id="eb-n" value={f.nome} onChange={(e) => set('nome', e.target.value)} /></div>
-      <div className="field"><label>Área</label><div className="chips">
-        {Object.entries(AREAS).map(([k, l]) => <button key={k} type="button" className={`chip a-${k}`} aria-pressed={f.area === k} onClick={() => set('area', k)}><i className="dot" />{l}</button>)}
-        <button type="button" className="chip" aria-pressed={f.area === 'neutro'} onClick={() => set('area', 'neutro')}>Geral</button>
-        <button type="button" className="chip" aria-pressed={!f.area} onClick={() => set('area', '')}>Pausa</button>
-      </div></div>
+      <div className="field"><label htmlFor="eb-o">Projeto ou área</label>
+        <OpcoesBloco id="eb-o" valor={valorBloco(f)} onChange={(v) => setF((x) => ({ ...x, ...lerValorBloco(v, um) }))} />
+        <span className="sub">Ligado a um projeto, o bloco fica com a cor do projeto.</span></div>
       <div className="field"><label>Horário</label><div className="inline"><input type="time" value={f.inicio} onChange={(e) => set('inicio', e.target.value)} aria-label="Início" style={{ width: 130 }} /> até <input type="time" value={f.fim} onChange={(e) => set('fim', e.target.value)} aria-label="Fim" style={{ width: 130 }} /></div></div>
       <div className="field">
         <label>Tarefas deste bloco <span className="small muted" style={{ fontWeight: 400 }}>· {fmtMin(ocup) || '0 min'} de {fmtMin(cap)}</span></label>

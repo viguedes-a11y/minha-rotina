@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { AREAS, addD, cicloAtual, curto, execucao, fimCiclo, hoje, porOrdem, progressoProjeto, segunda, semanasCiclo } from '../util'
-import { Bar, Confirmar, FotoBotao, Head, Ico, Img, Sheet, Tag } from '../ui'
+import { Bar, Confirmar, FotoBotao, Head, Ico, Img, Sheet, Tag, corVars } from '../ui'
 
 export default function Ciclo({ onMapa, ir }) {
   const { lista, mudar } = useStore()
@@ -94,7 +94,7 @@ export default function Ciclo({ onMapa, ir }) {
       <h2>Projetos ativos <span className="aux">em ordem de prioridade</span></h2>
       <div className="plist">
         {ativos.map((p) => { const v = progressoProjeto(tarefas, p.id); return (
-          <button key={p.id} className={`pcard a-${p.area}`} style={{ textAlign: 'left' }} onClick={() => ir('projetos')}>
+          <button key={p.id} className={`pcard a-${p.area}`} style={{ textAlign: 'left', ...corVars(p.cor) }} onClick={() => ir('projetos')}>
             {p.foto ? <Img src={p.foto} /> : <div style={{ width: 64, height: 64, borderRadius: 14, background: 'var(--t)' }} />}
             <div className="pm"><span className="pn">{p.nome}</span><div className="row"><Bar v={v || 0} a={p.area} /><span className="num">{v == null ? '—' : v + '%'}</span></div></div><span />
           </button>) })}
