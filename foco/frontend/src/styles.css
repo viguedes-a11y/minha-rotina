@@ -605,3 +605,6 @@ img{max-width:100%}
 .tsem li.proj{cursor:pointer;border-radius:8px;padding:3px 4px;margin:0 -4px}
 .tsem li.proj:hover{background:var(--surface)}
 .tsem li.proj .dot{width:12px;height:12px}
+
+.mural-lapis{position:absolute;right:5px;bottom:5px;z-index:2}
+.mural-lapis .swap.mini{width:24px;height:24px}

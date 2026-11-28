@@ -96,8 +96,7 @@ export default function Hoje({ onMapa, ir }) {
         <Lembrete data={data} />
         <Cuidados data={data} recorrentes={doDia.filter((t) => t.recorrencia)} />
         <PausasHoje data={data} />
-        <h2>Mural</h2>
-        <div className="mural">{((visao && visao.mural && visao.mural.length ? visao.mural : MURAL_PADRAO)).slice(0, 9).map((u, i) => <div key={i} className="mural-item"><Img src={u} /></div>)}</div>
+        <Mural visao={visao} />
         <p className="script mural-cap">foco no que importa ♡</p>
         <Marcos />
       </aside>
@@ -168,6 +167,28 @@ function EditarLembrete({ data, frase, doDia, frases, porDia, salvar, onFechar }
       </div>
       <div className="navrow"><button className="btn" onClick={onFechar}>Cancelar</button><button className="btn pri" onClick={guardar}>Salvar</button></div>
     </Sheet>
+  )
+}
+
+function Mural({ visao }) {
+  const { mudar } = useStore()
+  const [editar, setEditar] = useState(false)
+  const fotos = (visao && visao.mural && visao.mural.length ? visao.mural : MURAL_PADRAO).slice(0, 9)
+  const salvar = (lista) => mudar('visao', 'principal', { mural: lista })
+  return (
+    <>
+      <h2>Mural <button className="aux tlink" style={{ marginLeft: 'auto', textDecoration: 'underline' }} onClick={() => setEditar(!editar)}>{editar ? 'Pronto' : 'Editar mural'}</button></h2>
+      <div className="mural">
+        {fotos.map((u, i) => (
+          <div key={i + u} className="mural-item">
+            <Img src={u} />
+            <span className="mural-lapis"><FotoBotao icone rotulo="Trocar esta foto" onFoto={(nova) => salvar(fotos.map((x, j) => (j === i ? nova : x)))} /></span>
+            {editar && <button className="iconbtn mural-x" onClick={() => salvar(fotos.filter((_, j) => j !== i))} aria-label="Tirar esta foto do mural"><Ico n="trash" s={14} /></button>}
+          </div>
+        ))}
+        {(editar || fotos.length < 9) && fotos.length < 9 && <div className="mural-item add"><FotoBotao rotulo="Adicionar" onFoto={(nova) => salvar([...fotos, nova])} /></div>}
+      </div>
+    </>
   )
 }
 
