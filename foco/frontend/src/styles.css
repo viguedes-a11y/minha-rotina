@@ -545,3 +545,18 @@ img{max-width:100%}
 .crono-cfg{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-top:6px}
 .tpill{position:fixed;z-index:31;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--brand);color:var(--brand-ink);border-radius:99px;padding:5px 14px;font-size:12.5px;text-decoration:none;box-shadow:var(--shadow-up);white-space:nowrap}
 .tpill.casa{background:var(--fin-d)}
+
+.grade{margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:6px 6px 8px;overflow:hidden}
+.g-head,.g-corpo{display:grid;grid-template-columns:30px repeat(7,minmax(0,1fr));gap:3px}
+.g-head span{text-align:center;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600;padding-bottom:4px}
+.g-corpo{position:relative;background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px var(--hora));background-position:0 0}
+.g-horas{position:relative}
+.g-horas span{position:absolute;left:0;font-size:9.5px;color:var(--ink-3);transform:translateY(-1px);background:var(--surface);padding-right:2px}
+.g-dia{position:relative;height:100%;padding:0;border-radius:6px;cursor:pointer;min-width:0}
+.g-dia:hover{background:color-mix(in srgb,var(--brand-soft) 50%,transparent)}
+.g-blk{position:absolute;border-radius:5px;background:var(--t);color:var(--d);padding:2px 3px;overflow:hidden;display:flex;flex-direction:column;text-align:left;border:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
+.g-blk.respiro{background:var(--surface-2);border:1px dashed var(--line);color:var(--ink-3)}
+.g-blk b{font-size:9.5px;font-weight:600;line-height:1.15;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.g-blk i{font-style:normal;font-size:9px;opacity:.8}
+@media (min-width:700px){.g-blk b{font-size:11.5px}.g-blk i{font-size:10.5px}.g-head,.g-corpo{grid-template-columns:40px repeat(7,minmax(0,1fr));gap:5px}}
+.g-blk b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;-webkit-line-clamp:unset;word-break:normal}

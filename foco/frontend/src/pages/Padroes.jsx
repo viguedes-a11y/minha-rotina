@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { AREAS, DSEM3, hhmm, novoId } from '../util'
-import { Confirmar, Head, Ico, Sheet, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
+import { Confirmar, Head, Ico, Seg, Sheet, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
 
 // Ordem de exibição: segunda a domingo (getDay: 1..6, 0)
 export const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0]
@@ -15,9 +15,54 @@ export function resumoPadrao(p) {
   return [...partes, `sáb: ${n(6)}`, `dom: ${n(0)}`].join(' · ')
 }
 
+function emFaixas(bs) {
+  const ord = [...bs].sort((a, b) => a.inicio - b.inicio)
+  const fins = []
+  const res = ord.map((b) => {
+    let i = fins.findIndex((f) => f <= b.inicio)
+    if (i < 0) { i = fins.length; fins.push(0) }
+    fins[i] = b.fim
+    return { b, faixa: i }
+  })
+  return res.map((r) => ({ ...r, n: fins.length }))
+}
+
+/** Visão completa: a semana inteira do DRD numa grade de horários. */
+export function GradeDRD({ dias, onDia }) {
+  const { um } = useStore()
+  const todos = ORDEM_DIAS.flatMap((d) => (dias || {})[String(d)] || [])
+  const ini = todos.length ? Math.floor(Math.min(...todos.map((b) => b.inicio)) / 60) * 60 : 420
+  const fim = todos.length ? Math.ceil(Math.max(...todos.map((b) => b.fim)) / 60) * 60 : 1260
+  const PXM = 0.8
+  const horas = []
+  for (let m = ini; m <= fim; m += 60) horas.push(m)
+  return (
+    <div className="grade">
+      <div className="g-head"><span />{ORDEM_DIAS.map((d) => <span key={d}>{DSEM3[d]}</span>)}</div>
+      <div className="g-corpo" style={{ height: (fim - ini) * PXM, '--hora': 60 * PXM + 'px' }}>
+        <div className="g-horas">{horas.map((m) => <span key={m} style={{ top: (m - ini) * PXM }}>{hhmm(m).slice(0, 2)}h</span>)}</div>
+        {ORDEM_DIAS.map((d) => (
+          <button key={d} type="button" className="g-dia" onClick={() => onDia && onDia(d)} aria-label={'Ver blocos de ' + DSEM3[d]}>
+            {emFaixas((dias || {})[String(d)] || []).map(({ b, faixa, n }, i) => {
+              const h = Math.max(12, (b.fim - b.inicio) * PXM - 2)
+              return (
+                <span key={i} className={`g-blk a-${b.area || 'neutro'} ${b.area ? '' : 'respiro'}`} title={`${b.nome} · ${hhmm(b.inicio)}–${hhmm(b.fim)}`}
+                  style={{ top: (b.inicio - ini) * PXM, height: h, left: (faixa / n) * 100 + '%', width: 100 / n + '%', ...corBloco(b, um) }}>
+                  <b>{b.nome}</b>{h > 30 && <i className="num">{hhmm(b.inicio)}</i>}
+                </span>
+              )
+            })}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function Padroes({ onMapa, ir }) {
   const { lista, criar, lote } = useStore()
   const [editar, setEditar] = useState(null)
+  const [diaIni, setDiaIni] = useState('todos')
   const padroes = lista('padrao').sort((a, b) => (b.principal ? 1 : 0) - (a.principal ? 1 : 0) || (a.nome < b.nome ? -1 : 1))
 
   function duplicar(p) {
@@ -41,15 +86,16 @@ export default function Padroes({ onMapa, ir }) {
               {p.principal ? <span className="tag a-fin">DRD principal</span> : <button className="btn sm" onClick={() => principal(p)}>Tornar principal</button>}
             </div>
             <span className="small muted">{resumoPadrao(p)}</span>
+            <GradeDRD dias={p.dias || {}} onDia={(d) => { setDiaIni(d); setEditar(p.id) }} />
             <div className="row-actions">
-              <button className="btn sm pri" onClick={() => setEditar(p.id)}><Ico n="pen" /> Editar blocos</button>
+              <button className="btn sm pri" onClick={() => { setDiaIni('todos'); setEditar(p.id) }}><Ico n="pen" /> Editar blocos</button>
               <button className="btn sm" onClick={() => duplicar(p)}>Duplicar</button>
             </div>
           </div>
         ))}
         {!padroes.length && <div className="vazio">Nenhum DRD ainda.<button className="btn sm pri" onClick={() => setEditar(criar('padrao', { nome: 'Rotina normal', principal: true, dias: {} }))}><Ico n="plus" /> Criar DRD</button></div>}
       </div>
-      {editar && <EditarPadrao id={editar} onFechar={() => setEditar(null)} />}
+      {editar && <EditarPadrao id={editar} diaInicial={diaIni} onFechar={() => setEditar(null)} />}
     </>
   )
 }
@@ -68,12 +114,13 @@ function paraLista(p) {
   return Object.values(grupos)
 }
 
-function EditarPadrao({ id, onFechar }) {
+function EditarPadrao({ id, onFechar, diaInicial = 'todos' }) {
   const { um, mudar, remover, lista } = useStore()
   const p = um('padrao', id)
   const [nome, setNome] = useState(p ? p.nome : '')
   const [blocos, setBlocos] = useState(() => (p ? paraLista(p) : []))
-  const [ver, setVer] = useState('todos')
+  const [ver, setVer] = useState(diaInicial)
+  const [modo, setModo] = useState('lista')
   const [conf, setConf] = useState(false)
   if (!p) return null
   const muda = (k, campo, v) => setBlocos((l) => l.map((b) => (b._k === k ? { ...b, [campo]: v } : b)))
@@ -97,6 +144,13 @@ function EditarPadrao({ id, onFechar }) {
   return (
     <Sheet titulo="Editar DRD" onFechar={onFechar} largo>
       <div className="field"><label htmlFor="pd-n">Nome</label><input type="text" id="pd-n" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Férias" /></div>
+      <div className="toolbar" style={{ marginTop: 0 }}><Seg itens={[['lista', 'Lista'], ['semana', 'Semana completa']]} valor={modo} onChange={setModo} /></div>
+      {modo === 'semana' ? (
+        <>
+          <GradeDRD dias={Object.fromEntries(ORDEM_DIAS.map((d) => [String(d), blocos.filter((b) => b.dias.includes(d))]))} onDia={(d) => { setVer(d); setModo('lista') }} />
+          <p className="small muted">Toque num dia para editar os blocos dele.</p>
+        </>
+      ) : <>
       <div className="field"><label>Mostrar</label>
         <div className="chips">
           <button className="chip" aria-pressed={ver === 'todos'} onClick={() => setVer('todos')}>Todos os blocos <span className="small muted">{blocos.length}</span></button>
@@ -121,6 +175,7 @@ function EditarPadrao({ id, onFechar }) {
       </div>
       <div className="row-actions" style={{ marginTop: 10 }}><button className="btn sm" onClick={novo}><Ico n="plus" /> Bloco</button>
         <span className="small muted">Marque em cada bloco os dias em que ele acontece.</span></div>
+      </>}
       <div className="navrow">
         {lista('padrao').length > 1 ? <button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Excluir DRD</button> : <span />}
         <button className="btn pri" onClick={salvar}>Salvar</button>
