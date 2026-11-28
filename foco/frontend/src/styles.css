@@ -537,3 +537,11 @@ img{max-width:100%}
 .pbrow select{min-width:0}
 
 .chip.ideia{border-style:dashed;color:var(--ink-2)}
+
+.crono{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.crono.casa{background:var(--fin-t)}
+.crono-t{font-family:var(--serif);font-size:64px;line-height:1;text-align:center;margin:6px 0}
+.crono-prox{margin:4px 0 0;text-align:center;font-size:15px}
+.crono-cfg{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-top:6px}
+.tpill{position:fixed;z-index:31;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--brand);color:var(--brand-ink);border-radius:99px;padding:5px 14px;font-size:12.5px;text-decoration:none;box-shadow:var(--shadow-up);white-space:nowrap}
+.tpill.casa{background:var(--fin-d)}

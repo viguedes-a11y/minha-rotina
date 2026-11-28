@@ -13,6 +13,7 @@ import Ajustes from './pages/Ajustes'
 import Entrada from './pages/Entrada'
 import Padroes from './pages/Padroes'
 import Pausas from './pages/Pausas'
+import { mmss, useTimer } from './timer'
 
 const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'DRD', pausas: 'Pausas de 10 min' }
 const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada, padroes: Padroes, pausas: Pausas }
@@ -105,9 +106,17 @@ function Casca({ onSair }) {
         {bt('projetos')}{bt('visao', 'Visão')}
       </nav>
       {pendentes > 0 && <div className="sync" role="status">Salvando…</div>}
+      <PilulaTimer oculta={rota === 'pausas'} />
       {mapa && <Mapa onFechar={() => setMapa(false)} ir={ir} />}
       {nova && <NovaTarefa onFechar={() => setNova(false)} />}
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
     </div>
   )
+}
+
+function PilulaTimer({ oculta }) {
+  const t = useTimer('')
+  useEffect(() => { document.title = t.rodando ? `${mmss(t.resta)} · ${t.fase === 'trabalho' ? 'Trabalho' : 'Casa'}` : 'Foco' })
+  if (!t.rodando || oculta) return null
+  return <a className={'tpill ' + (t.fase === 'casa' ? 'casa' : '')} href="#pausas">⏱ <b className="num">{mmss(t.resta)}</b> {t.fase === 'trabalho' ? 'trabalho' : 'pausa de casa'}{t.pausadoEm ? ' · pausado' : ''}</a>
 }
