@@ -29,11 +29,11 @@ export default function Projetos({ onMapa }) {
           const pr = progressoProjeto(tarefas, p.id)
           const subs = todos.filter((s) => s.paiId === p.id)
           return (
-            <div key={p.id} className={`pcard a-${p.area}`} style={corVars(p.cor)}>
+            <div key={p.id} className={`pcard a-${p.area} clicavel`} style={corVars(p.cor)} onClick={(e) => { if (!e.target.closest('button,label,input,a')) location.hash = 'p-' + p.id }}>
               <div className="pthumb">{p.foto ? <Img src={p.foto} /> : <div className="vazio-f" />}<span className="pt-lapis"><FotoBotao icone rotulo="Trocar foto do projeto" onFoto={(u) => mudar('projeto', p.id, { foto: u })} /></span></div>
               <div className="pm">
                 <span className="small muted">{i + 1}º · <Tag a={p.area} />{subs.length > 0 && ` · ${subs.length} subprojeto${subs.length > 1 ? 's' : ''}`}</span>
-                <button className="pn" onClick={() => setAberto(p.id)}>{p.nome}</button>
+                <a className="pn" href={'#p-' + p.id} style={{ textDecoration: 'none', color: 'inherit' }}>{p.nome}</a>
                 <div className="row"><Bar v={pr || 0} a={p.area} /><span className="num">{pr == null ? 'sem tarefas' : pr + '%'}</span>{p.prazo && <span className="num">até {curto(p.prazo)}</span>}</div>
               </div>
               <div className="ord">
@@ -52,7 +52,7 @@ export default function Projetos({ onMapa }) {
             <details key={estado} className="grp">
               <summary>{titulo} <span className="aux">{ps.length}</span></summary>
               <ul className="plain">
-                {ps.map((p) => <li key={p.id} className={`a-${p.area}`}><Tag a={p.area} /><button className="tlink" onClick={() => setAberto(p.id)}>{p.nome}</button>{p.motivo && <span className="small muted">· {p.motivo}</span>}</li>)}
+                {ps.map((p) => <li key={p.id} className={`a-${p.area}`}><Tag a={p.area} /><a className="tlink" href={'#p-' + p.id} style={{ color: 'inherit' }}>{p.nome}</a>{p.motivo && <span className="small muted">· {p.motivo}</span>}</li>)}
                 {!ps.length && <li className="small muted">Nada aqui.</li>}
                 {estado === 'ideia' && <li><button className="btn sm" onClick={() => setForm({ estado: 'ideia' })}><Ico n="plus" /> Nova ideia</button></li>}
               </ul>
@@ -60,7 +60,6 @@ export default function Projetos({ onMapa }) {
           )
         })}
       </div>
-      {aberto && <DetalheProjeto id={aberto} onFechar={() => setAberto(null)} onEditar={(p) => setForm(p)} onAbrir={setAberto} />}
       {form && <FormProjeto p={form} onFechar={() => setForm(null)} />}
     </>
   )
@@ -93,85 +92,6 @@ export function FormProjeto({ p, onFechar }) {
       <div className="field"><label htmlFor="fp-z">Prazo</label><input type="date" id="fp-z" value={f.prazo} onChange={(e) => set('prazo', e.target.value)} /></div>
       <div className="field"><label>Foto</label><div className="inline">{f.foto && <Img src={f.foto} style={{ width: 64, height: 64, borderRadius: 14, objectFit: 'cover' }} />}<FotoBotao onFoto={(u) => set('foto', u)} rotulo={f.foto ? 'Trocar foto' : 'Escolher foto'} estilo={{ border: '1px solid var(--line)' }} /></div></div>
       <div className="navrow"><span /><button className="btn pri" onClick={salvar}>{novo ? 'Criar' : 'Salvar'}</button></div>
-    </Sheet>
-  )
-}
-
-function DetalheProjeto({ id, onFechar, onEditar, onAbrir }) {
-  const { um, lista, mudar, remover, criar, toast } = useStore()
-  const [nova, setNova] = useState(false)
-  const [editando, setEditando] = useState(null)
-  const [pausar, setPausar] = useState(false)
-  const [motivo, setMotivo] = useState('')
-  const [conf, setConf] = useState(false)
-  const [concluir, setConcluir] = useState(false)
-  const [marco, setMarco] = useState({ titulo: '', data: '' })
-  const [verFeitas, setVerFeitas] = useState(false)
-  const p = um('projeto', id)
-  if (!p) return null
-  const tarefas = lista('tarefa').filter((t) => t.projetoId === id)
-  const abertas = tarefas.filter((t) => t.recorrencia || !t.feita)
-  const feitas = tarefas.filter((t) => !t.recorrencia && t.feita)
-  const subs = lista('projeto').filter((s) => s.paiId === id)
-  const marcos = lista('marco').filter((m) => m.projetoId === id).sort((a, b) => (a.data < b.data ? -1 : 1))
-  const meta = p.metaId ? um('meta', p.metaId) : null
-  const pr = progressoProjeto(lista('tarefa'), id)
-
-  if (concluir) return <Confirmar texto={`Marcar “${p.nome}” como concluído? Ele sai dos ativos e vai para Concluídos (dá para reativar depois).`} sim="Concluir" onSim={() => { mudar('projeto', id, { estado: 'concluido', concluidoEm: hoje() }); setConcluir(false); toast('Projeto concluído. Parabéns!') }} onNao={() => setConcluir(false)} />
-  if (conf) return <Confirmar texto={`Excluir o projeto “${p.nome}”? As tarefas dele continuam, mas ficam sem projeto.`} onSim={() => { remover('projeto', id); onFechar() }} onNao={() => setConf(false)} />
-  if (pausar) return (
-    <Sheet titulo="Pausar projeto" onFechar={() => setPausar(false)}>
-      <div className="field"><label htmlFor="pm">Por que pausar agora?</label><input type="text" id="pm" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: retomar depois da mudança" autoFocus /></div>
-      <div className="navrow"><button className="btn" onClick={() => setPausar(false)}>Voltar</button><button className="btn pri" onClick={() => { mudar('projeto', id, { estado: 'pausado', motivo: motivo.trim() }); setPausar(false); toast('Projeto pausado') }}>Pausar</button></div>
-    </Sheet>
-  )
-  return (
-    <Sheet titulo={p.nome} onFechar={onFechar} largo>
-      <div className={`a-${p.area}`} style={corVars(p.cor)}>
-        <div className={'cover' + (p.foto ? '' : ' sem-foto')}>{p.foto && <Img src={p.foto} />}
-          <span style={{ position: 'absolute', right: 10, bottom: 10 }}>{p.foto ? <FotoBotao icone rotulo="Trocar foto do projeto" onFoto={(u) => mudar('projeto', id, { foto: u })} /> : <FotoBotao rotulo="Adicionar foto" onFoto={(u) => mudar('projeto', id, { foto: u })} />}</span></div>
-        <div style={{ margin: '0 0 10px' }}><SeletorCor valor={p.cor || ''} onChange={(v) => mudar('projeto', id, { cor: v })} /></div>
-        <div className="row-actions"><Tag a={p.area} /><span className="small muted">{{ ativo: 'Ativo', ideia: 'Ideia', pausado: 'Pausado', concluido: 'Concluído' }[p.estado]}</span></div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', margin: '12px 0' }} className="small muted"><Bar v={pr || 0} a={p.area} /><span className="num">{pr == null ? 'sem tarefas' : pr + '%'}</span>{p.prazo && <span className="num">até {curto(p.prazo)}</span>}</div>
-        <div className="kv">
-          {meta && <div><span>Meta ligada</span>{meta.ano} · {meta.nome}</div>}
-          <div><span>Resultado esperado</span>{p.resultado || <i className="muted">A definir</i>}</div>
-          <div><span>Está pronto quando</span>{p.pronto || <i className="muted">A definir</i>}</div>
-          {p.motivo && p.estado === 'pausado' && <div><span>Pausado porque</span>{p.motivo}</div>}
-        </div>
-        <h2 style={{ marginTop: 6 }}>Tarefas <span className="aux">{abertas.length} abertas</span></h2>
-        {abertas.length ? <ul className="tasks">{abertas.map((t) => <TaskRow key={t.id} t={t} data={t.data || hoje()} mostrarAtraso onAbrir={setEditando} />)}</ul> : <p className="small muted">Nenhuma tarefa aberta.</p>}
-        <div className="row-actions" style={{ marginTop: 8 }}>
-          <button className="btn sm" onClick={() => setNova(true)}><Ico n="plus" /> Tarefa</button>
-          {feitas.length > 0 && <button className="btn sm" onClick={() => setVerFeitas(!verFeitas)}>{verFeitas ? 'Esconder' : 'Ver'} concluídas ({feitas.length})</button>}
-        </div>
-        {verFeitas && <ul className="tasks">{feitas.map((t) => <TaskRow key={t.id} t={t} data={t.data || hoje()} onAbrir={setEditando} />)}</ul>}
-        {!p.paiId && <>
-          <h2>Subprojetos</h2>
-          {subs.map((s) => { const v = progressoProjeto(lista('tarefa'), s.id); return <div key={s.id} style={{ display: 'grid', gridTemplateColumns: '1fr 90px 64px', gap: 10, alignItems: 'center', padding: '6px 0' }}><button className="tlink" onClick={() => onAbrir(s.id)}>{s.nome}</button><Bar v={v || 0} a={s.area} /><span className="small muted num">{v == null ? '—' : v + '%'}</span></div> })}
-          <button className="btn sm" onClick={() => onEditar({ paiId: id, area: p.area })}><Ico n="plus" /> Subprojeto</button>
-        </>}
-        <h2>Marcos</h2>
-        {marcos.map((m) => <div key={m.id} className={`ms a-${p.area}`}><span className="ic"><Ico n="flag" /></span><div className="t">{m.titulo}</div><span className="dt">{curto(m.data)}</span><button className="iconbtn" onClick={() => remover('marco', m.id)} aria-label="Remover marco"><Ico n="trash" s={15} /></button></div>)}
-        <form className="inline" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); if (!marco.titulo.trim() || !marco.data) { toast('Preencha o marco e a data.'); return } criar('marco', { ...marco, titulo: marco.titulo.trim(), projetoId: id, area: p.area }); setMarco({ titulo: '', data: '' }) }}>
-          <input type="text" value={marco.titulo} onChange={(e) => setMarco({ ...marco, titulo: e.target.value })} placeholder="Novo marco" aria-label="Novo marco" style={{ flex: '1 1 160px' }} />
-          <input type="date" value={marco.data} onChange={(e) => setMarco({ ...marco, data: e.target.value })} aria-label="Data do marco" style={{ width: 160 }} />
-          <button className="btn sm" type="submit">Adicionar</button>
-        </form>
-        <div className="navrow" style={{ flexWrap: 'wrap' }}>
-          <div className="row-actions">
-            <button className="btn" onClick={() => { onFechar(); onEditar(p) }}><Ico n="pen" /> Editar</button>
-            <button className="btn danger" onClick={() => setConf(true)} aria-label="Excluir projeto"><Ico n="trash" /></button>
-          </div>
-          <div className="row-actions">
-            {p.estado === 'ativo' && <button className="btn" onClick={() => setPausar(true)}>Pausar</button>}
-            {p.estado !== 'ativo' && <button className={p.estado === 'concluido' ? 'btn pri' : 'btn'} onClick={() => { mudar('projeto', id, { estado: 'ativo', motivo: '', concluidoEm: '' }); toast('Projeto ativo de novo') }}>{p.estado === 'concluido' ? 'Reativar' : 'Ativar'}</button>}
-            {p.estado !== 'concluido' && <button className="btn pri" onClick={() => setConcluir(true)}>Concluir</button>}
-          </div>
-        </div>
-      </div>
-      {nova && <NovaTarefa onFechar={() => setNova(false)} padrao={{ projetoId: id, quando: 'semana' }} />}
-      {editando && <EditarTarefa t={editando} onFechar={() => setEditando(null)} />}
     </Sheet>
   )
 }

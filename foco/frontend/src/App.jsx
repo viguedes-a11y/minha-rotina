@@ -13,11 +13,13 @@ import Ajustes from './pages/Ajustes'
 import Entrada from './pages/Entrada'
 import Padroes from './pages/Padroes'
 import Pausas from './pages/Pausas'
+import Projeto from './pages/Projeto'
 import { mmss, registrarTempo, useTimer } from './timer'
 
 const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'DRD', pausas: 'Pausas de 10 min' }
 const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada, padroes: Padroes, pausas: Pausas }
-const rotaAtual = () => { const h = location.hash.slice(1); return ROTAS[h] ? h : 'hoje' }
+const rotaAtual = () => { const h = location.hash.slice(1); if (h.startsWith('p-')) return 'projeto'; return ROTAS[h] ? h : 'hoje' }
+PAGINAS.projeto = (props) => <Projeto key={location.hash} id={decodeURIComponent(location.hash.slice(3))} {...props} />
 
 class Protecao extends Component {
   constructor(p) { super(p); this.state = { erro: null } }
@@ -69,10 +71,11 @@ function Login({ onEntrar }) {
 function Casca({ onSair }) {
   const { dados, erroCarga, pendentes, toastMsg, lista, carregar } = useStore()
   const [rota, setRota] = useState(rotaAtual())
+  const [, setHash] = useState(location.hash)
   const [mapa, setMapa] = useState(false)
   const [nova, setNova] = useState(false)
   useEffect(() => {
-    const f = () => { setRota(rotaAtual()); window.scrollTo(0, 0) }
+    const f = () => { setRota(rotaAtual()); setHash(location.hash); window.scrollTo(0, 0) }
     window.addEventListener('hashchange', f)
     return () => window.removeEventListener('hashchange', f)
   }, [])
@@ -83,8 +86,8 @@ function Casca({ onSair }) {
   }
   const Pagina = PAGINAS[rota]
   const entrada = lista('tarefa').filter((t) => t.entrada).length
-  const it = (k, rot) => <a key={k} className="navi" href={'#' + k} aria-current={rota === k ? 'page' : undefined}><Ico n={k} /><span>{rot || ROTAS[k]}</span></a>
-  const bt = (k, rot) => <a key={k} href={'#' + k} aria-current={rota === k ? 'page' : undefined}><Ico n={k} /><span>{rot || ROTAS[k]}</span></a>
+  const it = (k, rot) => <a key={k} className="navi" href={'#' + k} aria-current={rota === k || (k === 'projetos' && rota === 'projeto') ? 'page' : undefined}><Ico n={k} /><span>{rot || ROTAS[k]}</span></a>
+  const bt = (k, rot) => <a key={k} href={'#' + k} aria-current={rota === k || (k === 'projetos' && rota === 'projeto') ? 'page' : undefined}><Ico n={k} /><span>{rot || ROTAS[k]}</span></a>
   return (
     <div className="app">
       <nav className="side" aria-label="Navegação principal">
