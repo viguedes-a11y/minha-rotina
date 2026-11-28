@@ -503,3 +503,9 @@ h3{font-family:var(--serif);font-weight:500;font-size:22px}
 .pt-lapis .swap.mini{width:24px;height:24px;opacity:.85;box-shadow:var(--shadow)}
 .cover.sem-foto{height:110px;background:var(--surface-2);border:1px dashed var(--line)}
 @media (max-width:1179px){.planejar .aplanejar{order:2}}
+
+.pblocos{display:flex;flex-direction:column;gap:8px}
+.pbrow{display:grid;grid-template-columns:minmax(0,1fr) 150px 92px 92px 32px;gap:6px;align-items:center;background:var(--t);border-radius:10px;padding:6px}
+.pbrow input,.pbrow select{padding:7px 8px;font-size:14px;background:var(--surface)}
+@media (max-width:620px){.pbrow{grid-template-columns:1fr 1fr 32px}.pbrow .pb-nome{grid-column:1/-1}.pbrow select{grid-column:1/-1}}
+input[type=time],input[type=date],input[type=number]{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 10px;font-size:15px;color:var(--ink);min-width:0}

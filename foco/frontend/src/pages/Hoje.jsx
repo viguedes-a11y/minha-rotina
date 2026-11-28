@@ -213,20 +213,17 @@ function LinhaDoTempo({ data, doDia }) {
   const [editar, setEditar] = useState(null)
   const [conf, setConf] = useState(null)
   const blocos = lista('bloco').filter((b) => b.data === data).sort((a, b) => a.inicio - b.inicio)
-  const modelos = lista('modelo_dia')
+  const padroes = lista('padrao').sort((x, y) => (y.principal ? 1 : 0) - (x.principal ? 1 : 0))
+  const doPadrao = (p) => (p.dias || {})[String(new Date(data + 'T12:00').getDay())] || []
   const ehHoje = data === hoje()
   const ini = Math.min(420, ...blocos.map((b) => b.inicio))
   const fim = Math.max(1260, ...blocos.map((b) => b.fim))
   const agora = minutosAgora()
   const b = blocos.find((x) => x.id === sel)
 
-  function aplicarModelo(m) {
-    lote(m.blocos.map((x) => ({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { ...x, data, tarefas: [], feito: false } })))
-    toast('Modelo “' + m.nome + '” aplicado')
-  }
-  function salvarModelo() {
-    criar('modelo_dia', { nome: 'Meu dia ' + (modelos.length + 1), blocos: blocos.map(({ nome, area, inicio, fim }) => ({ nome, area, inicio, fim })) })
-    toast('Dia salvo como modelo')
+  function aplicarPadrao(p) {
+    lote(doPadrao(p).map((x) => ({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { nome: x.nome, area: x.area ?? null, inicio: x.inicio, fim: x.fim, data, tarefas: [], feito: false } })))
+    toast('Padrão “' + p.nome + '” aplicado neste dia')
   }
   function mover(ds, dd) {
     const novo = { ...b, inicio: b.inicio + ds, fim: b.fim + ds + dd }
@@ -262,7 +259,6 @@ function LinhaDoTempo({ data, doDia }) {
           <button className="btn sm" onClick={novoBloco}><Ico n="plus" /> Bloco</button>
           <button className="btn sm" aria-pressed={cascata} onClick={() => setCascata(!cascata)} title="Ao mover um bloco, os seguintes se ajustam">Cascata {cascata ? 'ligada' : 'desligada'}</button>
           {ehHoje && blocos.length > 0 && <button className="btn sm" onClick={empurrar}>Atrasei: +15 min no resto do dia</button>}
-          {blocos.length > 0 && <button className="btn sm" onClick={salvarModelo}>Salvar como modelo</button>}
           {passa.length > 0 && <span className="warn">{passa[passa.length - 1].nome} passa das 21:00</span>}
         </div>
         {b ? (
@@ -282,7 +278,8 @@ function LinhaDoTempo({ data, doDia }) {
         <div className="vazio">
           Nenhum bloco planejado para este dia.
           <div className="row-actions" style={{ justifyContent: 'center' }}>
-            {modelos.map((m) => <button key={m.id} className="btn sm pri" onClick={() => aplicarModelo(m)}>Usar “{m.nome}”</button>)}
+            {padroes.filter((p) => doPadrao(p).length).map((p) => <button key={p.id} className="btn sm pri" onClick={() => aplicarPadrao(p)}>Usar “{p.nome}”</button>)}
+            <a className="btn sm" href="#padroes">Padrões de tempo</a>
             <button className="btn sm" onClick={novoBloco}><Ico n="plus" /> Bloco vazio</button>
           </div>
         </div>

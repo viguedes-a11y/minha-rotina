@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { ColocarNoDia, EditarTarefa, Head, Ico, NovaTarefa, Seg, Tag, TaskRow, useTarefa } from '../ui'
+import { ColocarNoDia, Confirmar, EditarTarefa, Head, Ico, NovaTarefa, Seg, Tag, TaskRow, useTarefa } from '../ui'
 import { EditarBloco } from './Hoje'
 import { DSEM3, MESES, aPlanejar, addD, cicloAtual, curto, dt, execucao, feitaEm, fmtMin, hhmm, hoje, iso, novoId, porOrdem, rotuloSemana, segunda, somaEstimativa, tarefasDaSemana, tarefasDoDia } from '../util'
 
@@ -123,7 +123,11 @@ function Blocos({ seg, onColocar, onAbrir }) {
   const [filtro, setFiltro] = useState('todas')
   const tarefas = lista('tarefa')
   const blocos = lista('bloco')
-  const modelos = lista('modelo_dia')
+  const padroes = lista('padrao').sort((x, y) => (y.principal ? 1 : 0) - (x.principal ? 1 : 0))
+  const cfg = um('semana', seg)
+  const atual = cfg ? padroes.find((p) => p.id === cfg.padraoId) : null
+  const principal = padroes.find((p) => p.principal) || padroes[0]
+  const [trocar, setTrocar] = useState(null)
   const dias = Array.from({ length: 7 }, (_, i) => addD(seg, i))
   const ordemProj = {}
   lista('projeto').sort(porOrdem).forEach((p, i) => { ordemProj[p.id] = i })
@@ -131,14 +135,19 @@ function Blocos({ seg, onColocar, onAbrir }) {
   if (filtro === 'semana') soltas = soltas.filter((t) => t.semana === seg)
   soltas.sort((a, b) => (ordemProj[a.projetoId] ?? 99) - (ordemProj[b.projetoId] ?? 99))
 
-  function aplicar(m, quais) {
-    const ops = []
-    for (const d of quais) {
-      if (blocos.some((b) => b.data === d)) continue
-      for (const x of m.blocos) ops.push({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { ...x, data: d, tarefas: [], feito: false } })
-    }
-    if (!ops.length) { toast('Esses dias já têm blocos'); return }
-    lote(ops); toast('Modelo aplicado')
+  const futuros = dias.filter((d) => d >= hoje())
+  const alvo = futuros.length ? futuros : dias
+  const blocosDoPadrao = (p, d) => ((p.dias || {})[String(dt(d).getDay())] || [])
+  function usarPadrao(p, quais = alvo, confirmado = false) {
+    const existentes = blocos.filter((b) => quais.includes(b.data))
+    if (existentes.length && !confirmado) { setTrocar({ p, quais }); return }
+    const ops = existentes.map((b) => ({ op: 'remover', tipo: 'bloco', id: b.id }))
+    for (const d of quais) for (const x of blocosDoPadrao(p, d)) ops.push({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { nome: x.nome, area: x.area ?? null, inicio: x.inicio, fim: x.fim, data: d, tarefas: [], feito: false } })
+    if (quais.length > 1) ops.push({ op: 'criar', tipo: 'semana', id: seg, dados: { padraoId: p.id } })
+    lote(ops)
+    setTrocar(null)
+    const n = ops.filter((o) => o.tipo === 'bloco' && o.op === 'criar').length
+    toast(n ? `Padrão “${p.nome}” aplicado: ${n} blocos` : `O padrão “${p.nome}” não tem blocos para ${quais.length > 1 ? 'esses dias' : 'este dia'}`)
   }
   function novoBloco(d) {
     const bs = blocos.filter((b) => b.data === d).sort((a, b) => a.inicio - b.inicio)
@@ -150,21 +159,16 @@ function Blocos({ seg, onColocar, onAbrir }) {
 
   return (
     <>
-      {!blocos.some((b) => b.data >= seg && b.data <= dias[6]) ? (
-        <div className="card" style={{ marginBottom: 14 }}>
-          <h3>Esta semana ainda não tem blocos</h3>
-          <p className="muted small">Blocos são faixas de horário do dia (ex.: Trabalho profundo 9h–11h30). Depois você encaixa as tarefas dentro deles.</p>
-          <div className="row-actions" style={{ marginTop: 10 }}>
-            {modelos.map((m) => <button key={m.id} className="btn sm pri" onClick={() => aplicar(m, dias.slice(0, 5))}>Usar “{m.nome}” de seg a sex</button>)}
-            <button className="btn sm" onClick={() => novoBloco(dias.find((d) => d >= hoje()) || dias[0])}><Ico n="plus" /> Criar um bloco</button>
-          </div>
+      <div className="card" style={{ marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="row-actions" style={{ justifyContent: 'space-between' }}><span className="eyebrow">Padrão de tempo desta semana</span><a className="small" href="#padroes">Editar padrões ›</a></div>
+        <div className="chips">
+          {padroes.map((p) => <button key={p.id} className="chip" aria-pressed={!!atual && atual.id === p.id} onClick={() => usarPadrao(p)}>{p.nome}{p.principal ? ' ★' : ''}</button>)}
+          {!padroes.length && <a className="btn sm pri" href="#padroes"><Ico n="plus" /> Criar um padrão</a>}
         </div>
-      ) : (
-        <div className="row-actions" style={{ marginBottom: 12 }}>
-          {modelos.map((m) => <button key={m.id} className="btn sm" onClick={() => aplicar(m, dias.slice(0, 5))}>Usar “{m.nome}” nos dias vazios</button>)}
-          <span className="small muted">Toque num bloco para editar ou encaixar tarefas.</span>
-        </div>
-      )}
+        <p className="small muted" style={{ margin: 0 }}>{blocos.some((b) => b.data >= seg && b.data <= dias[6])
+          ? 'Toque num bloco para editar ou encaixar tarefas. O que você muda aqui vale só para esta semana.'
+          : 'Esta semana ainda não tem blocos. Toque num padrão para criar os blocos' + (futuros.length && futuros.length < 7 ? ' dos dias que faltam.' : '.')}</p>
+      </div>
       <div className="planejar">
         <section className="aplanejar">
           <h2 style={{ marginTop: 0 }}>A planejar <span className="aux">{soltas.length} · {fmtMin(somaEstimativa(soltas)) || '0 min'}</span></h2>
@@ -204,7 +208,7 @@ function Blocos({ seg, onColocar, onAbrir }) {
                     </button>
                   )
                 })}
-                {!bs.length && <div className="small muted" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>Sem blocos.{modelos[0] && <button className="btn sm" onClick={() => aplicar(modelos[0], [d])}>Usar modelo</button>}</div>}
+                {!bs.length && <div className="small muted" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>Sem blocos.{(atual || principal) && blocosDoPadrao(atual || principal, d).length > 0 && <button className="btn sm" onClick={() => usarPadrao(atual || principal, [d], true)}>Usar “{(atual || principal).nome}”</button>}</div>}
                 {fora.length > 0 && <div className="sub" style={{ marginTop: 6 }}>Sem bloco: {fora.map((t) => t.titulo).join(', ')}</div>}
               </div>
             )
@@ -212,6 +216,7 @@ function Blocos({ seg, onColocar, onAbrir }) {
         </section>
       </div>
       {editar && <EditarBloco b={blocos.find((x) => x.id === editar)} onFechar={() => setEditar(null)} />}
+      {trocar && <Confirmar texto={`Trocar os blocos de ${curto(trocar.quais[0])} a ${curto(trocar.quais[trocar.quais.length - 1])} pelo padrão “${trocar.p.nome}”? As tarefas continuam nos dias, só saem dos blocos.`} sim="Trocar" onSim={() => usarPadrao(trocar.p, trocar.quais, true)} onNao={() => setTrocar(null)} />}
     </>
   )
 }

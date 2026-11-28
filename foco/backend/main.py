@@ -61,7 +61,7 @@ Base.metadata.create_all(bind=engine)
 
 TIPOS = {
     "visao", "meta", "projeto", "tarefa", "bloco", "modelo_dia", "habito",
-    "registro_habito", "revisao", "ciclo", "marco", "config",
+    "registro_habito", "revisao", "ciclo", "marco", "config", "padrao", "semana",
 }
 MAX_FOTO = 8 * 1024 * 1024
 
@@ -96,8 +96,21 @@ MIGRACOES = [
 ]
 
 
+def padrao_inicial(db):
+    """Transforma o antigo modelo “Dia de trabalho” no padrão “Rotina normal” (seg a sex)."""
+    if db.execute(select(Registro.id).where(Registro.tipo == "padrao").limit(1)).first():
+        return []
+    modelo = db.get(Registro, "dia-trabalho")
+    blocos = json.loads(modelo.dados).get("blocos", []) if modelo else []
+    dias = {str(d): (blocos if d in (1, 2, 3, 4, 5) else []) for d in range(7)}
+    return [("padrao", "rotina-normal", {"nome": "Rotina normal", "principal": True, "dias": dias})]
+
+
 def migrar():
     with SessionLocal() as db:
+        for tipo, rid, dados in padrao_inicial(db):
+            db.add(Registro(id=rid, tipo=tipo, dados=json.dumps(dados, ensure_ascii=False)))
+        db.commit()
         for nome, itens in MIGRACOES:
             marca = "migracao-" + nome
             if db.get(Registro, marca):

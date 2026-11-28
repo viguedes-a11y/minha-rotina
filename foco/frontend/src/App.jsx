@@ -11,9 +11,10 @@ import Habitos from './pages/Habitos'
 import Revisao from './pages/Revisao'
 import Ajustes from './pages/Ajustes'
 import Entrada from './pages/Entrada'
+import Padroes from './pages/Padroes'
 
-const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada' }
-const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada }
+const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'Padrões de tempo' }
+const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada, padroes: Padroes }
 const rotaAtual = () => { const h = location.hash.slice(1); return ROTAS[h] ? h : 'hoje' }
 
 class Protecao extends Component {
@@ -89,6 +90,7 @@ function Casca({ onSair }) {
         {['visao', 'ciclo', 'projetos', 'semana', 'hoje'].map((k) => it(k))}
         <div className="sep" />
         {it('habitos')}{it('revisao')}
+        <a className="navi" href="#padroes" aria-current={rota === 'padroes' ? 'page' : undefined}><Ico n="semana" /><span>Padrões de tempo</span></a>
         <a className="navi" href="#entrada" aria-current={rota === 'entrada' ? 'page' : undefined}><Ico n="entrada" /><span>Caixa de entrada</span><span className="cnt">{entrada}</span></a>
         <button className="btn pri newbtn" onClick={() => setNova(true)}><Ico n="plus" /> Nova tarefa</button>
         <button className="navi" onClick={() => setMapa(true)}><Ico n="map" /><span>Mapa da hierarquia</span></button>
