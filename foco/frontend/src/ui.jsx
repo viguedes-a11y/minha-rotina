@@ -51,7 +51,7 @@ export function OpcoesBloco({ valor, onChange, id }) {
   return (
     <select id={id} value={valor} onChange={(e) => onChange(e.target.value)} aria-label="Projeto do bloco">
       <optgroup label="Projetos">{ps.map((p) => <option key={p.id} value={'p:' + p.id}>{p.nome}</option>)}</optgroup>
-      <optgroup label="Sem projeto"><option value="rotina">Rotina e autocuidado</option>{Object.entries(AREAS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="neutro">Geral</option><option value="">Pausa / descanso</option></optgroup>
+      <optgroup label="Sem projeto"><option value="rotina">Refeições e rotina</option>{Object.entries(AREAS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="neutro">Geral</option><option value="">Pausa / descanso</option></optgroup>
     </select>
   )
 }
