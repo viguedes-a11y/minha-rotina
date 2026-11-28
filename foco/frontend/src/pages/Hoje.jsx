@@ -181,16 +181,18 @@ function Mural({ visao }) {
   const salvar = (lista) => mudar('visao', 'principal', { mural: lista })
   return (
     <>
-      <h2>Mural <button className="aux tlink" style={{ marginLeft: 'auto', textDecoration: 'underline' }} onClick={() => setEditar(!editar)}>{editar ? 'Pronto' : 'Editar mural'}</button></h2>
+      <h2>Mural {editar
+        ? <button className="aux tlink" style={{ marginLeft: 'auto', textDecoration: 'underline' }} onClick={() => setEditar(false)}>Pronto</button>
+        : <button className="iconbtn lapis-sec" style={{ marginLeft: 'auto' }} onClick={() => setEditar(true)} aria-label="Editar mural" title="Editar mural"><Ico n="pen" s={14} /></button>}</h2>
       <div className="mural">
         {fotos.map((u, i) => (
           <div key={i + u} className="mural-item">
             <Img src={u} />
-            <span className="mural-lapis"><FotoBotao icone rotulo="Trocar esta foto" onFoto={(nova) => salvar(fotos.map((x, j) => (j === i ? nova : x)))} /></span>
+            {editar && <span className="mural-lapis"><FotoBotao icone rotulo="Trocar esta foto" onFoto={(nova) => salvar(fotos.map((x, j) => (j === i ? nova : x)))} /></span>}
             {editar && <button className="iconbtn mural-x" onClick={() => salvar(fotos.filter((_, j) => j !== i))} aria-label="Tirar esta foto do mural"><Ico n="trash" s={14} /></button>}
           </div>
         ))}
-        {(editar || fotos.length < 9) && fotos.length < 9 && <div className="mural-item add"><FotoBotao rotulo="Adicionar" onFoto={(nova) => salvar([...fotos, nova])} /></div>}
+        {editar && fotos.length < 9 && <div className="mural-item add"><FotoBotao rotulo="Adicionar" onFoto={(nova) => salvar([...fotos, nova])} /></div>}
       </div>
     </>
   )

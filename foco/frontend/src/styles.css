@@ -675,3 +675,5 @@ img{max-width:100%}
 .especiais{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:6px}
 @media (min-width:700px){.especiais{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .especiais .especial{margin-bottom:0}
+.lapis-sec{width:28px;height:28px;opacity:.6}
+.lapis-sec:hover{opacity:1}
