@@ -92,7 +92,7 @@ export default function Hoje({ onMapa, ir }) {
 
       <aside className="col">
         <h2>Lembrete do dia</h2>
-        <div className="affirm"><p>{AFIRMACOES[Math.floor(new Date(data + 'T12:00').getTime() / 86400000) % AFIRMACOES.length]}</p><span className="heart">♡</span></div>
+        <Lembrete data={data} />
         <Cuidados data={data} recorrentes={doDia.filter((t) => t.recorrencia)} />
         <h2>Mural</h2>
         <div className="mural">{((visao && visao.mural && visao.mural.length ? visao.mural : MURAL_PADRAO)).slice(0, 9).map((u, i) => <div key={i} className="mural-item"><Img src={u} /></div>)}</div>
@@ -115,6 +115,59 @@ const AFIRMACOES = [
   'O que eu cuido, floresce.',
 ]
 const MURAL_PADRAO = ['/fotos/flores.jpg', '/fotos/vela.jpg', '/fotos/cha.jpg', '/fotos/casa.jpg', '/fotos/mar.jpg', '/fotos/vasos.jpg', '/fotos/notas.jpg', '/fotos/quarto.jpg', '/fotos/cafe.jpg']
+
+function Lembrete({ data }) {
+  const { um, criar, mudar } = useStore()
+  const [editar, setEditar] = useState(false)
+  const cfg = um('config', 'lembretes') || {}
+  const frases = cfg.frases && cfg.frases.length ? cfg.frases : AFIRMACOES
+  const doDia = (cfg.porDia || {})[data]
+  const frase = doDia || frases[Math.floor(new Date(data + 'T12:00').getTime() / 86400000) % frases.length]
+  const salvar = (dados) => (um('config', 'lembretes') ? mudar('config', 'lembretes', dados) : criar('config', { id: 'lembretes', frases: AFIRMACOES, porDia: {}, ...dados }))
+  return (
+    <>
+      <div className="affirm" style={{ position: 'relative' }}>
+        <p>{frase}</p><span className="heart">♡</span>
+        <button className="swap mini" style={{ position: 'absolute', right: 8, bottom: 8 }} onClick={() => setEditar(true)} aria-label="Trocar a frase" title="Trocar a frase"><Ico n="pen" s={12} /></button>
+      </div>
+      {editar && <EditarLembrete data={data} frase={frase} doDia={doDia} frases={frases} porDia={cfg.porDia || {}} salvar={salvar} onFechar={() => setEditar(false)} />}
+    </>
+  )
+}
+
+function EditarLembrete({ data, frase, doDia, frases, porDia, salvar, onFechar }) {
+  const [texto, setTexto] = useState(frase)
+  const [lista, setLista] = useState(frases)
+  const [nova, setNova] = useState('')
+  function guardar() {
+    const pd = { ...porDia }
+    const t = texto.trim()
+    if (t && t !== frase) pd[data] = t
+    salvar({ frases: lista.length ? lista : AFIRMACOES, porDia: pd })
+    onFechar()
+  }
+  return (
+    <Sheet titulo="Lembrete do dia" onFechar={onFechar}>
+      <div className="field"><label htmlFor="lb-t">Frase de {curto(data)}</label>
+        <textarea id="lb-t" className="ed serif" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        {doDia && <button type="button" className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => { const pd = { ...porDia }; delete pd[data]; salvar({ porDia: pd }); onFechar() }}>Voltar para a frase da lista</button>}
+      </div>
+      <div className="field"><label>Minhas frases <span className="small muted" style={{ fontWeight: 400 }}>· uma por dia, em rodízio</span></label>
+        <ul className="subtasks">{lista.map((f, i) => (
+          <li key={i}><button type="button" className="tlink" style={{ flex: 1, fontSize: 14 }} onClick={() => setTexto(f)} title="Usar hoje">{f}</button>
+            <button type="button" className="iconbtn" onClick={() => setLista(lista.filter((_, j) => j !== i))} aria-label="Remover frase"><Ico n="trash" s={15} /></button></li>
+        ))}</ul>
+        <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+          <input type="text" value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Nova frase" aria-label="Nova frase"
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (nova.trim()) { setLista([...lista, nova.trim()]); setNova('') } } }} />
+          <button type="button" className="btn sm" onClick={() => { if (nova.trim()) { setLista([...lista, nova.trim()]); setNova('') } }}>Adicionar</button>
+        </div>
+        <span className="sub">Toque numa frase da lista para usá-la hoje.</span>
+      </div>
+      <div className="navrow"><button className="btn" onClick={onFechar}>Cancelar</button><button className="btn pri" onClick={guardar}>Salvar</button></div>
+    </Sheet>
+  )
+}
 
 function Cuidados({ data, recorrentes }) {
   const { lista, criar, remover } = useStore()
