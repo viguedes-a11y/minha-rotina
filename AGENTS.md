@@ -13,9 +13,12 @@ projetos e tarefas**, com ênfase em **concluir projetos antes de iniciar outros
   mas também não devem antecipar complexidade que o uso pessoal ainda não exige.
 - Plataformas: celular e computador, com a mesma experiência adaptada a cada tela.
 
-## 2. Fase atual: DESCOBERTA (sem código)
+## 2. Fase atual: PROTÓTIPO (Fase 1)
 
-> **Não escreva código do aplicativo nesta fase.**
+> **Ainda não escreva o aplicativo de verdade.** O que existe é um protótipo navegável
+> (`prototipo/foco.html`): um único arquivo HTML com dados de exemplo, sem salvar nada,
+> feito para validar navegação e visual. Ajustes nele são bem-vindos; stack e arquitetura
+> do app real só na Fase 2.
 
 Estamos discutindo metodologia, funcionalidades, referências visuais e navegação.
 O trabalho é feito **por etapas, em conjunto com a usuária**:
@@ -37,6 +40,7 @@ O trabalho é feito **por etapas, em conjunto com a usuária**:
 | `docs/05-referencias-visuais.md` | Direções visuais, tipografia, cores, referências |
 | `docs/06-roadmap.md` | Fases, entregas e critérios para avançar |
 | `docs/07-decisoes.md` | Registro de decisões tomadas e perguntas em aberto |
+| `prototipo/foco.html` | Protótipo navegável (dados de exemplo) |
 | `docs/referencias/` | Imagens de referência enviadas pela usuária (hierarquia, estética, hábitos, blocos de tempo) |
 
 ## 4. Glossário do domínio

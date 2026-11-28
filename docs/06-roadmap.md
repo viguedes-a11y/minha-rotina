@@ -4,7 +4,7 @@
 >
 > Cada fase só começa quando a usuária aprova a anterior.
 
-## Fase 0 — Descoberta ⟵ estamos aqui
+## Fase 0 — Descoberta ✅
 **Objetivo:** concordar sobre o que construir.
 - Documentação inicial (este conjunto de arquivos). ✅
 - Discutir e fechar: metodologia, regras de foco, classificação áreas × projetos.
@@ -13,7 +13,10 @@
 
 **Para avançar:** perguntas de `07-decisoes.md` marcadas como necessárias para a Fase 1 respondidas.
 
-## Fase 1 — Protótipo visual e navegável
+## Fase 1 — Protótipo visual e navegável ⟵ estamos aqui
+
+Primeira versão: `prototipo/foco.html` (2026-11-28), com dados de exemplo e sem salvar nada.
+
 **Objetivo:** ver e “sentir” o app antes de programar a lógica.
 - Pranchas das telas principais (Hoje, Semana, Projetos, Ciclo, Revisão) em celular e computador.
 - Protótipo clicável com dados fictícios baseados nos projetos reais.
