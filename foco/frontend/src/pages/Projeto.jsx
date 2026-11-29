@@ -136,7 +136,7 @@ export default function Projeto({ id, ir }) {
       </div>
 
       {form && <FormProjeto p={form} onFechar={() => setForm(null)} />}
-      {nova && <NovaTarefa onFechar={() => setNova(false)} padrao={{ projetoId: id, quando: 'planejar' }} />}
+      {nova && <NovaTarefa onFechar={() => setNova(false)} padrao={{ projetoId: id, projetoFixo: true, quando: 'planejar' }} />}
       {editando && <EditarTarefa t={editando} onFechar={() => setEditando(null)} />}
       {conf === 'concluir' && <Confirmar texto={`Marcar “${p.nome}” como concluído? Ele vai para Concluídos (dá para reativar depois).`} sim="Concluir" onSim={() => { mudar('projeto', id, { estado: 'concluido', concluidoEm: hoje() }); setConf(null); toast('Projeto concluído. Parabéns!') }} onNao={() => setConf(null)} />}
       {conf === 'excluir' && <Confirmar texto={`Excluir o projeto “${p.nome}”? As tarefas dele continuam, mas ficam sem projeto.`} onSim={() => { remover('projeto', id); setConf(null); ir('projetos') }} onNao={() => setConf(null)} />}

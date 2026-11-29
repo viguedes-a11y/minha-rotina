@@ -231,7 +231,7 @@ const QUANDO = [['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Esta semana
 const ESTIMATIVAS = [15, 30, 45, 60, 90, 120, 180, 240]
 
 export function Estimativa({ valor, onChange }) {
-  const [livre, setLivre] = useState(valor && !ESTIMATIVAS.includes(+valor))
+  const [livre, setLivre] = useState(!!valor && !ESTIMATIVAS.includes(+valor))
   return (
     <div className="chips">
       {ESTIMATIVAS.map((m) => <button type="button" key={m} className="chip" aria-pressed={+valor === m} onClick={() => { setLivre(false); onChange(+valor === m ? 0 : m) }}>{fmtMin(m)}</button>)}
@@ -280,6 +280,10 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
   const [desc, setDesc] = useState('')
   const [topicos, setTopicos] = useState([])
   const [tipo, setTipo] = useState(padrao.tipo || 'tarefa')
+  // Aberta de dentro de um projeto: o projeto já está subentendido; só escolhe o subprojeto.
+  const { lista: listaP } = useStore()
+  const fixo = padrao.projetoFixo ? listaP('projeto').find((x) => x.id === padrao.projetoId) : null
+  const subsFixo = fixo && !fixo.paiId ? listaP('projeto').filter((x) => x.paiId === fixo.id && x.estado !== 'concluido').sort(porOrdem) : []
   function salvar(e) {
     e.preventDefault()
     const t = titulo.trim()
@@ -300,7 +304,13 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
       {tipo === 'recado' ? <FormRecado onFeito={onFechar} padrao={{ texto: titulo, quando: padrao.quando === 'hoje' ? 'hoje' : padrao.quando === 'data' ? 'data' : 'sem', data: padrao.data }} /> : (
       <form onSubmit={salvar}>
         <div className="field"><label htmlFor="nt-t">O que precisa ser feito?</label><input type="text" id="nt-t" autoFocus autoComplete="off" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Produção PZ" /></div>
-        <div className="field"><label htmlFor="nt-p">Projeto</label><OpcoesProjeto id="nt-p" valor={proj} onChange={setProj} /></div>
+        {fixo ? (subsFixo.length > 0 && (
+          <div className="field"><label>Subprojeto <span className="small muted" style={{ fontWeight: 400 }}>· em {nomeCurto(fixo)}</span></label>
+            <div className="chips">
+              <button type="button" className="chip" aria-pressed={proj === fixo.id} onClick={() => setProj(fixo.id)}>Nenhum</button>
+              {subsFixo.map((x) => <button type="button" key={x.id} className="chip" aria-pressed={proj === x.id} onClick={() => setProj(x.id)}>{x.nome}</button>)}
+            </div></div>
+        )) : <div className="field"><label htmlFor="nt-p">Projeto</label><OpcoesProjeto id="nt-p" valor={proj} onChange={setProj} /></div>}
         <div className="field"><label>Quanto tempo vai levar?</label><Estimativa valor={est} onChange={setEst} /></div>
         <div className="field"><label>Quando</label><div className="chips">{QUANDO.map(([k, l]) => <button type="button" key={k} className="chip" aria-pressed={quando === k} onClick={() => setQuando(k)}>{l}</button>)}</div>
           {quando === 'data' && <input type="date" value={data} onChange={(e) => setData(e.target.value)} style={{ marginTop: 8 }} />}</div>
