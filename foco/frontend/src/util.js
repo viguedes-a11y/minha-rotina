@@ -54,8 +54,12 @@ export function execucao(tarefas, seg) {
   const f = w.filter((t) => t.feita).length
   return { f, n: w.length, pct: w.length ? Math.round((f / w.length) * 100) : 0 }
 }
+/** A tarefa pertence ao projeto (principal ou um dos outros projetos ligados)? `ids`: id ou Set de ids. */
+export const tarefaNoProjeto = (t, ids) => { const tem = typeof ids === 'string' ? (x) => x === ids : (x) => ids.has(x); return tem(t.projetoId) || (t.outrosProjetos || []).some(tem) }
+/** Ordem por prioridade 1–5 (1 primeiro; sem prioridade por último) e depois pela data limite. */
+export const porPrio = (a, b) => (a.prio || 9) - (b.prio || 9) || (a.prazo || '9999').localeCompare(b.prazo || '9999')
 export function progressoProjeto(tarefas, pid) {
-  const ts = tarefas.filter((t) => t.projetoId === pid && !t.recorrencia)
+  const ts = tarefas.filter((t) => tarefaNoProjeto(t, pid) && !t.recorrencia)
   if (!ts.length) return null
   return Math.round((ts.filter((t) => t.feita).length / ts.length) * 100)
 }

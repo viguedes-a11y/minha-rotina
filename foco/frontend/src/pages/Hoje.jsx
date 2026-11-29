@@ -7,7 +7,7 @@ import { RevisaoDoDia } from './Insights'
 import { Copos, ehContagem, planejadoEm } from './Habitos'
 import { useStore } from '../store'
 import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
-import { AREAS, addD, aPlanejar, cicloAtual, curto, dur, fimCiclo, fmtMin, hhmm, hoje, longo, minutosAgora, rotuloSemana, saudacao, segunda, somaEstimativa, tarefasDoDia, feitaEm, novoId, RITMO, pomodorosDoBloco, usaPomodoro } from '../util'
+import { AREAS, addD, aPlanejar, cicloAtual, curto, dur, fimCiclo, fmtMin, hhmm, hoje, longo, minutosAgora, rotuloSemana, saudacao, segunda, somaEstimativa, tarefasDoDia, feitaEm, novoId, porPrio, RITMO, pomodorosDoBloco, usaPomodoro } from '../util'
 
 const PX = 1.2
 
@@ -19,7 +19,7 @@ export default function Hoje({ onMapa, ir }) {
   const tarefas = lista('tarefa')
   const doDia = tarefasDoDia(tarefas, data)
   const pri = doDia.filter((t) => t.prioridade && !t.recorrencia)
-  const outras = doDia.filter((t) => !(t.prioridade && !t.recorrencia)).sort((a, b) => Number(feitaEm(a, data)) - Number(feitaEm(b, data)))
+  const outras = doDia.filter((t) => !(t.prioridade && !t.recorrencia)).sort((a, b) => Number(feitaEm(a, data)) - Number(feitaEm(b, data)) || porPrio(a, b))
   const ehHoje = data === hoje()
   const atrasadas = ehHoje ? tarefas.filter((t) => !t.recorrencia && !t.entrada && t.data && t.data < data && !t.feita) : []
   const visao = um('visao', 'principal')
@@ -111,6 +111,7 @@ export default function Hoje({ onMapa, ir }) {
 
         <section className="md-c">
           <div className="md-recados"><CartaoRecados data={data} /></div>
+          <Cuidados data={data} recorrentes={doDia.filter((t) => t.recorrencia)} />
           <div className="so-celular"><UltimasSessoes data={data} /></div>
           <OndeFoi data={data} />
           <SemanaFoco data={data} />
@@ -126,7 +127,6 @@ export default function Hoje({ onMapa, ir }) {
         </div>
 
         <aside className="col">
-          <Cuidados data={data} recorrentes={doDia.filter((t) => t.recorrencia)} />
           <PausasHoje data={data} />
           <Mural visao={visao} />
           <p className="script mural-cap">foco no que importa ♡</p>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { ColocarNoDia, Confirmar, EditarTarefa, Head, Ico, NovaTarefa, Seg, Tag, TaskRow, useTarefa, corBloco } from '../ui'
 import { EditarBloco } from './Hoje'
-import { DSEM, DSEM3, MESES, aPlanejar, addD, cicloAtual, curto, dt, execucao, feitaEm, fmtMin, hhmm, hoje, iso, novoId, porOrdem, rotuloSemana, segunda, somaEstimativa, tarefasDaSemana, tarefasDoDia } from '../util'
+import { tarefaNoProjeto, DSEM, DSEM3, MESES, aPlanejar, addD, cicloAtual, curto, dt, execucao, feitaEm, fmtMin, hhmm, hoje, iso, novoId, porOrdem, rotuloSemana, segunda, somaEstimativa, tarefasDaSemana, tarefasDoDia } from '../util'
 
 export default function Semana({ onMapa }) {
   const { lista, um } = useStore()
@@ -67,7 +67,7 @@ export default function Semana({ onMapa }) {
           <h2>Por projeto <span className="aux">em ordem de prioridade</span></h2>
           <div className="grid1">
             {projetos.map((p) => {
-              const ts = daSemana.filter((t) => t.projetoId === p.id)
+              const ts = daSemana.filter((t) => tarefaNoProjeto(t, p.id))
               return (
                 <div key={p.id} className={`listcard a-${p.area}`} style={{ paddingTop: 12 }}>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><Tag a={p.area} /><span style={{ fontFamily: 'var(--serif)', fontSize: 17, minWidth: 0 }}>{p.nome}</span><span className="small muted num" style={{ marginLeft: 'auto' }}>{ts.filter((t) => t.feita).length}/{ts.length}</span></div>

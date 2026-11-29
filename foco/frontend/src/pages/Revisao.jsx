@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { MESES, addD, curto, dt, execucao, hoje, porOrdem, segunda } from '../util'
+import { MESES, addD, curto, dt, execucao, hoje, porOrdem, segunda, tarefaNoProjeto } from '../util'
 import { EditarTarefa, Head, Ico, Tag } from '../ui'
 
 const PASSOS = ['Esvaziar', 'Medir', 'Refletir', 'Projetos', 'Planejar']
@@ -82,7 +82,7 @@ export default function Revisao({ onMapa, ir }) {
         {passo === 3 && <>
           <h3>Checar os projetos</h3><p className="muted small">Algum projeto está parado ou acumulando atrasos?</p>
           {ativos.map((p) => {
-            const ts = tarefas.filter((t) => t.projetoId === p.id && !t.recorrencia)
+            const ts = tarefas.filter((t) => tarefaNoProjeto(t, p.id) && !t.recorrencia)
             const f = ts.filter((t) => t.feita && t.feitaEm && t.feitaEm.slice(0, 10) >= seg && t.feitaEm.slice(0, 10) <= fimSem).length
             const at = ts.filter((t) => !t.feita && t.data && t.data < hoje()).length
             const recente = ts.some((t) => t.feita && t.feitaEm && t.feitaEm.slice(0, 10) >= addD(hoje(), -14))
@@ -97,7 +97,7 @@ export default function Revisao({ onMapa, ir }) {
         {passo === 4 && <>
           <h3>Planejar a semana de {curto(prox)}</h3><p className="muted small">Para cada projeto ativo, o que precisa andar na próxima semana?</p>
           {ativos.map((p) => {
-            const planejadas = tarefas.filter((t) => t.projetoId === p.id && !t.recorrencia && (t.semana === prox || (t.data && t.data >= prox && t.data <= addD(prox, 6))))
+            const planejadas = tarefas.filter((t) => tarefaNoProjeto(t, p.id) && !t.recorrencia && (t.semana === prox || (t.data && t.data >= prox && t.data <= addD(prox, 6))))
             return (
               <div key={p.id} className={`a-${p.area}`} style={{ marginTop: 16 }}>
                 <span style={{ fontFamily: 'var(--serif)', fontSize: 17 }}>{p.nome}</span>

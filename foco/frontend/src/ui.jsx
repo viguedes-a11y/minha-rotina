@@ -196,7 +196,10 @@ export function TaskRow({ t, data, estrela, todasDoDia, onAbrir, mostrarAtraso, 
         <button className="tlink tn" onClick={() => onAbrir && onAbrir(t)}>{t.titulo}</button>
         {(t.descricao || t.notas) && <span className="tdesc">{t.descricao || t.notas}</span>}
         <span className="meta">
+          {t.prio > 0 && <span className={'prio-tag p' + t.prio} title={'Prioridade ' + t.prio}>P{t.prio}</span>}
           <Tag a={a}>{p ? p.nome.split(/[:—]/)[0].trim() : t.comodo || null}</Tag>
+          {(t.outrosProjetos || []).length > 0 && <span title={(t.outrosProjetos || []).map((id) => (um('projeto', id) || {}).nome).filter(Boolean).join(', ')}>+ {(t.outrosProjetos || []).map((id) => nomeCurto(um('projeto', id))).filter(Boolean).join(', ')}</span>}
+          {t.prazo && !t.feita && <span className={'prazo-tag' + (t.prazo < hoje() ? ' atrasado' : t.prazo <= addD(hoje(), 2) ? ' perto' : '')}>até {curto(t.prazo)}</span>}
           {t.recorrencia && <span>↻ recorrente</span>}
           {(t.estimativa > 0 || t.tempoGasto > 0) && <span>⏱ {t.tempoGasto > 0 ? fmtMin(t.tempoGasto) + (t.estimativa > 0 ? ' de ' + fmtMin(t.estimativa) : ' trabalhados') : fmtMin(t.estimativa)}</span>}
           {subs.length > 0 && <span>☰ {subs.filter((s) => s.f).length}/{subs.length}</span>}
@@ -312,6 +315,35 @@ export function SeletorQuando({ quando, data, onChange, opcoes = QUANDO }) {
   )
 }
 
+/** Ligar a tarefa a outros projetos além do principal (a tarefa não se duplica). */
+export function OutrosProjetos({ principal, valor = [], onChange }) {
+  const { lista, um } = useStore()
+  const ps = lista('projeto').filter((p) => p.estado !== 'concluido' && p.id !== principal && !valor.includes(p.id)).sort(porOrdem)
+  return (
+    <div className="outros-proj">
+      {valor.map((id) => { const p = um('projeto', id); return p ? <span key={id} className="chip on-x" style={p.cor ? corVars(p.cor) : undefined}><i className="dot" style={{ background: 'var(--c, var(--brand))' }} />{nomeCurto(p) || p.nome}<button type="button" onClick={() => onChange(valor.filter((x) => x !== id))} aria-label={'Tirar ' + p.nome}>×</button></span> : null })}
+      {principal && ps.length > 0 && (
+        <select value="" onChange={(e) => e.target.value && onChange([...valor, e.target.value])} aria-label="Ligar a outro projeto" className="sel-mini">
+          <option value="">+ outro projeto</option>
+          {ps.map((p) => <option key={p.id} value={p.id}>{p.paiId ? '↳ ' : ''}{p.nome}</option>)}
+        </select>)}
+    </div>
+  )
+}
+
+/** Prioridade (1 = mais alta … 5 = mais baixa) e data limite. */
+export function PrioPrazo({ prio, prazo, onPrio, onPrazo }) {
+  return (
+    <div className="prio-prazo">
+      <div className="field" style={{ marginBottom: 0 }}><label>Prioridade <span className="small muted" style={{ fontWeight: 400 }}>1 = mais alta</span></label>
+        <div className="chips">{[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className={'chip prio-chip p' + n} aria-pressed={prio === n} onClick={() => onPrio(prio === n ? 0 : n)}>{n}</button>)}</div></div>
+      <div className="field" style={{ marginBottom: 0 }}><label htmlFor="pp-z">Data limite</label>
+        <div className="inline"><input type="date" id="pp-z" value={prazo || ''} onChange={(e) => onPrazo(e.target.value)} style={{ maxWidth: 170 }} />
+          {prazo && <button type="button" className="btn sm" onClick={() => onPrazo('')}>Sem prazo</button>}</div></div>
+    </div>
+  )
+}
+
 export function NovaTarefa({ onFechar, padrao = {} }) {
   const { criar, toast } = useStore()
   const [titulo, setTitulo] = useState(padrao.titulo || '')
@@ -324,6 +356,9 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
   const [desc, setDesc] = useState('')
   const [topicos, setTopicos] = useState([])
   const [tipo, setTipo] = useState(padrao.tipo || 'tarefa')
+  const [outros, setOutros] = useState([])
+  const [prioN, setPrioN] = useState(0)
+  const [prazo, setPrazo] = useState('')
   // Aberta de dentro de um projeto: o projeto já está subentendido; só escolhe o subprojeto.
   const { lista: listaP } = useStore()
   const fixo = padrao.projetoFixo ? listaP('projeto').find((x) => x.id === padrao.projetoId) : null
@@ -332,7 +367,7 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
     e.preventDefault()
     const t = titulo.trim()
     if (!t) { toast('Escreva o nome da tarefa.'); return }
-    const base = { titulo: t, projetoId: proj || '', prioridade: pri, feita: false, estimativa: est || 0, descricao: desc.trim(), subtarefas: topicos, criadoEm: new Date().toISOString() }
+    const base = { titulo: t, projetoId: proj || '', outrosProjetos: proj ? outros.filter((x) => x !== proj) : [], prio: prioN || 0, prazo: prazo || '', prioridade: pri, feita: false, estimativa: est || 0, descricao: desc.trim(), subtarefas: topicos, criadoEm: new Date().toISOString() }
     if (quando === 'entrada') Object.assign(base, { entrada: true, data: null })
     else if (quando === 'semana') Object.assign(base, { data: null, semana: segunda(padrao.data || hoje()) })
     else if (quando === 'planejar') Object.assign(base, { data: null, semana: null })
@@ -359,9 +394,11 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
               <button type="button" className="chip" aria-pressed={proj === fixo.id} onClick={() => setProj(fixo.id)}>Nenhum</button>
               {subsFixo.map((x) => <button type="button" key={x.id} className="chip" aria-pressed={proj === x.id} onClick={() => setProj(x.id)}>{x.nome}</button>)}
             </div></div>
-        )) : <div className="field"><label htmlFor="nt-p">Projeto</label><OpcoesProjeto id="nt-p" valor={proj} onChange={setProj} /></div>}
+        )) : <div className="field"><label htmlFor="nt-p">Projeto</label><OpcoesProjeto id="nt-p" valor={proj} onChange={setProj} /><OutrosProjetos principal={proj} valor={outros} onChange={setOutros} /></div>}
+        {fixo && <div className="field" style={{ marginTop: -6 }}><OutrosProjetos principal={proj || fixo.id} valor={outros} onChange={setOutros} /></div>}
         <div className="field"><label>Quanto tempo vai levar?</label><Estimativa valor={est} onChange={setEst} /></div>
         <div className="field"><label>Quando</label><SeletorQuando quando={quando} data={data} onChange={(k, d) => { setQuando(k); if (d) setData(d) }} /></div>
+        <PrioPrazo prio={prioN} prazo={prazo} onPrio={setPrioN} onPrazo={setPrazo} />
         {!['entrada', 'planejar'].includes(quando) && <label className="chk-sm" style={{ marginBottom: 12 }}><input type="checkbox" checked={pri} onChange={(e) => setPri(e.target.checked)} /> Prioridade do dia</label>}
         <div className="navrow"><span /><button className="btn pri" type="submit">Adicionar</button></div>
       </form>)}
@@ -374,13 +411,14 @@ export function EditarTarefa({ t, onFechar }) {
   const [f, setF] = useState(() => ({
     titulo: t.titulo || '', projetoId: t.projetoId || '', data: t.data || '', descricao: t.descricao ?? t.notas ?? '',
     prioridade: !!t.prioridade, subtarefas: t.subtarefas || [], estimativa: t.estimativa || 0, fotos: t.fotos || [],
+    outrosProjetos: t.outrosProjetos || [], prio: t.prio || 0, prazo: t.prazo || '',
     rec: t.recorrencia ? t.recorrencia.tipo : 'nao', dias: (t.recorrencia && t.recorrencia.dias) || [],
   }))
   const [conf, setConf] = useState(false)
   const [colocar, setColocar] = useState(false)
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
   function patch() {
-    const p = { titulo: f.titulo.trim() || t.titulo, projetoId: f.projetoId, descricao: f.descricao, prioridade: f.prioridade, subtarefas: f.subtarefas, estimativa: f.estimativa || 0, fotos: f.fotos }
+    const p = { titulo: f.titulo.trim() || t.titulo, projetoId: f.projetoId, outrosProjetos: f.projetoId ? f.outrosProjetos.filter((x) => x !== f.projetoId) : [], prio: f.prio || 0, prazo: f.prazo || '', descricao: f.descricao, prioridade: f.prioridade, subtarefas: f.subtarefas, estimativa: f.estimativa || 0, fotos: f.fotos }
     if (f.rec === 'nao') {
       Object.assign(p, { recorrencia: null, data: f.data || null })
       if (f.data) Object.assign(p, { semana: null, entrada: false })
@@ -398,7 +436,8 @@ export function EditarTarefa({ t, onFechar }) {
       <div className="field"><label htmlFor="et-d">Descrição</label><textarea id="et-d" value={f.descricao} onChange={(e) => set('descricao', e.target.value)} placeholder="Detalhes, links, o que for útil" /></div>
       <div className="field"><label>Lista de tópicos</label><Topicos lista={f.subtarefas} onChange={(v) => set('subtarefas', v)} /></div>
       <div className="field"><label>Quanto tempo vai levar?</label><Estimativa valor={f.estimativa} onChange={(v) => set('estimativa', v)} /></div>
-      <div className="field"><label htmlFor="et-p">Projeto</label><OpcoesProjeto id="et-p" valor={f.projetoId} onChange={(v) => set('projetoId', v)} /></div>
+      <div className="field"><label htmlFor="et-p">Projeto</label><OpcoesProjeto id="et-p" valor={f.projetoId} onChange={(v) => set('projetoId', v)} /><OutrosProjetos principal={f.projetoId} valor={f.outrosProjetos} onChange={(v) => set('outrosProjetos', v)} /></div>
+      <PrioPrazo prio={f.prio} prazo={f.prazo} onPrio={(v) => set('prio', v)} onPrazo={(v) => set('prazo', v)} />
       <div className="field"><label>Repetir</label>
         <div className="chips">{[['nao', 'Não repete'], ['diaria', 'Todo dia'], ['semanal', 'Dias da semana'], ['mensal', 'Todo mês']].map(([k, l]) => <button type="button" key={k} className="chip" aria-pressed={f.rec === k} onClick={() => set('rec', k)}>{l}</button>)}</div>
         {f.rec === 'semanal' && <div className="chips" style={{ marginTop: 8 }}>{DSEM3.map((d, i) => <button type="button" key={i} className="chip" aria-pressed={f.dias.includes(i)} onClick={() => set('dias', f.dias.includes(i) ? f.dias.filter((x) => x !== i) : [...f.dias, i])}>{d}</button>)}</div>}

@@ -6,7 +6,7 @@ import { acoes } from '../timer'
 import { usePausasDoDia } from './Pausas'
 import { EditarRecado, LinhaRecado, recadosDoDia } from '../recados'
 import { Ico, Seg, Sheet, corBloco, corVars, nomeCurto } from '../ui'
-import { DSEM3, RITMO, addD, curto, feitaEm, fmtMin, hhmm, hoje, idsDoProjeto, minutosAgora, novoId, pomodorosDoBloco, segunda, somaEstimativa, tarefasDoDia } from '../util'
+import { DSEM3, RITMO, addD, curto, feitaEm, fmtMin, hhmm, hoje, idsDoProjeto, minutosAgora, novoId, pomodorosDoBloco, porPrio, segunda, somaEstimativa, tarefaNoProjeto, tarefasDoDia } from '../util'
 
 const inicioSessao = (s) => { if (!s.criadoEm) return null; const d = new Date(s.criadoEm); return d.getHours() * 60 + d.getMinutes() - (+s.min || 0) }
 const somaMin = (ss) => ss.reduce((n, s) => n + (+s.min || 0), 0)
@@ -140,7 +140,7 @@ export function EditarPomodoro({ s, onFechar }) {
   const aberta = (t) => t && !t.feita && !t.recorrencia && !t.entrada
   const doBloco = (b.tarefas || []).map((id) => tarefas.find((t) => t.id === id)).filter(aberta)
   const ids = b.projetoId ? idsDoProjeto(projetos, b.projetoId) : null
-  const doProjeto = ids ? tarefas.filter((t) => aberta(t) && ids.has(t.projetoId) && !doBloco.includes(t)).slice(0, 15) : []
+  const doProjeto = ids ? tarefas.filter((t) => aberta(t) && tarefaNoProjeto(t, ids) && !doBloco.includes(t)).sort(porPrio).slice(0, 15) : []
   const doDia = tarefasDoDia(tarefas, b.data).filter((t) => aberta(t) && !doBloco.includes(t) && !doProjeto.includes(t))
   const atual = pm.tarefaId ? tarefas.find((t) => t.id === pm.tarefaId) : null
   const projeto = b.projetoId ? um('projeto', b.projetoId) : null

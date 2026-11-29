@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { HabitosDoProjeto } from './Habitos'
 import { useStore } from '../store'
-import { AREAS, addD, curto, fmtMin, hoje, horasProjeto, idsDoProjeto, progressoProjeto, segunda } from '../util'
+import { AREAS, addD, curto, fmtMin, hoje, horasProjeto, idsDoProjeto, porPrio, progressoProjeto, segunda, tarefaNoProjeto } from '../util'
 import { Bar, Confirmar, EditarTarefa, Estimativa, FotoBotao, Ico, Img, NovaTarefa, Sheet, TaskRow, corVars } from '../ui'
 import { BotaoFocar } from '../foco'
 import { FormProjeto } from './Projetos'
@@ -24,8 +24,8 @@ export default function Projeto({ id, ir }) {
   if (!p) {
     return <div className="vazio" style={{ marginTop: 30 }}>Projeto não encontrado.<a className="btn sm" href="#projetos">Voltar aos projetos</a></div>
   }
-  const todas = lista('tarefa').filter((t) => t.projetoId === id)
-  const abertas = todas.filter((t) => t.recorrencia || !t.feita).sort((a, b) => ((a.data || '9999') < (b.data || '9999') ? -1 : 1))
+  const todas = lista('tarefa').filter((t) => tarefaNoProjeto(t, id))
+  const abertas = todas.filter((t) => t.recorrencia || !t.feita).sort((a, b) => porPrio(a, b) || ((a.data || '9999') < (b.data || '9999') ? -1 : 1))
   const feitas = todas.filter((t) => !t.recorrencia && t.feita)
   const subs = lista('projeto').filter((s) => s.paiId === id)
   const pai = p.paiId ? um('projeto', p.paiId) : null
@@ -167,7 +167,7 @@ function RegistrarHoras({ p, subs, tarefas, onFechar }) {
   const [alvo, setAlvo] = useState(p.id)
   const [tarefaId, setTarefaId] = useState('')
   const [nota, setNota] = useState('')
-  const doAlvo = tarefas.filter((t) => t.projetoId === alvo)
+  const doAlvo = tarefas.filter((t) => tarefaNoProjeto(t, alvo))
   function salvar() {
     if (!(+min > 0)) { toast('Escolha quanto tempo você trabalhou.'); return }
     criar('sessao', { projetoId: alvo, tarefaId, data, min: +min, nota: nota.trim(), origem: 'manual', criadoEm: new Date().toISOString() })

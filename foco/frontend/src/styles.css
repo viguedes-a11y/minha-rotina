@@ -913,3 +913,19 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .menu-tiles .tile{padding:0;text-align:center;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);font:inherit;color:var(--ink)}
 .menu-tiles .tile img{aspect-ratio:1}
 .menu-tiles .tile span{justify-content:center;font-size:12px;padding:6px 4px}
+
+/* Outros projetos, prioridade 1–5 e data limite */
+.outros-proj{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.outros-proj .chip.on-x{display:inline-flex;align-items:center;gap:6px;padding-right:6px}
+.outros-proj .chip.on-x button{width:20px;height:20px;border-radius:50%;line-height:1;color:var(--ink-3)}
+.sel-mini{width:auto;padding:6px 10px;font-size:13.5px;border-radius:99px}
+.prio-prazo{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:16px}
+@media (min-width:560px){.prio-prazo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.prio-chip{min-width:40px;justify-content:center}
+.prio-chip.p1[aria-pressed="true"]{background:var(--saude-d);border-color:var(--saude-d);color:var(--surface)}
+.prio-chip.p2[aria-pressed="true"]{background:var(--vida-d);border-color:var(--vida-d);color:var(--surface)}
+.prio-chip.p3[aria-pressed="true"]{background:var(--trab-d);border-color:var(--trab-d);color:var(--surface)}
+.prio-tag{font-weight:700;font-size:11px;letter-spacing:.02em}
+.prio-tag.p1{color:var(--saude-d)}.prio-tag.p2{color:var(--vida-d)}.prio-tag.p3{color:var(--trab-d)}.prio-tag.p4,.prio-tag.p5{color:var(--ink-3)}
+.prazo-tag.perto{color:var(--vida-d);font-weight:500}
+.prazo-tag.atrasado{color:var(--saude-d);font-weight:600}
