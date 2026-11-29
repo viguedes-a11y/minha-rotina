@@ -142,7 +142,7 @@ function Blocos({ seg, onColocar, onAbrir }) {
     const existentes = blocos.filter((b) => quais.includes(b.data))
     if (existentes.length && !confirmado) { setTrocar({ p, quais }); return }
     const ops = existentes.map((b) => ({ op: 'remover', tipo: 'bloco', id: b.id }))
-    for (const d of quais) for (const x of blocosDoPadrao(p, d)) ops.push({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { nome: x.nome, area: x.area ?? null, projetoId: x.projetoId || '', inicio: x.inicio, fim: x.fim, data: d, tarefas: [], feito: false } })
+    for (const d of quais) for (const x of blocosDoPadrao(p, d)) ops.push({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { nome: x.nome, area: x.area ?? null, projetoId: x.projetoId || '', ...(x.pomodoro != null ? { pomodoro: x.pomodoro } : {}), inicio: x.inicio, fim: x.fim, data: d, tarefas: [], feito: false } })
     if (quais.length > 1) ops.push({ op: 'criar', tipo: 'semana', id: seg, dados: { padraoId: p.id } })
     lote(ops)
     setTrocar(null)

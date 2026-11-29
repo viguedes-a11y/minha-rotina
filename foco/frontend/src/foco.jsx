@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useStore } from './store'
 import { acoes, duracao, mmss, useTimer } from './timer'
-import { fmtMin, hoje, tarefasDoDia } from './util'
+import { RITMO, fmtMin, hhmm, hoje, tarefasDoDia } from './util'
 import { Ico } from './ui'
 import { usePausasDoDia } from './pages/Pausas'
 
@@ -94,5 +94,96 @@ export function BotaoFocar({ t }) {
       onClick={() => { if (ativa) return; acoes.focar(t); toast('Foco em “' + t.titulo + '”'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
       <Ico n="play" />
     </button>
+  )
+}
+
+/** Timer em anel do “Meu dia”: pomodoro 30/10 ligado ao pomodoro do DRD que está acontecendo agora. */
+export function TimerAnel({ agora, aoEscolherPomodoro }) {
+  const { lista, mudar, toast } = useStore()
+  const P = usePausasDoDia(hoje())
+  const pausaSlot = agora && agora.pausa ? agora.pausa : null
+  const proxima = pausaSlot || P.sel.find((x) => !P.feitas.includes(x.id))
+  const t = useTimer(proxima ? proxima.nome : '')
+  const candidatas = tarefasDoDia(lista('tarefa'), hoje()).filter((x) => !x.recorrencia && !x.feita)
+    .sort((a, b) => Number(!!b.prioridade) - Number(!!a.prioridade))
+  const [escolha, setEscolha] = useState('')
+  const [trocando, setTrocando] = useState(false)
+  const tarefa = t.tarefaId ? lista('tarefa').find((x) => x.id === t.tarefaId) : null
+  const emCasa = t.rodando && t.fase === 'casa'
+  const total = t.rodando ? duracao(t) : RITMO.trab * 60000
+  const resta = t.rodando ? t.resta : total
+  const frac = t.rodando ? 1 - resta / total : 0
+  const R = 74, C = 2 * Math.PI * R
+  const sugerida = agora && agora.tarefa && !agora.tarefa.feita ? agora.tarefa.id : ''
+  const sel = escolha || sugerida || (candidatas[0] ? candidatas[0].id : '')
+  const achar = (id) => lista('tarefa').find((x) => x.id === id) || null
+  const opcoes = [...(agora && agora.tarefa && !candidatas.some((x) => x.id === agora.tarefa.id) ? [agora.tarefa] : []), ...candidatas]
+  const seletor = (valor, onChange) => (
+    <select value={valor} onChange={(e) => onChange(e.target.value)} aria-label="Tarefa em foco">
+      {opcoes.map((x) => <option key={x.id} value={x.id}>{x.prioridade ? '★ ' : ''}{x.titulo}{x.estimativa ? ` · ${fmtMin(x.estimativa)}` : ''}</option>)}
+      <option value="">Sem tarefa específica</option>
+    </select>
+  )
+  function concluir() {
+    if (!tarefa) return
+    acoes.trocarTarefa(null)
+    mudar('tarefa', tarefa.id, { feita: true, feitaEm: new Date().toISOString() })
+    toast('“' + tarefa.titulo + '” concluída. Escolha a próxima.')
+    setTrocando(true)
+  }
+  function comecar() {
+    const tk = achar(sel)
+    let pomo = null
+    if (agora && agora.b && !agora.pausaAgora && !agora.feito) {
+      pomo = { blocoId: agora.b.id, i: agora.slot.i }
+      const pm = agora.b.pomos || {}
+      if (tk && (!agora.tarefa || agora.tarefa.id !== tk.id)) mudar('bloco', agora.b.id, { pomos: { ...pm, [agora.slot.i]: { ...(pm[agora.slot.i] || {}), tarefaId: tk.id } } })
+    }
+    acoes.focar(tk, RITMO.trab, RITMO.pausa, pomo)
+  }
+  const pomoAtual = t.rodando && t.pomo && agora && agora.b && t.pomo.blocoId === agora.b.id ? agora : null
+  return (
+    <div className={'card anel-card ' + (emCasa ? 'casa' : '')}>
+      <div className="anel" aria-live="polite">
+        <svg viewBox="0 0 170 170" aria-hidden="true">
+          <circle cx="85" cy="85" r={R} className="anel-fundo" />
+          <circle cx="85" cy="85" r={R} className="anel-prog" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 85 85)" />
+        </svg>
+        <div className="anel-txt">
+          <span className="num anel-t">{mmss(resta)}</span>
+          <span className="small muted">{emCasa ? `pausa · ${t.casa} min` : `foco · ${t.rodando ? t.trab : RITMO.trab} min`}{t.pausadoEm ? ' · pausado' : ''}</span>
+        </div>
+      </div>
+      {!t.rodando ? (
+        <>
+          {agora && agora.b ? (
+            <button className="anel-agora" onClick={() => aoEscolherPomodoro && aoEscolherPomodoro(agora)}>
+              <span className="small muted">{agora.pausaAgora ? 'pausa depois do' : agora.proximo ? `próximo, às ${hhmm(agora.slot.inicio)} ·` : 'agora ·'} pomodoro {agora.slot.i + 1} de {agora.b.nome}</span>
+              <b>{agora.tarefa ? agora.tarefa.titulo : 'Escolher a tarefa'}</b>
+            </button>
+          ) : <span className="small muted" style={{ textAlign: 'center' }}>No que você vai trabalhar agora?</span>}
+          {opcoes.length > 0 && seletor(sel, setEscolha)}
+          <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={comecar}>
+            <Ico n="play" /> Começar foco de {RITMO.trab} min</button>
+          <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>Depois vêm {RITMO.pausa} min de pausa{proxima ? ` (${proxima.nome})` : ''}.</p>
+        </>
+      ) : (
+        <>
+          {!emCasa && (trocando || !t.tarefaId
+            ? <div style={{ width: '100%' }}>{seletor(t.tarefaId, (id) => { acoes.trocarTarefa(achar(id)); setTrocando(false) })}</div>
+            : <div className="anel-tarefa"><span className="small muted">{pomoAtual ? `pomodoro ${pomoAtual.slot.i + 1} · ${pomoAtual.b.nome}` : 'agora'}</span><b>{t.tarefaTitulo}</b>
+              {tarefa && (tarefa.tempoGasto || tarefa.estimativa) ? <span className="small muted">⏱ {fmtMin(tarefa.tempoGasto || 0) || '0 min'}{tarefa.estimativa ? ` de ${fmtMin(tarefa.estimativa)}` : ''}</span> : null}</div>)}
+          {emCasa && <div className="anel-tarefa"><span className="small muted">pausa</span><b>{proxima ? proxima.nome : 'Levante, respire e cuide da casa.'}</b></div>}
+          <div className="row-actions" style={{ justifyContent: 'center' }}>
+            {t.pausadoEm ? <button className="btn sm pri" onClick={acoes.continuar}><Ico n="play" /> Continuar</button> : <button className="btn sm" onClick={acoes.pausar}>Pausar</button>}
+            <button className="btn sm" onClick={acoes.pular}>{emCasa ? 'Voltar ao foco' : 'Pular'}</button>
+            {emCasa && proxima && !P.feitas.includes(proxima.id) && P.sel.some((x) => x.id === proxima.id) && <button className="btn sm pri" onClick={() => P.alternar(proxima.id)}><Ico n="check" s={13} /> Feito</button>}
+            {!emCasa && tarefa && <button className="btn sm" onClick={concluir}><Ico n="check" s={13} /> Concluir</button>}
+            {!emCasa && !trocando && t.tarefaId && <button className="btn sm" onClick={() => setTrocando(true)}>Trocar</button>}
+            <button className="btn sm danger" onClick={acoes.parar}>Parar</button>
+          </div>
+        </>
+      )}
+    </div>
   )
 }

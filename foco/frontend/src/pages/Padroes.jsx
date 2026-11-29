@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
-import { AREAS, DSEM3, fmtMin, hhmm, novoId } from '../util'
+import { AREAS, DSEM3, RITMO, fimAjustado, fmtMin, hhmm, novoId, pomodorosDoBloco, sobraPomodoros, usaPomodoro } from '../util'
 import { Confirmar, Head, Ico, Seg, Sheet, SeletorCor, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
 
 // Ordem de exibição: segunda a domingo (getDay: 1..6, 0)
@@ -223,6 +223,11 @@ function EditarPadrao({ id, onFechar, diaInicial = 'todos', incluir = false }) {
             <input type="time" value={hhmm(b.fim)} onChange={(e) => muda(b._k, 'fim', paraMin(e.target.value))} aria-label="Fim" />
             <button className="iconbtn" onClick={() => setBlocos((l) => l.filter((x) => x._k !== b._k))} aria-label="Remover bloco"><Ico n="trash" s={16} /></button>
             <span className="pb-tempo num">{fmtMin(Math.max(0, b.fim - b.inicio)) || '0 min'} por dia{b.dias.length ? ` · ${b.dias.length} dia${b.dias.length > 1 ? 's' : ''} = ${fmtMin(Math.max(0, b.fim - b.inicio) * b.dias.length)} na semana` : ' · nenhum dia marcado'}</span>
+            <div className="pb-pomo">
+              <label className="chk-sm"><input type="checkbox" checked={usaPomodoro(b)} onChange={(e) => muda(b._k, 'pomodoro', e.target.checked)} /> Pomodoros {RITMO.trab}/{RITMO.pausa}</label>
+              {usaPomodoro(b) && <span className="num">{pomodorosDoBloco(b).length} pomodoro{pomodorosDoBloco(b).length === 1 ? '' : 's'}{sobraPomodoros(b) > 0 ? ` + ${fmtMin(sobraPomodoros(b))} livres` : ''}</span>}
+              {usaPomodoro(b) && fimAjustado(b) !== b.fim && fimAjustado(b) < 24 * 60 && <button type="button" className="tlink" style={{ textDecoration: 'underline' }} onClick={() => muda(b._k, 'fim', fimAjustado(b))}>Ajustar fim para {hhmm(fimAjustado(b))}</button>}
+            </div>
             <div className="pb-dias" role="group" aria-label="Dias em que este bloco vale">
               {ORDEM_DIAS.map((d) => <button key={d} type="button" className="pb-dia" aria-pressed={b.dias.includes(d)} onClick={() => alternaDia(b._k, d)}>{DSEM3[d]}</button>)}
             </div>

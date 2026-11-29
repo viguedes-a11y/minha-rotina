@@ -4,12 +4,21 @@
 import { useEffect, useState } from 'react'
 
 const CHAVE = 'foco.timer'
-const PADRAO = { rodando: false, fase: 'trabalho', inicio: 0, pausadoEm: 0, contaDesde: 0, ciclo: 1, trab: 30, casa: 10, tarefaId: '', tarefaTitulo: '' }
+const PADRAO = { rodando: false, fase: 'trabalho', inicio: 0, pausadoEm: 0, contaDesde: 0, ciclo: 1, trab: 30, casa: 10, tarefaId: '', tarefaTitulo: '', pomo: null, proxPomo: null }
 let audio = null
 let aoContar = null
+let aoPomodoro = null
 
 /** O app registra aqui como somar minutos numa tarefa. */
 export function registrarTempo(fn) { aoContar = fn }
+/** O app registra aqui o que fazer quando um pomodoro do DRD termina: marca como feito e
+ *  devolve o próximo pomodoro do bloco ({ pomo, tarefa }) ou null. */
+export function registrarPomodoro(fn) { aoPomodoro = fn }
+/** Pomodoro do DRD terminado: devolve o que vem depois. */
+function fecharPomodoro(s) {
+  if (!s.pomo || !aoPomodoro) return null
+  try { return aoPomodoro(s.pomo) || null } catch { return null }
+}
 
 function ler() {
   try { return { ...PADRAO, ...(JSON.parse(localStorage.getItem(CHAVE)) || {}) } } catch { return { ...PADRAO } }
@@ -59,13 +68,13 @@ function prepararAviso() {
 
 export const acoes = {
   /** Começa (ou recomeça) um bloco de trabalho focado numa tarefa. */
-  focar(tarefa, trab, casa) {
+  focar(tarefa, trab, casa, pomo) {
     prepararAviso()
     const s = ler()
     contabilizar(s)
     const agora = Date.now()
     gravar({ ...s, rodando: true, fase: 'trabalho', inicio: agora, contaDesde: agora, pausadoEm: 0, ciclo: s.rodando ? s.ciclo : 1,
-      trab: trab || s.trab, casa: casa || s.casa, tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '' })
+      trab: trab || s.trab, casa: casa || s.casa, tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '', pomo: pomo || null, proxPomo: null })
   },
   /** Troca a tarefa sem reiniciar o relógio (o tempo até aqui fica na tarefa anterior). */
   trocarTarefa(tarefa) {
@@ -79,13 +88,20 @@ export const acoes = {
     try { audio && audio.resume() } catch { /* sem som */ }
     if (s.pausadoEm) { const d = Date.now() - s.pausadoEm; gravar({ ...s, inicio: s.inicio + d, contaDesde: (s.contaDesde || s.inicio) + d, pausadoEm: 0 }) }
   },
-  pular() { const s = ler(); contabilizar(s); gravar(proxima(s, Date.now())) },
+  pular() {
+    const s = ler()
+    contabilizar(s)
+    // Pular depois de 20 min de foco conta o pomodoro como feito.
+    const fez = s.fase === 'trabalho' && s.inicio && (s.pausadoEm || Date.now()) - s.inicio >= 20 * 60000
+    gravar(proxima({ ...s, proxPomo: fez ? fecharPomodoro(s) : s.proxPomo }, Date.now()))
+  },
   parar() { const s = ler(); contabilizar(s); gravar({ ...s, rodando: false, inicio: 0, pausadoEm: 0, contaDesde: 0 }) },
 }
 function proxima(s, agora) {
-  return s.fase === 'trabalho'
-    ? { ...s, fase: 'casa', inicio: agora, pausadoEm: 0 }
-    : { ...s, fase: 'trabalho', inicio: agora, contaDesde: agora, pausadoEm: 0, ciclo: s.ciclo + 1 }
+  if (s.fase === 'trabalho') return { ...s, fase: 'casa', inicio: agora, pausadoEm: 0 }
+  const px = s.proxPomo
+  const seguinte = px ? { pomo: px.pomo, proxPomo: null, ...(px.tarefa ? { tarefaId: px.tarefa.id, tarefaTitulo: px.tarefa.titulo } : {}) } : { pomo: null, proxPomo: null }
+  return { ...s, ...seguinte, fase: 'trabalho', inicio: agora, contaDesde: agora, pausadoEm: 0, ciclo: s.ciclo + 1 }
 }
 
 /** Estado vivo do cronômetro. Só a instância “principal” (uma por app) troca de fase e avisa. */
@@ -101,8 +117,9 @@ export function useTimer(proximaTarefa, principal = false) {
         const cur = ler()
         if (cur.rodando && !cur.pausadoEm && restante(cur) <= 0) {
           const fim = cur.inicio + duracao(cur)
-          if (cur.fase === 'trabalho') contabilizar(cur, fim)
-          gravar(proxima(cur, Math.max(fim, Date.now() - 1000)))
+          let prox = cur.proxPomo
+          if (cur.fase === 'trabalho') { contabilizar(cur, fim); prox = fecharPomodoro(cur) }
+          gravar(proxima({ ...cur, proxPomo: prox }, Math.max(fim, Date.now() - 1000)))
           if (cur.fase === 'trabalho') avisar('Hora da pausa de ' + cur.casa + ' min', proximaTarefa ? 'Próxima: ' + proximaTarefa : 'Levante, respire e cuide da casa.')
           else avisar('De volta ao trabalho', cur.tarefaTitulo ? 'Foco em: ' + cur.tarefaTitulo : cur.trab + ' minutos de foco.')
         }

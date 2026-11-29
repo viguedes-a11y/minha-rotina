@@ -108,3 +108,18 @@ export function horasProjeto(sessoes, projetos, pid, desde = '') {
   const ids = idsDoProjeto(projetos, pid)
   return sessoes.filter((s) => ids.has(s.projetoId) && (!desde || (s.data || '') >= desde)).reduce((n, s) => n + (+s.min || 0), 0)
 }
+
+/* Pomodoros 30/10 dentro dos blocos do DRD. Um bloco ligado a projeto divide-se em pomodoros
+   (pode ser ligado/desligado em cada bloco com `pomodoro`). */
+export const RITMO = { trab: 30, pausa: 10 }
+export const usaPomodoro = (b) => (b.pomodoro ?? !!b.projetoId)
+export function pomodorosDoBloco(b) {
+  if (!b || !usaPomodoro(b)) return []
+  const out = []
+  for (let s = b.inicio; s + RITMO.trab <= b.fim; s += RITMO.trab + RITMO.pausa) out.push({ i: out.length, inicio: s, fim: s + RITMO.trab, pausaFim: Math.min(s + RITMO.trab + RITMO.pausa, b.fim) })
+  return out
+}
+/** Minutos do bloco que sobram depois dos pomodoros (para ajustar o DRD). */
+export const sobraPomodoros = (b) => { const ps = pomodorosDoBloco(b); return ps.length ? b.fim - ps[ps.length - 1].pausaFim : b.fim - b.inicio }
+/** Novo fim para o bloco caber um número inteiro de ciclos 30/10. */
+export const fimAjustado = (b) => b.inicio + Math.max(1, Math.round((b.fim - b.inicio) / (RITMO.trab + RITMO.pausa))) * (RITMO.trab + RITMO.pausa)

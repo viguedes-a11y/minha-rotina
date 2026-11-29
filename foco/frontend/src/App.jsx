@@ -15,7 +15,8 @@ import Padroes from './pages/Padroes'
 import Pausas from './pages/Pausas'
 import Projeto from './pages/Projeto'
 import Cozinha, { MelhoriasCasa } from './pages/Cozinha'
-import { mmss, registrarTempo, useTimer } from './timer'
+import { mmss, registrarPomodoro, registrarTempo, useTimer } from './timer'
+import { pomodorosDoBloco } from './util'
 
 const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'DRD', pausas: 'Pausas de 10 min', refeicoes: 'Refeições', casa: 'Melhorias casa', diaadia: 'Melhorias casa', marmitas: 'Refeições', compras: 'Lista de compras' }
 const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada, padroes: Padroes, pausas: Pausas, refeicoes: Cozinha, casa: MelhoriasCasa, diaadia: MelhoriasCasa, marmitas: Cozinha, compras: (props) => <Cozinha aba="compras" {...props} /> }
@@ -131,6 +132,17 @@ function PilulaTimer({ oculta }) {
       mudar('tarefa', id, { tempoGasto: (t.tempoGasto || 0) + min })
       const d = new Date()
       criar('sessao', { projetoId: t.projetoId || '', tarefaId: id, data: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), min, origem: 'foco', nota: '', criadoEm: d.toISOString() })
+    })
+    // Pomodoro do DRD terminado: marca como feito e passa para o próximo do mesmo bloco.
+    registrarPomodoro(({ blocoId, i }) => {
+      const b = lista('bloco').find((x) => x.id === blocoId)
+      if (!b) return null
+      const pomos = b.pomos || {}
+      mudar('bloco', blocoId, { pomos: { ...pomos, [i]: { ...(pomos[i] || {}), feito: true } } })
+      if (!pomodorosDoBloco(b)[i + 1]) return null
+      const tid = (pomos[i + 1] || {}).tarefaId
+      const t = tid ? tarefas.find((x) => x.id === tid && !x.feita) : null
+      return { pomo: { blocoId, i: i + 1 }, tarefa: t ? { id: t.id, titulo: t.titulo } : null }
     })
   })
   const t = useTimer('', true)

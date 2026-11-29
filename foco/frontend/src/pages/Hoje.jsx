@@ -1,17 +1,16 @@
 import { useState } from 'react'
-import { BotaoFocar, CartaoFoco } from '../foco'
-import { useTimer } from '../timer'
+import { BotaoFocar, TimerAnel } from '../foco'
+import { EditarPomodoro, ListaPomodoros, Numeros, OndeFoi, PontosTarefa, ProximosDias, SemanaFoco, UltimasSessoes, pomodoroAgora, usePomodorosDoDia } from './MeuDia'
 import { usePausasDoDia } from './Pausas'
 import { useStore } from '../store'
 import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
-import { AREAS, addD, aPlanejar, cicloAtual, curto, dur, fimCiclo, fmtMin, hhmm, hoje, longo, minutosAgora, rotuloSemana, saudacao, segunda, somaEstimativa, tarefasDoDia, feitaEm, novoId } from '../util'
+import { AREAS, addD, aPlanejar, cicloAtual, curto, dur, fimCiclo, fmtMin, hhmm, hoje, longo, minutosAgora, rotuloSemana, saudacao, segunda, somaEstimativa, tarefasDoDia, feitaEm, novoId, RITMO, pomodorosDoBloco, usaPomodoro } from '../util'
 
 const PX = 1.2
 
 export default function Hoje({ onMapa, ir }) {
-  const { lista, um, mudar, criar } = useStore()
+  const { lista, um, mudar, criar, lote, toast } = useStore()
   const [data, setData] = useState(hoje())
-  const [modo, setModo] = useState('lista')
   const [editando, setEditando] = useState(null)
   const [nova, setNova] = useState(false)
   const tarefas = lista('tarefa')
@@ -26,87 +25,123 @@ export default function Hoje({ onMapa, ir }) {
   const dow = new Date(data + 'T12:00').getDay()
 
   const prio = pri.length
-  const timerHoje = useTimer('')
   const minutosDia = somaEstimativa(doDia.filter((t) => !feitaEm(t, data)))
+  const { slots: slotsHoje } = usePomodorosDoDia(hoje())
+  const agora = pomodoroAgora(slotsHoje)
+  const { slots } = usePomodorosDoDia(data)
+  const [aba, setAba] = useState(null)
+  const abaAtual = aba || (slots.length ? 'pomodoros' : 'tarefas')
+  const [pomo, setPomo] = useState(null)
+  const [editarBloco, setEditarBloco] = useState(null)
+  const padroes = lista('padrao').sort((x, y) => (y.principal ? 1 : 0) - (x.principal ? 1 : 0)).filter((p) => ((p.dias || {})[String(dow)] || []).length)
+  function aplicarPadrao(p) {
+    lote(((p.dias || {})[String(dow)] || []).map((x) => ({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { nome: x.nome, area: x.area ?? null, projetoId: x.projetoId || '', ...(x.pomodoro != null ? { pomodoro: x.pomodoro } : {}), inicio: x.inicio, fim: x.fim, data, tarefas: [], feito: false } })))
+    toast('DRD “' + p.nome + '” aplicado neste dia')
+  }
+  const irPara = (a) => { setAba(a); setTimeout(() => document.querySelector('.meudia')?.scrollIntoView({ behavior: 'smooth' }), 50) }
+  const extraTarefa = (t) => <><PontosTarefa t={t} />{ehHoje && <BotaoFocar t={t} />}</>
+
   return (
-    <div className="painel">
-      <div className="col">
-        <div className="data-topo"><Head titulo={longo(data)} onMapa={onMapa} /></div>
-        {timerHoje.rodando && ehHoje && <div style={{ marginBottom: 18 }}><CartaoFoco /></div>}
-        <div className="hello">
-          <div className="foto"><Img src={(visao && visao.fotoPainel) || '/fotos/valencia.jpg'} />
-            <span className="fotoswap"><FotoBotao icone onFoto={(u) => (visao ? mudar('visao', 'principal', { fotoPainel: u }) : criar('visao', { id: 'principal', fotoPainel: u }))} /></span></div>
-          <div className="txt">
-            <div className="oi">{saudacao()} <span style={{ fontSize: 20, color: 'var(--ink-2)' }}>♡</span></div>
-            <blockquote>“{(visao && visao.frase) || 'Escolho com calma e levo até o fim o que começo.'}”</blockquote>
-            <div className="dchips">
-              <a className="dchip link" href="#ciclo" title="Abrir o ciclo">
-                <span className="dl">Ciclo atual</span>
-                <b>{c.ciclo ? rotuloSemana(c) : c.proximo ? 'começa ' + curto(c.proximo.inicio) : 'nenhum'}</b>
-                <span>{c.ciclo ? 'até ' + curto(fimCiclo(c.ciclo)) : 'ver ciclos'} ›</span>
-              </a>
-              <button className="dchip link" onClick={() => { setModo('lista'); setTimeout(() => document.getElementById('prioridades')?.scrollIntoView({ behavior: 'smooth' }), 50) }}>
-                <span className="dl">Prioridades</span><b>{prio} de 3</b><span>ver lista ›</span>
-              </button>
-              <button className="dchip link" onClick={() => setModo('tempo')}>
-                <span className="dl">Tempo planejado</span><b>{fmtMin(minutosDia) || '0 min'}</b><span>ver o dia ›</span>
-              </button>
-            </div>
-          </div>
+    <>
+      <div className="data-topo"><Head titulo={longo(data)} onMapa={onMapa} /></div>
+      <div className="md-topo">
+        <span className="script md-titulo">meu dia <em>em foco</em></span>
+        <div className="daynav">
+          <button className="btn sm" onClick={() => setData(addD(data, -1))} aria-label="Dia anterior"><Ico n="left" /></button>
+          {!ehHoje && <button className="btn sm" onClick={() => setData(hoje())}>Hoje</button>}
+          <button className="btn sm" onClick={() => setData(addD(data, 1))} aria-label="Próximo dia"><Ico n="right" /></button>
         </div>
+      </div>
+      <Numeros data={data} />
 
-        <h2>Atalhos</h2>
-        <div className="tiles">
-          {[['visao', '/fotos/casa.jpg', 'Visão'], ['ciclo', '/fotos/planner.jpg', 'Ciclo'], ['projetos', '/fotos/notas.jpg', 'Projetos'], ['semana', '/fotos/cafe.jpg', 'Semana'],
-            ['habitos', '/fotos/vasos.jpg', 'Hábitos'], ['revisao', '/fotos/caneta.jpg', 'Revisão'], ['#tempo', '/fotos/vela.jpg', 'Meu dia'], ['entrada', '/fotos/cha.jpg', 'Entrada']].map(([r, f, l]) => (
-            <a key={r} className="tile" href={r.startsWith('#') ? undefined : '#' + r} role={r.startsWith('#') ? 'button' : undefined} tabIndex={0}
-              onClick={(e) => { if (r === '#tempo') { e.preventDefault(); setModo('tempo') } if (r === '#nova') { e.preventDefault(); setNova(true) } }}>
-              <Img src={f} /><span><Ico n={r === '#tempo' ? 'hoje' : r} />{l}</span>
-            </a>
-          ))}
-        </div>
+      <div className="meudia">
+        <section className="md-c">
+          {ehHoje ? <TimerAnel agora={agora} aoEscolherPomodoro={setPomo} />
+            : <div className="card md-outro"><span className="small muted">Você está planejando {longo(data).toLowerCase()}.</span><button className="btn sm" onClick={() => setData(hoje())}>Voltar para hoje</button></div>}
+          {slots.length > 0 && <div className="md-ciclos" aria-label={`${slots.filter((s) => s.feito).length} de ${slots.length} pomodoros feitos`}>
+            <span className="small muted">ciclos</span>{slots.map((s) => <i key={s.b.id + s.slot.i} className={s.feito ? 'on' : ''} style={corBloco(s.b, um)} />)}</div>}
+          <div className="so-largo"><UltimasSessoes data={data} /></div>
+        </section>
 
-        <div className="toolbar" style={{ marginTop: 26, justifyContent: 'space-between' }}>
-          <Seg itens={[['lista', 'Lista'], ['tempo', 'Linha do tempo']]} valor={modo} onChange={setModo} />
-          <div className="daynav">
-            <button className="btn sm" onClick={() => setData(addD(data, -1))} aria-label="Dia anterior"><Ico n="left" /></button>
-            {!ehHoje && <button className="btn sm" onClick={() => setData(hoje())}>Hoje</button>}
-            <button className="btn sm" onClick={() => setData(addD(data, 1))} aria-label="Próximo dia"><Ico n="right" /></button>
-          </div>
-        </div>
+        <section className="md-c">
+          <div className="toolbar" style={{ marginTop: 0 }}><Seg itens={[['pomodoros', 'Pomodoros'], ['tarefas', 'Tarefas'], ['blocos', 'Blocos']]} valor={abaAtual} onChange={setAba} /></div>
+          {abaAtual === 'pomodoros' ? <ListaPomodoros data={data} onAbrir={setPomo} onEditarBloco={setEditarBloco} onAplicar={aplicarPadrao} padroes={padroes} />
+            : abaAtual === 'tarefas' ? (
+              <>
+                <h2 id="prioridades" style={{ marginTop: 4 }}>Prioridades <span className="aux">{pri.length} de 3{somaEstimativa(pri) ? ' · ' + fmtMin(somaEstimativa(pri)) : ''}</span></h2>
+                {pri.length ? <ul className="tasks pri-cards">{pri.map((t) => <TaskRow key={t.id} t={t} data={data} estrela todasDoDia={doDia} onAbrir={setEditando} extra={extraTarefa(t)} />)}</ul>
+                  : <p className="muted small">Toque na estrela de uma tarefa para torná-la prioridade. No máximo 3 por dia.</p>}
+                <h2>{ehHoje ? 'Também hoje' : 'Também neste dia'}</h2>
+                {outras.length ? <div className="listcard"><ul className="tasks">{outras.map((t) => <TaskRow key={t.id} t={t} data={data} estrela todasDoDia={doDia} onAbrir={setEditando} extra={extraTarefa(t)} />)}</ul></div>
+                  : <div className="vazio">Nada mais planejado.<button className="btn sm" onClick={() => setNova(true)}><Ico n="plus" /> Adicionar tarefa</button></div>}
+                {atrasadas.length > 0 && <>
+                  <h2>Atrasadas <span className="aux">{atrasadas.length}</span></h2>
+                  <div className="listcard"><ul className="tasks">{atrasadas.map((t) => <TaskRow key={t.id} t={t} data={t.data} mostrarAtraso onAbrir={setEditando}
+                    extra={<button className="btn sm" onClick={() => mudar('tarefa', t.id, { data: hoje() })}>Fazer hoje</button>} />)}</ul></div>
+                </>}
+              </>
+            ) : <LinhaDoTempo data={data} doDia={doDia} />}
+          {(dow === 0 || dow === 6) && ehHoje && !revisada && (
+            <div className="notice" style={{ marginTop: 16 }}><Img className="ph" src="/fotos/caneta.jpg" /><div className="t"><b style={{ fontWeight: 600 }}>Revisão semanal</b><div className="small muted">Feche a semana e planeje a próxima. Uns 25 minutos.</div></div><button className="btn sm" onClick={() => ir('revisao')}>Começar</button></div>
+          )}
+        </section>
 
-        {modo === 'lista' ? (
-          <>
-            <h2 id="prioridades">Prioridades <span className="aux">{pri.length} de 3{somaEstimativa(pri) ? ' · ' + fmtMin(somaEstimativa(pri)) : ''}</span></h2>
-            {pri.length ? <ul className="tasks pri-cards">{pri.map((t) => <TaskRow key={t.id} t={t} data={data} estrela todasDoDia={doDia} onAbrir={setEditando} extra={ehHoje && <BotaoFocar t={t} />} />)}</ul>
-              : <p className="muted small">Toque na estrela de uma tarefa para torná-la prioridade. No máximo 3 por dia.</p>}
-            <h2>{ehHoje ? 'Também hoje' : 'Também neste dia'}</h2>
-            {outras.length ? <div className="listcard"><ul className="tasks">{outras.map((t) => <TaskRow key={t.id} t={t} data={data} estrela todasDoDia={doDia} onAbrir={setEditando} extra={ehHoje && <BotaoFocar t={t} />} />)}</ul></div>
-              : <div className="vazio">Nada mais planejado.<button className="btn sm" onClick={() => setNova(true)}><Ico n="plus" /> Adicionar tarefa</button></div>}
-            {atrasadas.length > 0 && <>
-              <h2>Atrasadas <span className="aux">{atrasadas.length}</span></h2>
-              <div className="listcard"><ul className="tasks">{atrasadas.map((t) => <TaskRow key={t.id} t={t} data={t.data} mostrarAtraso onAbrir={setEditando}
-                extra={<button className="btn sm" onClick={() => mudar('tarefa', t.id, { data: hoje() })}>Fazer hoje</button>} />)}</ul></div>
-            </>}
-            {(dow === 0 || dow === 6) && ehHoje && !revisada && (
-              <div className="notice"><Img className="ph" src="/fotos/caneta.jpg" /><div className="t"><b style={{ fontWeight: 600 }}>Revisão semanal</b><div className="small muted">Feche a semana e planeje a próxima. Uns 25 minutos.</div></div><button className="btn sm" onClick={() => ir('revisao')}>Começar</button></div>
-            )}
-          </>
-        ) : <LinhaDoTempo data={data} doDia={doDia} />}
+        <section className="md-c">
+          <div className="so-celular"><UltimasSessoes data={data} /></div>
+          <OndeFoi data={data} />
+          <SemanaFoco data={data} />
+          <ProximosDias onDia={(d) => { setData(d); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+        </section>
       </div>
 
-      <aside className="col">
-        <h2>Lembrete do dia</h2>
-        <Lembrete data={data} />
-        <Cuidados data={data} recorrentes={doDia.filter((t) => t.recorrencia)} />
-        <PausasHoje data={data} />
-        <Mural visao={visao} />
-        <p className="script mural-cap">foco no que importa ♡</p>
-        <Marcos />
-      </aside>
+      <div className="painel md-baixo">
+        <div className="col">
+          <div className="hello">
+            <div className="foto"><Img src={(visao && visao.fotoPainel) || '/fotos/valencia.jpg'} />
+              <span className="fotoswap"><FotoBotao icone onFoto={(u) => (visao ? mudar('visao', 'principal', { fotoPainel: u }) : criar('visao', { id: 'principal', fotoPainel: u }))} /></span></div>
+            <div className="txt">
+              <div className="oi">{saudacao()} <span style={{ fontSize: 20, color: 'var(--ink-2)' }}>♡</span></div>
+              <blockquote>“{(visao && visao.frase) || 'Escolho com calma e levo até o fim o que começo.'}”</blockquote>
+              <div className="dchips">
+                <a className="dchip link" href="#ciclo" title="Abrir o ciclo">
+                  <span className="dl">Ciclo atual</span>
+                  <b>{c.ciclo ? rotuloSemana(c) : c.proximo ? 'começa ' + curto(c.proximo.inicio) : 'nenhum'}</b>
+                  <span>{c.ciclo ? 'até ' + curto(fimCiclo(c.ciclo)) : 'ver ciclos'} ›</span>
+                </a>
+                <button className="dchip link" onClick={() => irPara('tarefas')}>
+                  <span className="dl">Prioridades</span><b>{prio} de 3</b><span>ver lista ›</span>
+                </button>
+                <button className="dchip link" onClick={() => irPara('blocos')}>
+                  <span className="dl">Tempo planejado</span><b>{fmtMin(minutosDia) || '0 min'}</b><span>ver o dia ›</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <h2>Atalhos</h2>
+          <div className="tiles">
+            {[['visao', '/fotos/casa.jpg', 'Visão'], ['ciclo', '/fotos/planner.jpg', 'Ciclo'], ['projetos', '/fotos/notas.jpg', 'Projetos'], ['semana', '/fotos/cafe.jpg', 'Semana'],
+              ['habitos', '/fotos/vasos.jpg', 'Hábitos'], ['revisao', '/fotos/caneta.jpg', 'Revisão'], ['padroes', '/fotos/vela.jpg', 'DRD'], ['entrada', '/fotos/cha.jpg', 'Entrada']].map(([r, f, l]) => (
+              <a key={r} className="tile" href={'#' + r}><Img src={f} /><span><Ico n={r === 'padroes' ? 'hoje' : r} />{l}</span></a>
+            ))}
+          </div>
+          <h2>Lembrete do dia</h2>
+          <Lembrete data={data} />
+        </div>
+
+        <aside className="col">
+          <Cuidados data={data} recorrentes={doDia.filter((t) => t.recorrencia)} />
+          <PausasHoje data={data} />
+          <Mural visao={visao} />
+          <p className="script mural-cap">foco no que importa ♡</p>
+          <Marcos />
+        </aside>
+      </div>
       {editando && <EditarTarefa t={editando} onFechar={() => setEditando(null)} />}
       {nova && <NovaTarefa onFechar={() => setNova(false)} padrao={{ quando: ehHoje ? 'hoje' : 'data', data }} />}
-    </div>
+      {pomo && <EditarPomodoro s={pomo} onFechar={() => setPomo(null)} />}
+      {editarBloco && <EditarBloco b={lista('bloco').find((x) => x.id === editarBloco)} onFechar={() => setEditarBloco(null)} />}
+    </>
   )
 }
 
@@ -266,7 +301,7 @@ function LinhaDoTempo({ data, doDia }) {
   const b = blocos.find((x) => x.id === sel)
 
   function aplicarPadrao(p) {
-    lote(doPadrao(p).map((x) => ({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { nome: x.nome, area: x.area ?? null, projetoId: x.projetoId || '', inicio: x.inicio, fim: x.fim, data, tarefas: [], feito: false } })))
+    lote(doPadrao(p).map((x) => ({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { nome: x.nome, area: x.area ?? null, projetoId: x.projetoId || '', ...(x.pomodoro != null ? { pomodoro: x.pomodoro } : {}), inicio: x.inicio, fim: x.fim, data, tarefas: [], feito: false } })))
     toast('DRD “' + p.nome + '” aplicado neste dia')
   }
   function mover(ds, dd) {
@@ -354,7 +389,7 @@ const paraMin = (v) => { const [h, m] = (v || '0:0').split(':').map(Number); ret
 
 export function EditarBloco({ b, onFechar }) {
   const { lista, lote, remover, um } = useStore()
-  const [f, setF] = useState(() => b ? { nome: b.nome, area: b.area || '', projetoId: b.projetoId || '', inicio: hhmm(b.inicio), fim: hhmm(b.fim), tarefas: b.tarefas || [] } : null)
+  const [f, setF] = useState(() => b ? { nome: b.nome, area: b.area || '', projetoId: b.projetoId || '', inicio: hhmm(b.inicio), fim: hhmm(b.fim), tarefas: b.tarefas || [], pomodoro: usaPomodoro(b) } : null)
   const [conf, setConf] = useState(false)
   if (!b || !f) return null
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
@@ -367,7 +402,7 @@ export function EditarBloco({ b, onFechar }) {
   const alterna = (id) => set('tarefas', f.tarefas.includes(id) ? f.tarefas.filter((x) => x !== id) : [...f.tarefas, id])
   function salvar() {
     const i = paraMin(f.inicio), e = Math.max(paraMin(f.fim), i + 15)
-    const ops = [{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { nome: f.nome.trim() || 'Bloco', area: f.area || null, projetoId: f.projetoId || '', inicio: i, fim: e, tarefas: f.tarefas } }]
+    const ops = [{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { nome: f.nome.trim() || 'Bloco', area: f.area || null, projetoId: f.projetoId || '', inicio: i, fim: e, tarefas: f.tarefas, pomodoro: !!f.pomodoro } }]
     for (const id of f.tarefas) {
       const t = tarefas.find((x) => x.id === id)
       if (t && !t.recorrencia && t.data !== b.data) ops.push({ op: 'mudar', tipo: 'tarefa', id, dados: { data: b.data, semana: null, entrada: false } })
@@ -392,6 +427,8 @@ export function EditarBloco({ b, onFechar }) {
         <OpcoesBloco id="eb-o" valor={valorBloco(f)} onChange={(v) => setF((x) => ({ ...x, ...lerValorBloco(v, um, x.nome) }))} />
         <span className="sub">Ligado a um projeto, o bloco fica com a cor do projeto.</span></div>
       <div className="field"><label>Horário</label><div className="inline"><input type="time" value={f.inicio} onChange={(e) => set('inicio', e.target.value)} aria-label="Início" style={{ width: 130 }} /> até <input type="time" value={f.fim} onChange={(e) => set('fim', e.target.value)} aria-label="Fim" style={{ width: 130 }} /></div></div>
+      <label className="chk-sm" style={{ marginBottom: 14 }}><input type="checkbox" checked={!!f.pomodoro} onChange={(e) => set('pomodoro', e.target.checked)} />
+        Dividir em pomodoros {RITMO.trab}/{RITMO.pausa}{f.pomodoro ? ` · ${pomodorosDoBloco({ inicio: paraMin(f.inicio), fim: paraMin(f.fim), pomodoro: true }).length} cabem` : ''}</label>
       <div className="field">
         <label>Tarefas deste bloco <span className="small muted" style={{ fontWeight: 400 }}>· {fmtMin(ocup) || '0 min'} de {fmtMin(cap)}</span></label>
         <div className={`bar a-${ocup > cap ? 'saude' : 'fin'}`}><i style={{ width: Math.min(100, cap ? (ocup / cap) * 100 : 0) + '%' }} /></div>
