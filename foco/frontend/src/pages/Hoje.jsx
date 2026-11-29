@@ -121,13 +121,6 @@ export default function Hoje({ onMapa, ir }) {
 
       <div className="painel md-baixo">
         <div className="col">
-          <h2>Atalhos</h2>
-          <div className="tiles">
-            {[['visao', '/fotos/casa.jpg', 'Visão'], ['ciclo', '/fotos/planner.jpg', 'Ciclo'], ['projetos', '/fotos/notas.jpg', 'Projetos'], ['semana', '/fotos/cafe.jpg', 'Semana'],
-              ['habitos', '/fotos/vasos.jpg', 'Hábitos'], ['revisao', '/fotos/caneta.jpg', 'Revisão'], ['padroes', '/fotos/vela.jpg', 'DRD'], ['entrada', '/fotos/cha.jpg', 'Entrada']].map(([r, f, l]) => (
-              <a key={r} className="tile" href={'#' + r}><Img src={f} /><span><Ico n={r === 'padroes' ? 'hoje' : r} />{l}</span></a>
-            ))}
-          </div>
           <h2>Lembrete do dia</h2>
           <Lembrete data={data} />
         </div>
