@@ -45,6 +45,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-11-29 | Hábito de **contagem** (ex.: água): barra de 10 copinhos em Hoje, ano próprio no painel em azul (mais forte = mais copos); meta e unidade ajustáveis | Pedido da usuária |
 | 2026-11-29 | Tarefa pode estar em mais de um projeto (principal + outros, sem duplicar; horas contam no principal); tarefa tem **prioridade 1–5** (1 = mais alta, ordena as listas) e **data limite**; em Hoje, Hábitos e cuidados ficam logo depois de Recados | Pedido da usuária |
 | 2026-11-29 | Subprojetos podem ter subprojetos (vários níveis); listas de projeto em árvore e caminho no topo da página | Pedido da usuária |
+| 2026-11-29 | Bolinhas de atalho com foto (sem texto) em Hoje; a primeira (foto da escada da usuária) abre **Subir e descer**: o que levar para cima e para baixo na casa, riscar = levei | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

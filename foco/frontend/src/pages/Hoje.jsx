@@ -3,6 +3,7 @@ import { BotaoFocar, TimerAnel } from '../foco'
 import { EditarPomodoro, ListaPomodoros, Numeros, OndeFoi, PontosTarefa, ProximosDias, SemanaFoco, UltimasSessoes, pomodoroAgora, usePomodorosDoDia } from './MeuDia'
 import { usePausasDoDia } from './Pausas'
 import { CartaoRecados } from '../recados'
+import { Bolhas } from '../bolhas'
 import { RevisaoDoDia } from './Insights'
 import { Copos, ehContagem, planejadoEm } from './Habitos'
 import { useStore } from '../store'
@@ -77,6 +78,7 @@ export default function Hoje({ onMapa, ir }) {
         </div>
       </div>
       <Numeros data={data} />
+      <Bolhas />
 
       <div className="meudia">
         <section className="md-c">
