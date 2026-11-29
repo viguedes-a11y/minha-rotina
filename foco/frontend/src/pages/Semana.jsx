@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { ColocarNoDia, Confirmar, EditarTarefa, Head, Ico, NovaTarefa, Seg, Tag, TaskRow, useTarefa, corBloco } from '../ui'
 import { EditarBloco } from './Hoje'
-import { DSEM3, MESES, aPlanejar, addD, cicloAtual, curto, dt, execucao, feitaEm, fmtMin, hhmm, hoje, iso, novoId, porOrdem, rotuloSemana, segunda, somaEstimativa, tarefasDaSemana, tarefasDoDia } from '../util'
+import { DSEM, DSEM3, MESES, aPlanejar, addD, cicloAtual, curto, dt, execucao, feitaEm, fmtMin, hhmm, hoje, iso, novoId, porOrdem, rotuloSemana, segunda, somaEstimativa, tarefasDaSemana, tarefasDoDia } from '../util'
 
 export default function Semana({ onMapa }) {
   const { lista, um } = useStore()
@@ -138,6 +138,8 @@ function Blocos({ seg, onColocar, onAbrir }) {
   const futuros = dias.filter((d) => d >= hoje())
   const alvo = futuros.length ? futuros : dias
   const blocosDoPadrao = (p, d) => ((p.dias || {})[String(dt(d).getDay())] || [])
+  const diasTxt = (qs) => (qs.length === 1 ? `${DSEM[dt(qs[0]).getDay()].toLowerCase()}, ${curto(qs[0])}` : `${curto(qs[0])} a ${curto(qs[qs.length - 1])}`)
+  const passaram = futuros.length > 0 && futuros.length < 7
   function usarPadrao(p, quais = alvo, confirmado = false) {
     const existentes = blocos.filter((b) => quais.includes(b.data))
     if (existentes.length && !confirmado) { setTrocar({ p, quais }); return }
@@ -147,7 +149,8 @@ function Blocos({ seg, onColocar, onAbrir }) {
     lote(ops)
     setTrocar(null)
     const n = ops.filter((o) => o.tipo === 'bloco' && o.op === 'criar').length
-    toast(n ? `DRD “${p.nome}” aplicado: ${n} blocos` : `O DRD “${p.nome}” não tem blocos para ${quais.length > 1 ? 'esses dias' : 'este dia'}`)
+    toast(n ? `DRD “${p.nome}” aplicado em ${diasTxt(quais)}: ${n} blocos`
+      : `“${p.nome}” não tem blocos para ${diasTxt(quais)}. ${existentes.length ? 'Os blocos desses dias saíram.' : 'Nada mudou.'}`)
   }
   function novoBloco(d) {
     const bs = blocos.filter((b) => b.data === d).sort((a, b) => a.inicio - b.inicio)
@@ -167,7 +170,8 @@ function Blocos({ seg, onColocar, onAbrir }) {
         </div>
         <p className="small muted" style={{ margin: 0 }}>{blocos.some((b) => b.data >= seg && b.data <= dias[6])
           ? 'Toque num bloco para editar ou encaixar tarefas. O que você muda aqui vale só para esta semana.'
-          : 'Esta semana ainda não tem blocos. Toque num DRD para criar os blocos' + (futuros.length && futuros.length < 7 ? ' dos dias que faltam.' : '.')}</p>
+          : 'Esta semana ainda não tem blocos. Toque num DRD para criar os blocos' + (passaram ? ' dos dias que faltam.' : '.')}</p>
+        {passaram && <p className="small muted" style={{ margin: 0 }}>Tocar num DRD agora vale só para {diasTxt(futuros)}; os dias que já passaram ficam como estão. Para planejar a próxima semana, use a seta ›.</p>}
       </div>
       <div className="planejar">
         <section className="aplanejar">
@@ -216,7 +220,7 @@ function Blocos({ seg, onColocar, onAbrir }) {
         </section>
       </div>
       {editar && <EditarBloco b={blocos.find((x) => x.id === editar)} onFechar={() => setEditar(null)} />}
-      {trocar && <Confirmar texto={`Trocar os blocos de ${curto(trocar.quais[0])} a ${curto(trocar.quais[trocar.quais.length - 1])} pelo DRD “${trocar.p.nome}”? As tarefas continuam nos dias, só saem dos blocos.`} sim="Trocar" onSim={() => usarPadrao(trocar.p, trocar.quais, true)} onNao={() => setTrocar(null)} />}
+      {trocar && <Confirmar texto={`Trocar os blocos de ${diasTxt(trocar.quais)} pelo DRD “${trocar.p.nome}”?${trocar.quais.every((d) => !blocosDoPadrao(trocar.p, d).length) ? ` Esse DRD não tem blocos ${trocar.quais.length > 1 ? 'nesses dias' : 'nesse dia'}, então ${trocar.quais.length > 1 ? 'eles ficarão' : 'ele ficará'} sem blocos.` : ''} As tarefas continuam nos dias, só saem dos blocos.`} sim="Trocar" onSim={() => usarPadrao(trocar.p, trocar.quais, true)} onNao={() => setTrocar(null)} />}
     </>
   )
 }
