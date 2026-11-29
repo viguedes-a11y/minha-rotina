@@ -44,6 +44,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-11-29 | Hábitos com dias planejados da semana e projeto ligado (opcional); página com Painel (ano em pixels + resumo de cada hábito nos últimos 30 dias) e Por hábito; seção Hábitos na página do projeto; Hoje mostra só os hábitos planejados para o dia | Pedido da usuária |
 | 2026-11-29 | Hábito de **contagem** (ex.: água): barra de 10 copinhos em Hoje, ano próprio no painel em azul (mais forte = mais copos); meta e unidade ajustáveis | Pedido da usuária |
 | 2026-11-29 | Tarefa pode estar em mais de um projeto (principal + outros, sem duplicar; horas contam no principal); tarefa tem **prioridade 1–5** (1 = mais alta, ordena as listas) e **data limite**; em Hoje, Hábitos e cuidados ficam logo depois de Recados | Pedido da usuária |
+| 2026-11-29 | Subprojetos podem ter subprojetos (vários níveis); listas de projeto em árvore e caminho no topo da página | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

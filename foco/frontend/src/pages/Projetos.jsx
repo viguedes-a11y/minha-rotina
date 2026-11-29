@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { AREAS, curto, fmtMin, hoje, horasProjeto, idsDoProjeto, porOrdem, progressoProjeto } from '../util'
+import { AREAS, arvoreProjetos, curto, fmtMin, hoje, horasProjeto, idsDoProjeto, porOrdem, progressoProjeto } from '../util'
 import { Bar, Confirmar, EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Sheet, Tag, TaskRow, SeletorCor, corVars, CORES } from '../ui'
 
 export default function Projetos({ onMapa }) {
@@ -101,7 +101,9 @@ export function FormProjeto({ p, onFechar }) {
   const [f, setF] = useState(() => ({ cor: p.cor || (p.id ? '' : (CORES.find((c) => !lista('projeto').some((x) => x.cor === c)) || CORES[0])), nome: p.nome || '', area: p.area || 'trab', estado: p.estado || 'ativo', metaId: p.metaId || '', resultado: p.resultado || '', pronto: p.pronto || '', prazo: p.prazo || '', foto: p.foto || '', paiId: p.paiId || '' }))
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
   const metas = lista('meta').sort((a, b) => (a.ano + (a.ordem ?? 0) < b.ano + (b.ordem ?? 0) ? -1 : 1))
-  const pais = lista('projeto').filter((x) => !x.paiId && x.id !== p.id && x.estado !== 'concluido').sort(porOrdem)
+  // Pode ser parte de qualquer projeto ou subprojeto, menos dele mesmo e dos que estão dentro dele.
+  const dentro = p.id ? idsDoProjeto(todos, p.id) : new Set()
+  const pais = arvoreProjetos(todos, (x) => x.estado !== 'concluido').filter(({ p: x }) => !dentro.has(x.id))
   function salvar() {
     if (!f.nome.trim()) return
     const dados = { ...f, nome: f.nome.trim() }
@@ -128,7 +130,7 @@ export function FormProjeto({ p, onFechar }) {
       ) : <div className="field"><label>Cor do projeto</label><SeletorCor valor={f.cor} onChange={(v) => set('cor', v)} /><span className="sub">Usada nas tarefas e nos blocos ligados a este projeto e aos subprojetos dele.</span></div>}
       <div className="field"><label>Situação</label><div className="chips">{[['ideia', 'Ideia'], ['ativo', 'Ativo'], ['pausado', 'Pausado'], ['concluido', 'Concluído']].map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={f.estado === k} onClick={() => set('estado', k)}>{l}</button>)}</div></div>
       <div className="field"><label htmlFor="fp-m">Meta ligada</label><select id="fp-m" value={f.metaId} onChange={(e) => set('metaId', e.target.value)}><option value="">Nenhuma</option>{metas.map((m) => <option key={m.id} value={m.id}>{m.ano} · {m.nome}</option>)}</select></div>
-      <div className="field"><label htmlFor="fp-pai">É parte de outro projeto?</label><select id="fp-pai" value={f.paiId} onChange={(e) => set('paiId', e.target.value)}><option value="">Não, é um projeto principal</option>{pais.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></div>
+      <div className="field"><label htmlFor="fp-pai">É parte de outro projeto?</label><select id="fp-pai" value={f.paiId} onChange={(e) => set('paiId', e.target.value)}><option value="">Não, é um projeto principal</option>{pais.map(({ p: x, nivel }) => <option key={x.id} value={x.id}>{'\u00a0\u00a0\u00a0'.repeat(nivel)}{nivel ? '↳ ' : ''}{x.nome}</option>)}</select></div>
       <div className="field"><label htmlFor="fp-r">Resultado esperado</label><textarea id="fp-r" value={f.resultado} onChange={(e) => set('resultado', e.target.value)} placeholder="O que existe quando o projeto termina?" /></div>
       <div className="field"><label htmlFor="fp-p">Está pronto quando…</label><textarea id="fp-p" value={f.pronto} onChange={(e) => set('pronto', e.target.value)} placeholder="Critério claro de conclusão" /></div>
       <div className="field"><label htmlFor="fp-z">Prazo</label><input type="date" id="fp-z" value={f.prazo} onChange={(e) => set('prazo', e.target.value)} /></div>

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { HabitosDoProjeto } from './Habitos'
 import { useStore } from '../store'
-import { AREAS, addD, curto, fmtMin, hoje, horasProjeto, idsDoProjeto, porPrio, progressoProjeto, segunda, tarefaNoProjeto } from '../util'
+import { AREAS, addD, caminhoProjeto, curto, fmtMin, hoje, horasProjeto, idsDoProjeto, porPrio, progressoProjeto, segunda, tarefaNoProjeto } from '../util'
 import { Bar, Confirmar, EditarTarefa, Estimativa, FotoBotao, Ico, Img, NovaTarefa, Sheet, TaskRow, corVars } from '../ui'
 import { BotaoFocar } from '../foco'
 import { FormProjeto } from './Projetos'
@@ -29,6 +29,7 @@ export default function Projeto({ id, ir }) {
   const feitas = todas.filter((t) => !t.recorrencia && t.feita)
   const subs = lista('projeto').filter((s) => s.paiId === id)
   const pai = p.paiId ? um('projeto', p.paiId) : null
+  const caminho = caminhoProjeto(lista('projeto'), id)
   const marcos = lista('marco').filter((m) => m.projetoId === id).sort((a, b) => (a.data < b.data ? -1 : 1))
   const meta = p.metaId ? um('meta', p.metaId) : null
   const pr = progressoProjeto(lista('tarefa'), id)
@@ -46,6 +47,7 @@ export default function Projeto({ id, ir }) {
       <div className="toolbar" style={{ marginTop: 0 }}>
         <a className="btn sm" href={pai ? '#p-' + pai.id : '#projetos'}><Ico n="left" /> {pai ? pai.nome : 'Projetos'}</a>
       </div>
+      {caminho.length > 2 && <nav className="trilha small" aria-label="Caminho">{caminho.slice(0, -1).map((x) => <a key={x.id} href={'#p-' + x.id}>{x.nome}</a>)}<span>{p.nome}</span></nav>}
 
       <div className="hero proj-hero">
         {p.foto ? <Img src={p.foto} /> : <div className="proj-hero-vazio" />}
@@ -109,13 +111,13 @@ export default function Projeto({ id, ir }) {
       </div>
       {verFeitas && <div className="listcard" style={{ marginTop: 10 }}><ul className="tasks">{feitas.map((t) => <TaskRow key={t.id} t={t} data={t.data || hoje()} onAbrir={setEditando} />)}</ul></div>}
 
-      {!p.paiId && <>
+      {<>
         <h2>Subprojetos <button className="aux tlink" style={{ textDecoration: 'underline' }} onClick={() => setForm({ paiId: id, area: p.area, cor: p.cor })}>+ subprojeto</button></h2>
         {subs.length ? <div className="plist">{subs.map((s) => { const v = progressoProjeto(lista('tarefa'), s.id); return (
           <a key={s.id} className={`pcard a-${s.area}`} style={{ textDecoration: 'none', color: 'inherit', ...corVars(s.cor || p.cor) }} href={'#p-' + s.id}>
             {s.foto ? <Img src={s.foto} /> : <div style={{ width: 64, height: 64, borderRadius: 14, background: 'var(--t)' }} />}
             <div className="pm"><span className="pn">{s.nome}</span><div className="row"><Bar v={v || 0} a={s.area} /><span className="num">{v == null ? '—' : v + '%'}</span></div></div><span />
-          </a>) })}</div> : <p className="small muted">Divida o projeto em partes menores, se ajudar.</p>}
+          </a>) })}</div> : <p className="small muted">{p.paiId ? 'Detalhe esta parte em partes menores, se ajudar.' : 'Divida o projeto em partes menores, se ajudar.'}</p>}
       </>}
       <HabitosDoProjeto projetoId={id} />
       <h2>Marcos <button className="aux tlink" style={{ textDecoration: 'underline' }} onClick={() => setMarco({ titulo: '', data: '' })}>+ marco</button></h2>

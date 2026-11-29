@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store'
 import { fotoUrl } from './api'
 import { FormRecado } from './recados'
-import { AREAS, DSEM3, MESES, addD, curto, hoje, segunda, reduzirImagem, feitaEm, porOrdem, fmtMin, somaEstimativa, tarefasDoDia, hhmm, novoId } from './util'
+import { AREAS, DSEM3, MESES, addD, curto, hoje, segunda, reduzirImagem, feitaEm, porOrdem, fmtMin, somaEstimativa, tarefasDoDia, hhmm, novoId, arvoreProjetos } from './util'
 
 export const I = {
   lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/></svg>',
@@ -221,11 +221,11 @@ export function TaskRow({ t, data, estrela, todasDoDia, onAbrir, mostrarAtraso, 
 
 export function OpcoesProjeto({ valor, onChange, id }) {
   const { lista } = useStore()
-  const ps = lista('projeto').filter((p) => p.estado !== 'concluido').sort(porOrdem)
+  const ps = arvoreProjetos(lista('projeto'), (p) => p.estado !== 'concluido')
   return (
     <select id={id} value={valor || ''} onChange={(e) => onChange(e.target.value)}>
       <option value="">Sem projeto</option>
-      {ps.map((p) => <option key={p.id} value={p.id}>{p.nome}{p.estado !== 'ativo' ? ` (${p.estado})` : ''}</option>)}
+      {ps.map(({ p, nivel }) => <option key={p.id} value={p.id}>{'\u00a0\u00a0\u00a0'.repeat(nivel)}{nivel ? '↳ ' : ''}{p.nome}{p.estado !== 'ativo' ? ` (${p.estado})` : ''}</option>)}
     </select>
   )
 }
@@ -318,14 +318,14 @@ export function SeletorQuando({ quando, data, onChange, opcoes = QUANDO }) {
 /** Ligar a tarefa a outros projetos além do principal (a tarefa não se duplica). */
 export function OutrosProjetos({ principal, valor = [], onChange }) {
   const { lista, um } = useStore()
-  const ps = lista('projeto').filter((p) => p.estado !== 'concluido' && p.id !== principal && !valor.includes(p.id)).sort(porOrdem)
+  const ps = arvoreProjetos(lista('projeto'), (p) => p.estado !== 'concluido').filter(({ p }) => p.id !== principal && !valor.includes(p.id))
   return (
     <div className="outros-proj">
       {valor.map((id) => { const p = um('projeto', id); return p ? <span key={id} className="chip on-x" style={p.cor ? corVars(p.cor) : undefined}><i className="dot" style={{ background: 'var(--c, var(--brand))' }} />{nomeCurto(p) || p.nome}<button type="button" onClick={() => onChange(valor.filter((x) => x !== id))} aria-label={'Tirar ' + p.nome}>×</button></span> : null })}
       {principal && ps.length > 0 && (
         <select value="" onChange={(e) => e.target.value && onChange([...valor, e.target.value])} aria-label="Ligar a outro projeto" className="sel-mini">
           <option value="">+ outro projeto</option>
-          {ps.map((p) => <option key={p.id} value={p.id}>{p.paiId ? '↳ ' : ''}{p.nome}</option>)}
+          {ps.map(({ p, nivel }) => <option key={p.id} value={p.id}>{'\u00a0\u00a0\u00a0'.repeat(nivel)}{nivel ? '↳ ' : ''}{p.nome}</option>)}
         </select>)}
     </div>
   )
@@ -362,7 +362,7 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
   // Aberta de dentro de um projeto: o projeto já está subentendido; só escolhe o subprojeto.
   const { lista: listaP } = useStore()
   const fixo = padrao.projetoFixo ? listaP('projeto').find((x) => x.id === padrao.projetoId) : null
-  const subsFixo = fixo && !fixo.paiId ? listaP('projeto').filter((x) => x.paiId === fixo.id && x.estado !== 'concluido').sort(porOrdem) : []
+  const subsFixo = fixo ? listaP('projeto').filter((x) => x.paiId === fixo.id && x.estado !== 'concluido').sort(porOrdem) : []
   function salvar(e) {
     e.preventDefault()
     const t = titulo.trim()

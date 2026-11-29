@@ -108,6 +108,23 @@ export function idsDoProjeto(projetos, pid) {
   while (mudou) { mudou = false; for (const p of projetos) if (p.paiId && ids.has(p.paiId) && !ids.has(p.id)) { ids.add(p.id); mudou = true } }
   return ids
 }
+/** Projetos em árvore (principal, depois os subprojetos de cada um, em qualquer nível), com a profundidade. */
+export function arvoreProjetos(projetos, filtro = () => true) {
+  const out = []
+  const vistos = new Set()
+  const filhos = (pid) => projetos.filter((p) => (p.paiId || '') === pid && filtro(p)).sort(porOrdem)
+  const desce = (p, nivel) => { if (vistos.has(p.id) || nivel > 8) return; vistos.add(p.id); out.push({ p, nivel }); for (const f of filhos(p.id)) desce(f, nivel + 1) }
+  for (const r of filhos('')) desce(r, 0)
+  for (const p of projetos) if (!vistos.has(p.id) && filtro(p)) out.push({ p, nivel: 0 }) // pai arquivado ou ausente
+  return out
+}
+/** Caminho do projeto até o principal (do principal para ele). */
+export function caminhoProjeto(projetos, id) {
+  const c = []
+  let p = projetos.find((x) => x.id === id)
+  while (p && c.length < 10) { c.unshift(p); p = p.paiId ? projetos.find((x) => x.id === p.paiId) : null }
+  return c
+}
 export function horasProjeto(sessoes, projetos, pid, desde = '') {
   const ids = idsDoProjeto(projetos, pid)
   return sessoes.filter((s) => ids.has(s.projetoId) && (!desde || (s.data || '') >= desde)).reduce((n, s) => n + (+s.min || 0), 0)

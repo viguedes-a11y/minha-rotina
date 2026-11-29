@@ -929,3 +929,6 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .prio-tag.p1{color:var(--saude-d)}.prio-tag.p2{color:var(--vida-d)}.prio-tag.p3{color:var(--trab-d)}.prio-tag.p4,.prio-tag.p5{color:var(--ink-3)}
 .prazo-tag.perto{color:var(--vida-d);font-weight:500}
 .prazo-tag.atrasado{color:var(--saude-d);font-weight:600}
+.trilha{display:flex;flex-wrap:wrap;gap:4px 6px;margin:-6px 0 10px;color:var(--ink-3)}
+.trilha a{color:var(--ink-2)}
+.trilha a::after{content:'›';margin-left:6px;color:var(--ink-3)}
