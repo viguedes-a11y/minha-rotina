@@ -160,11 +160,37 @@ def sessoes_iniciais(db):
     db.commit()
 
 
+def subprojetos_cor_do_pai(db):
+    """Subprojetos passam a usar a cor do projeto principal."""
+    marca = "migracao-cor-subprojetos"
+    if db.get(Registro, marca):
+        return
+    regs = {r.id: r for r in db.execute(select(Registro).where(Registro.tipo == "projeto")).scalars()}
+    dados = {k: json.loads(r.dados) for k, r in regs.items()}
+
+    def raiz(pid):
+        vistos = set()
+        while dados.get(pid, {}).get("paiId") and pid not in vistos and dados[pid]["paiId"] in dados:
+            vistos.add(pid)
+            pid = dados[pid]["paiId"]
+        return pid
+
+    for k, d in dados.items():
+        if d.get("paiId"):
+            cor = dados[raiz(k)].get("cor") or ""
+            if cor and d.get("cor") != cor:
+                d["cor"] = cor
+                regs[k].dados = json.dumps(d, ensure_ascii=False)
+    db.add(Registro(id=marca, tipo="config", dados=json.dumps({"feita": agora().isoformat()})))
+    db.commit()
+
+
 def migrar():
     with SessionLocal() as db:
         cores_projetos(db)
         sessoes_iniciais(db)
         cores_mais_vivas(db)
+        subprojetos_cor_do_pai(db)
         for tipo, rid, dados in padrao_inicial(db):
             db.add(Registro(id=rid, tipo=tipo, dados=json.dumps(dados, ensure_ascii=False)))
         db.commit()

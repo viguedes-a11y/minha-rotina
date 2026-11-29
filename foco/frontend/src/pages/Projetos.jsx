@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { AREAS, curto, fmtMin, hoje, horasProjeto, porOrdem, progressoProjeto } from '../util'
+import { AREAS, curto, fmtMin, hoje, horasProjeto, idsDoProjeto, porOrdem, progressoProjeto } from '../util'
 import { Bar, Confirmar, EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Sheet, Tag, TaskRow, SeletorCor, corVars, CORES } from '../ui'
 
 export default function Projetos({ onMapa }) {
@@ -89,8 +89,10 @@ export default function Projetos({ onMapa }) {
 }
 
 export function FormProjeto({ p, onFechar }) {
-  const { criar, mudar, lista } = useStore()
+  const { criar, mudar, lote, lista } = useStore()
   const novo = !p.id
+  const todos = lista('projeto')
+  const raiz = (id) => { let x = todos.find((y) => y.id === id); let n = 0; while (x && x.paiId && n++ < 10) x = todos.find((y) => y.id === x.paiId) || x; return x }
   const [f, setF] = useState(() => ({ cor: p.cor || (p.id ? '' : (CORES.find((c) => !lista('projeto').some((x) => x.cor === c)) || CORES[0])), nome: p.nome || '', area: p.area || 'trab', estado: p.estado || 'ativo', metaId: p.metaId || '', resultado: p.resultado || '', pronto: p.pronto || '', prazo: p.prazo || '', foto: p.foto || '', paiId: p.paiId || '' }))
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
   const metas = lista('meta').sort((a, b) => (a.ano + (a.ordem ?? 0) < b.ano + (b.ordem ?? 0) ? -1 : 1))
@@ -98,15 +100,27 @@ export function FormProjeto({ p, onFechar }) {
   function salvar() {
     if (!f.nome.trim()) return
     const dados = { ...f, nome: f.nome.trim() }
-    if (novo) criar('projeto', { ...dados, ordem: lista('projeto').length, criadoEm: new Date().toISOString() })
-    else mudar('projeto', p.id, dados)
+    // Subprojeto usa a cor do projeto principal.
+    if (dados.paiId) { const r = raiz(dados.paiId); if (r && r.cor) dados.cor = r.cor }
+    if (novo) { criar('projeto', { ...dados, ordem: lista('projeto').length, criadoEm: new Date().toISOString() }); onFechar(); return }
+    const ops = [{ op: 'mudar', tipo: 'projeto', id: p.id, dados }]
+    // Projeto principal mudou de cor: os subprojetos acompanham.
+    if (!dados.paiId && dados.cor !== p.cor) {
+      const ids = idsDoProjeto(todos, p.id)
+      for (const x of todos) if (x.id !== p.id && ids.has(x.id)) ops.push({ op: 'mudar', tipo: 'projeto', id: x.id, dados: { cor: dados.cor } })
+    }
+    lote(ops)
     onFechar()
   }
   return (
     <Sheet titulo={novo ? (f.paiId ? 'Novo subprojeto' : 'Novo projeto') : 'Editar projeto'} onFechar={onFechar}>
       <div className="field"><label htmlFor="fp-n">Nome</label><input type="text" id="fp-n" value={f.nome} onChange={(e) => set('nome', e.target.value)} autoFocus /></div>
       <div className="field"><label>Área da vida</label><div className="chips">{Object.entries(AREAS).map(([k, l]) => <button key={k} type="button" className={`chip a-${k}`} aria-pressed={f.area === k} onClick={() => set('area', k)}><i className="dot" />{l}</button>)}</div></div>
-      <div className="field"><label>Cor do projeto</label><SeletorCor valor={f.cor} onChange={(v) => set('cor', v)} /><span className="sub">Usada nas tarefas e nos blocos ligados a este projeto.</span></div>
+      {f.paiId ? (
+        <div className="field"><label>Cor</label><span className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <i style={{ width: 14, height: 14, borderRadius: '50%', background: (raiz(f.paiId) || {}).cor || 'var(--neutro)', display: 'inline-block' }} />
+          {raiz(f.paiId) ? `A mesma de ${raiz(f.paiId).nome}.` : 'A mesma do projeto principal.'}</span></div>
+      ) : <div className="field"><label>Cor do projeto</label><SeletorCor valor={f.cor} onChange={(v) => set('cor', v)} /><span className="sub">Usada nas tarefas e nos blocos ligados a este projeto e aos subprojetos dele.</span></div>}
       <div className="field"><label>Situação</label><div className="chips">{[['ideia', 'Ideia'], ['ativo', 'Ativo'], ['pausado', 'Pausado'], ['concluido', 'Concluído']].map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={f.estado === k} onClick={() => set('estado', k)}>{l}</button>)}</div></div>
       <div className="field"><label htmlFor="fp-m">Meta ligada</label><select id="fp-m" value={f.metaId} onChange={(e) => set('metaId', e.target.value)}><option value="">Nenhuma</option>{metas.map((m) => <option key={m.id} value={m.id}>{m.ano} · {m.nome}</option>)}</select></div>
       <div className="field"><label htmlFor="fp-pai">É parte de outro projeto?</label><select id="fp-pai" value={f.paiId} onChange={(e) => set('paiId', e.target.value)}><option value="">Não, é um projeto principal</option>{pais.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></div>
