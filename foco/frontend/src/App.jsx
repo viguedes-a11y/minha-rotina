@@ -15,12 +15,13 @@ import Padroes from './pages/Padroes'
 import Pausas from './pages/Pausas'
 import Projeto from './pages/Projeto'
 import Recados from './pages/Recados'
+import Listas from './pages/Listas'
 import Cozinha, { MelhoriasCasa } from './pages/Cozinha'
 import { mmss, registrarPomodoro, registrarTempo, useTimer } from './timer'
 import { pomodorosDoBloco } from './util'
 
-const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'DRD', pausas: 'Pausas de 10 min', refeicoes: 'Refeições', casa: 'Melhorias casa', diaadia: 'Melhorias casa', marmitas: 'Refeições', compras: 'Lista de compras', recados: 'Recados' }
-const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada, padroes: Padroes, pausas: Pausas, refeicoes: Cozinha, casa: MelhoriasCasa, diaadia: MelhoriasCasa, marmitas: Cozinha, compras: (props) => <Cozinha aba="compras" {...props} />, recados: Recados }
+const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'DRD', pausas: 'Pausas de 10 min', refeicoes: 'Refeições', casa: 'Melhorias casa', diaadia: 'Melhorias casa', marmitas: 'Refeições', compras: 'Lista de compras', recados: 'Recados', listas: 'Listas' }
+const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada, padroes: Padroes, pausas: Pausas, refeicoes: Cozinha, casa: MelhoriasCasa, diaadia: MelhoriasCasa, marmitas: Cozinha, compras: (props) => <Cozinha aba="compras" {...props} />, recados: Recados, listas: Listas }
 const rotaAtual = () => { const h = location.hash.slice(1); if (h.startsWith('p-')) return 'projeto'; return ROTAS[h] ? h : 'hoje' }
 PAGINAS.projeto = (props) => <Projeto key={location.hash} id={decodeURIComponent(location.hash.slice(3))} {...props} />
 
@@ -103,6 +104,7 @@ function Casca({ onSair }) {
         <a className="navi" href="#recados" aria-current={rota === 'recados' ? 'page' : undefined}><Ico n="recado" /><span>Recados</span></a>
         <a className="navi" href="#refeicoes" aria-current={['refeicoes', 'marmitas'].includes(rota) ? 'page' : undefined}><Ico n="receita" /><span>Refeições</span></a>
         <a className="navi" href="#casa" aria-current={['casa', 'diaadia'].includes(rota) ? 'page' : undefined}><Ico n="casa" /><span>Melhorias casa</span></a>
+        <a className="navi" href="#listas" aria-current={rota === 'listas' ? 'page' : undefined}><Ico n="lista" /><span>Listas</span></a>
         <a className="navi" href="#compras" aria-current={rota === 'compras' ? 'page' : undefined}><Ico n="compras" /><span>Lista de compras</span></a>
         <a className="navi" href="#entrada" aria-current={rota === 'entrada' ? 'page' : undefined}><Ico n="entrada" /><span>Caixa de entrada</span><span className="cnt">{entrada}</span></a>
         <button className="btn pri newbtn" onClick={() => setNova(true)}><Ico n="plus" /> Nova tarefa</button>

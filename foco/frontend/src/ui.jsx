@@ -5,6 +5,7 @@ import { FormRecado } from './recados'
 import { AREAS, DSEM3, addD, curto, hoje, segunda, reduzirImagem, feitaEm, porOrdem, fmtMin, somaEstimativa, tarefasDoDia, hhmm, novoId } from './util'
 
 export const I = {
+  lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/></svg>',
   recado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l1 2h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h2z"/><path d="M9 12l2 2 4-4"/><path d="M9 17h6"/></svg>',
   receita: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-1.5 1-2 1-3M13 7c0-1.5 1-2 1-3"/></svg>',
   compras: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></svg>',
@@ -466,6 +467,7 @@ export function Mapa({ onFechar, ir }) {
         <button className="chip" onClick={() => vai('recados')}><Ico n="recado" s={15} /> Recados</button>
         <button className="chip" onClick={() => vai('refeicoes')}><Ico n="receita" s={15} /> Refeições</button>
         <button className="chip" onClick={() => vai('casa')}><Ico n="casa" s={15} /> Melhorias casa</button>
+        <button className="chip" onClick={() => vai('listas')}><Ico n="lista" s={15} /> Listas</button>
         <button className="chip" onClick={() => vai('compras')}><Ico n="compras" s={15} /> Lista de compras</button>
         <button className="chip" onClick={() => vai('pausas')}><Ico n="habitos" s={15} /> Pausas de 10 min</button>
         <button className="chip" onClick={() => vai('ajustes')}><Ico n="ajustes" s={15} /> Ajustes e backup</button>

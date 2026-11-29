@@ -35,6 +35,11 @@ export default function Projetos({ onMapa }) {
           <div className="t"><span className="eyebrow">Dia a dia</span><b>Recados</b><span className="small muted">Ligar, agendar, comprar, pagar</span></div>
           <Ico n="right" />
         </a>
+        <a className="especial" href="#listas">
+          <Img src="/fotos/vasos.jpg" />
+          <div className="t"><span className="eyebrow">Dia a dia</span><b>Listas</b><span className="small muted">O que sempre precisa repor</span></div>
+          <Ico n="right" />
+        </a>
         <a className="especial" href="#casa">
           <Img src="/fotos/casa.jpg" />
           <div className="t"><span className="eyebrow">Dia a dia</span><b>Melhorias casa</b><span className="small muted">Cuidados, reformas e organização</span></div>

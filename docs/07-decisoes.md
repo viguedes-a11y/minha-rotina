@@ -37,6 +37,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-11-28 | Receita pode ser programada: escolher o dia e encaixar num bloco existente ou criar um bloco ali mesmo (vira a tarefa “Preparar …” com os passos do preparo); “Criar bloco neste dia” vale também para qualquer tarefa | Pedido da usuária |
 | 2026-11-28 | Página Hoje vira **Meu dia em foco** (referência enviada pela usuária): números do dia, timer em anel, pomodoros 30/10 dentro dos blocos do DRD (cada pomodoro com sua tarefa e sua pausa), para onde foi o tempo, semana e próximos 6 dias; foto, lembrete, pausas e mural continuam logo abaixo. Blocos ligados a projeto se dividem em pomodoros (dá para ligar/desligar por bloco, também no DRD) | Pedido da usuária |
 | 2026-11-29 | **Recados**: coisas rápidas, sem projeto e sem pomodoro (ligar/agendar, comprar, pagar, resolver), com dia opcional; página própria, cartão em Hoje, opção no + e na caixa de entrada, e bloco do tipo “Recados” no DRD que mostra os recados do dia | Pedido da usuária |
+| 2026-11-29 | **Listas** de reposição (ex.: sprays do PlanetaZen): várias listas fixas; tocar num item faz ele subir para “Comprar”; marcar como comprado devolve à lista | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto
