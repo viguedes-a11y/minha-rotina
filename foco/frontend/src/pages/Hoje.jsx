@@ -59,8 +59,7 @@ export default function Hoje({ onMapa, ir }) {
         <section className="md-c">
           {ehHoje ? <TimerAnel agora={agora} aoEscolherPomodoro={setPomo} />
             : <div className="card md-outro"><span className="small muted">Você está planejando {longo(data).toLowerCase()}.</span><button className="btn sm" onClick={() => setData(hoje())}>Voltar para hoje</button></div>}
-          {slots.length > 0 && <div className="md-ciclos" aria-label={`${slots.filter((s) => s.feito).length} de ${slots.length} pomodoros feitos`}>
-            <span className="small muted">ciclos</span>{slots.map((s) => <i key={s.b.id + s.slot.i} className={s.feito ? 'on' : ''} style={corBloco(s.b, um)} />)}</div>}
+          {slots.length > 0 && <Ciclos slots={slots} />}
           <div className="so-largo"><UltimasSessoes data={data} /></div>
         </section>
 
@@ -441,5 +440,32 @@ export function EditarBloco({ b, onFechar }) {
       </div>
       <div className="navrow"><button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Excluir</button><button className="btn pri" onClick={salvar}>Salvar</button></div>
     </Sheet>
+  )
+}
+
+/** Pontinhos dos pomodoros do dia; ao tocar, mostra a legenda (cor = projeto do bloco). */
+function Ciclos({ slots }) {
+  const { um } = useStore()
+  const [ver, setVer] = useState(false)
+  const grupos = []
+  for (const s of slots) {
+    const p = s.b.projetoId ? um('projeto', s.b.projetoId) : null
+    const k = p ? p.id : 'b:' + s.b.nome
+    let g = grupos.find((x) => x.k === k)
+    if (!g) { g = { k, nome: p ? p.nome.split(/[:—]/)[0].trim() : s.b.nome, b: s.b, total: 0, feitos: 0 }; grupos.push(g) }
+    g.total++; if (s.feito) g.feitos++
+  }
+  return (
+    <>
+      <button className="md-ciclos" onClick={() => setVer(!ver)} aria-expanded={ver} aria-label={`${slots.filter((s) => s.feito).length} de ${slots.length} pomodoros feitos. Toque para ver a legenda.`}>
+        <span className="small muted">ciclos</span>{slots.map((s) => <i key={s.b.id + s.slot.i} className={s.feito ? 'on' : ''} style={corBloco(s.b, um)} />)}
+      </button>
+      {ver && (
+        <ul className="md-legenda">
+          {grupos.map((g) => <li key={g.k} style={corBloco(g.b, um)}><i /><span className="n">{g.nome}</span><span className="num small muted">{g.feitos} de {g.total}</span></li>)}
+          <li className="small muted" style={{ display: 'block' }}>Cada pontinho é um pomodoro de 30 + 10 min; fica cheio quando é feito.</li>
+        </ul>
+      )}
+    </>
   )
 }

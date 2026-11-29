@@ -88,12 +88,12 @@ function Receitas({ irCompras }) {
           <button className="btn sm" onClick={() => setEditar({})}><Ico n="plus" /> Escrever uma receita</button>
         </div>
       ) : (
-        <div className="grid2">
+        <div className="rec-lista">
           {filtradas.map((r) => (
             <button key={r.id} className="gcard receita" onClick={() => setVer(r.id)}>
               <div className="gimg">{r.foto ? <Img src={r.foto} /> : <div className="rec-ph"><span>{(r.nome || '?').slice(0, 1)}</span></div>}</div>
               <div className="gbody"><span className="tag a-trab" style={{ alignSelf: 'flex-start' }}>{r.categoria || 'Outro'}</span><span className="nm">{r.nome}</span>
-                <span className="ln">{[r.rendimento, r.tempo ? fmtMin(r.tempo) : ''].filter(Boolean).join(' · ')}</span></div>
+                <span className="ln">{[r.categoria || 'Outro', r.rendimento, r.tempo ? fmtMin(r.tempo) : ''].filter(Boolean).join(' · ')}</span></div>
             </button>
           ))}
           {!filtradas.length && <p className="small muted">Nada encontrado.</p>}

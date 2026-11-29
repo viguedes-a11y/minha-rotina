@@ -827,3 +827,22 @@ h2 .aux .seg{font-size:11.5px}
 .proj-nums .bar{grid-column:1/-1;height:4px;border-radius:0;margin:0 -4px}
 @media (max-width:520px){.proj-nums b i{display:none}.proj-hero{min-height:190px}}
 @media (max-width:520px){.proj-nums span{font-size:9.5px;letter-spacing:.04em}.proj-nums b{font-size:19px}}
+
+/* Receitas em linhas compactas */
+.rec-lista{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+@media (min-width:700px){.rec-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1180px){.rec-lista{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.rec-lista .gcard.receita{display:flex;flex-direction:row;align-items:center;gap:12px;padding:6px 10px 6px 6px;border-radius:12px;min-height:0}
+.rec-lista .gimg{width:46px;height:46px;aspect-ratio:1;flex:none;border-radius:10px;overflow:hidden}
+.rec-lista .gimg img{width:100%;height:100%;object-fit:cover}
+.rec-lista .rec-ph span{font-size:20px}
+.rec-lista .gbody{padding:0;gap:2px;min-width:0;flex:1}
+.rec-lista .gbody .tag{display:none}
+.rec-lista .gbody .nm{font-size:16.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec-lista .gbody .ln{font-size:12px}
+/* Legenda dos ciclos */
+button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
+.md-legenda{list-style:none;margin:8px 0 0;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:6px}
+.md-legenda li{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.md-legenda li i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--brand));flex:none}
+.md-legenda .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
