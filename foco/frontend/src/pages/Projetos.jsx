@@ -52,9 +52,9 @@ export default function Projetos({ onMapa }) {
           <Ico n="right" />
         </a>
       </div>
-      <h2>Ativos <span className="aux">ordem de prioridade {organizar
-        ? <button className="tlink" style={{ textDecoration: 'underline', marginLeft: 6 }} onClick={() => setOrganizar(false)}>Pronto</button>
-        : <button className="iconbtn lapis-sec" style={{ marginLeft: 4, verticalAlign: 'middle' }} onClick={() => setOrganizar(true)} aria-label="Organizar a ordem dos projetos" title="Organizar a ordem"><Ico n="pen" s={13} /></button>}</span></h2>
+      <h2>Ativos <span className="aux">{organizar
+        ? <button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setOrganizar(false)}>Pronto</button>
+        : <button className="iconbtn lapis-sec" style={{ verticalAlign: 'middle' }} onClick={() => setOrganizar(true)} aria-label="Organizar a ordem dos projetos" title="Organizar a ordem"><Ico n="pen" s={13} /></button>}</span></h2>
       <div className="plist">
         {ativos.map((p, i) => {
           const pr = progressoProjeto(tarefas, p.id)
