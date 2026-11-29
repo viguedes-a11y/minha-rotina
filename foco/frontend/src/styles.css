@@ -846,3 +846,12 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .md-legenda li{display:flex;align-items:center;gap:8px;font-size:13.5px}
 .md-legenda li i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--brand));flex:none}
 .md-legenda .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- Revisão do dia e Insights ---------- */
+.rev-dia{display:flex;flex-direction:column;gap:6px;padding:14px}
+.rev-dia textarea{min-height:64px}
+.rev-ins{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:14px;color:var(--ink-2)}
+.ins-lista{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.ins{padding:14px}
+.ins-t{margin:0;font-family:var(--serif);font-size:19px;line-height:1.35}
+.ins-m{display:flex;flex-direction:column;gap:6px;margin-top:6px}

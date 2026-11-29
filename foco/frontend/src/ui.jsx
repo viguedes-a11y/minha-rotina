@@ -270,7 +270,7 @@ function Fotos({ lista, onChange }) {
 
 export function NovaTarefa({ onFechar, padrao = {} }) {
   const { criar, toast } = useStore()
-  const [titulo, setTitulo] = useState('')
+  const [titulo, setTitulo] = useState(padrao.titulo || '')
   const [proj, setProj] = useState(padrao.projetoId || '')
   const [quando, setQuando] = useState(padrao.quando || 'hoje')
   const [data, setData] = useState(padrao.data || hoje())
@@ -293,7 +293,8 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
     else if (quando === 'semana') Object.assign(base, { data: null, semana: segunda(padrao.data || hoje()) })
     else if (quando === 'planejar') Object.assign(base, { data: null, semana: null })
     else Object.assign(base, { data: quando === 'hoje' ? hoje() : quando === 'amanha' ? addD(hoje(), 1) : data })
-    criar('tarefa', base)
+    const idTarefa = criar('tarefa', base)
+    if (padrao.aoCriar) padrao.aoCriar(idTarefa)
     toast(quando === 'entrada' ? 'Guardada na caixa de entrada' : 'Tarefa adicionada')
     onFechar()
   }
@@ -477,6 +478,7 @@ export function Mapa({ onFechar, ir }) {
         <button className="chip" onClick={() => vai('recados')}><Ico n="recado" s={15} /> Recados</button>
         <button className="chip" onClick={() => vai('refeicoes')}><Ico n="receita" s={15} /> Refeições</button>
         <button className="chip" onClick={() => vai('casa')}><Ico n="casa" s={15} /> Melhorias casa</button>
+        <button className="chip" onClick={() => vai('insights')}><Ico n="revisao" s={15} /> Insights</button>
         <button className="chip" onClick={() => vai('listas')}><Ico n="lista" s={15} /> Listas</button>
         <button className="chip" onClick={() => vai('compras')}><Ico n="compras" s={15} /> Lista de compras</button>
         <button className="chip" onClick={() => vai('pausas')}><Ico n="habitos" s={15} /> Pausas de 10 min</button>

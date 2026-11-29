@@ -61,7 +61,7 @@ Base.metadata.create_all(bind=engine)
 
 TIPOS = {
     "visao", "meta", "projeto", "tarefa", "bloco", "modelo_dia", "habito",
-    "registro_habito", "revisao", "ciclo", "marco", "config", "padrao", "semana", "pausa", "pausa_dia", "receita", "compra", "sessao", "recado", "lista",
+    "registro_habito", "revisao", "ciclo", "marco", "config", "padrao", "semana", "pausa", "pausa_dia", "receita", "compra", "sessao", "recado", "lista", "diario", "insight",
 }
 MAX_FOTO = 8 * 1024 * 1024
 

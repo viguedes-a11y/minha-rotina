@@ -3,6 +3,7 @@ import { BotaoFocar, TimerAnel } from '../foco'
 import { EditarPomodoro, ListaPomodoros, Numeros, OndeFoi, PontosTarefa, ProximosDias, SemanaFoco, UltimasSessoes, pomodoroAgora, usePomodorosDoDia } from './MeuDia'
 import { usePausasDoDia } from './Pausas'
 import { CartaoRecados } from '../recados'
+import { RevisaoDoDia } from './Insights'
 import { useStore } from '../store'
 import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
 import { AREAS, addD, aPlanejar, cicloAtual, curto, dur, fimCiclo, fmtMin, hhmm, hoje, longo, minutosAgora, rotuloSemana, saudacao, segunda, somaEstimativa, tarefasDoDia, feitaEm, novoId, RITMO, pomodorosDoBloco, usaPomodoro } from '../util'
@@ -45,6 +46,27 @@ export default function Hoje({ onMapa, ir }) {
   return (
     <>
       <div className="data-topo"><Head titulo={longo(data)} onMapa={onMapa} /></div>
+      <div className="hello" style={{ marginBottom: 30 }}>
+        <div className="foto"><Img src={(visao && visao.fotoPainel) || '/fotos/valencia.jpg'} />
+          <span className="fotoswap"><FotoBotao icone onFoto={(u) => (visao ? mudar('visao', 'principal', { fotoPainel: u }) : criar('visao', { id: 'principal', fotoPainel: u }))} /></span></div>
+        <div className="txt">
+          <div className="oi">{saudacao()} <span style={{ fontSize: 20, color: 'var(--ink-2)' }}>♡</span></div>
+          <blockquote>“{(visao && visao.frase) || 'Escolho com calma e levo até o fim o que começo.'}”</blockquote>
+          <div className="dchips">
+            <a className="dchip link" href="#ciclo" title="Abrir o ciclo">
+              <span className="dl">Ciclo atual</span>
+              <b>{c.ciclo ? rotuloSemana(c) : c.proximo ? 'começa ' + curto(c.proximo.inicio) : 'nenhum'}</b>
+              <span>{c.ciclo ? 'até ' + curto(fimCiclo(c.ciclo)) : 'ver ciclos'} ›</span>
+            </a>
+            <button className="dchip link" onClick={() => irPara('tarefas')}>
+              <span className="dl">Prioridades</span><b>{prio} de 3</b><span>ver lista ›</span>
+            </button>
+            <button className="dchip link" onClick={() => irPara('blocos')}>
+              <span className="dl">Tempo planejado</span><b>{fmtMin(minutosDia) || '0 min'}</b><span>ver o dia ›</span>
+            </button>
+          </div>
+        </div>
+      </div>
       <div className="md-topo">
         <span className="script md-titulo">meu dia <em>em foco</em></span>
         <div className="daynav">
@@ -92,33 +114,12 @@ export default function Hoje({ onMapa, ir }) {
           <OndeFoi data={data} />
           <SemanaFoco data={data} />
           <ProximosDias onDia={(d) => { setData(d); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+          <RevisaoDoDia key={data} data={data} />
         </section>
       </div>
 
       <div className="painel md-baixo">
         <div className="col">
-          <div className="hello">
-            <div className="foto"><Img src={(visao && visao.fotoPainel) || '/fotos/valencia.jpg'} />
-              <span className="fotoswap"><FotoBotao icone onFoto={(u) => (visao ? mudar('visao', 'principal', { fotoPainel: u }) : criar('visao', { id: 'principal', fotoPainel: u }))} /></span></div>
-            <div className="txt">
-              <div className="oi">{saudacao()} <span style={{ fontSize: 20, color: 'var(--ink-2)' }}>♡</span></div>
-              <blockquote>“{(visao && visao.frase) || 'Escolho com calma e levo até o fim o que começo.'}”</blockquote>
-              <div className="dchips">
-                <a className="dchip link" href="#ciclo" title="Abrir o ciclo">
-                  <span className="dl">Ciclo atual</span>
-                  <b>{c.ciclo ? rotuloSemana(c) : c.proximo ? 'começa ' + curto(c.proximo.inicio) : 'nenhum'}</b>
-                  <span>{c.ciclo ? 'até ' + curto(fimCiclo(c.ciclo)) : 'ver ciclos'} ›</span>
-                </a>
-                <button className="dchip link" onClick={() => irPara('tarefas')}>
-                  <span className="dl">Prioridades</span><b>{prio} de 3</b><span>ver lista ›</span>
-                </button>
-                <button className="dchip link" onClick={() => irPara('blocos')}>
-                  <span className="dl">Tempo planejado</span><b>{fmtMin(minutosDia) || '0 min'}</b><span>ver o dia ›</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
           <h2>Atalhos</h2>
           <div className="tiles">
             {[['visao', '/fotos/casa.jpg', 'Visão'], ['ciclo', '/fotos/planner.jpg', 'Ciclo'], ['projetos', '/fotos/notas.jpg', 'Projetos'], ['semana', '/fotos/cafe.jpg', 'Semana'],
