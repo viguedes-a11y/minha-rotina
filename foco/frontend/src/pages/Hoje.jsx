@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BotaoFocar, TimerAnel } from '../foco'
 import { EditarPomodoro, ListaPomodoros, Numeros, OndeFoi, PontosTarefa, ProximosDias, SemanaFoco, UltimasSessoes, pomodoroAgora, usePomodorosDoDia } from './MeuDia'
 import { usePausasDoDia } from './Pausas'
+import { CartaoRecados } from '../recados'
 import { useStore } from '../store'
 import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
 import { AREAS, addD, aPlanejar, cicloAtual, curto, dur, fimCiclo, fmtMin, hhmm, hoje, longo, minutosAgora, rotuloSemana, saudacao, segunda, somaEstimativa, tarefasDoDia, feitaEm, novoId, RITMO, pomodorosDoBloco, usaPomodoro } from '../util'
@@ -87,6 +88,7 @@ export default function Hoje({ onMapa, ir }) {
         </section>
 
         <section className="md-c">
+          <div className="md-recados"><CartaoRecados data={data} /></div>
           <div className="so-celular"><UltimasSessoes data={data} /></div>
           <OndeFoi data={data} />
           <SemanaFoco data={data} />

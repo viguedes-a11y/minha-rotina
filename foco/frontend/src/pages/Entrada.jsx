@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { FormRecado } from '../recados'
 import { useStore } from '../store'
 import { AREAS, addD, curto, diffD, hoje, segunda } from '../util'
 import { Confirmar, Estimativa, Head, Ico, OpcoesProjeto, Seg, Sheet } from '../ui'
@@ -91,7 +92,8 @@ function Organizar({ t, onFechar }) {
 
   return (
     <Sheet titulo="Organizar" onFechar={onFechar}>
-      <div className="toolbar" style={{ marginTop: 0 }}><Seg itens={[['tarefa', 'Virar tarefa'], ['projeto', 'Virar ideia de projeto']]} valor={tipo} onChange={setTipo} /></div>
+      <div className="toolbar" style={{ marginTop: 0 }}><Seg itens={[['tarefa', 'Virar tarefa'], ['recado', 'Recado'], ['projeto', 'Ideia de projeto']]} valor={tipo} onChange={setTipo} /></div>
+      {tipo === 'recado' ? <FormRecado autoFocus={false} botao="Virar recado e tirar da entrada" padrao={{ texto: t.titulo, notas: t.descricao || '' }} onFeito={() => { remover('tarefa', t.id); onFechar() }} /> : <>
       <div className="field"><label htmlFor="or-t">{tipo === 'projeto' ? 'Nome do projeto' : 'Tarefa'}</label><input type="text" id="or-t" value={titulo} onChange={(e) => setTitulo(e.target.value)} /></div>
       <div className="field"><label htmlFor="or-d">{tipo === 'projeto' ? 'Resultado esperado' : 'Descrição'}</label><textarea id="or-d" value={descricao} onChange={(e) => setDescricao(e.target.value)} /></div>
       {tipo === 'tarefa' ? <>
@@ -105,6 +107,7 @@ function Organizar({ t, onFechar }) {
           <span className="sub">Vai para Projetos › Ideias. Você ativa quando quiser começar.</span></div>
       )}
       <div className="navrow"><button className="btn" onClick={onFechar}>Agora não</button><button className="btn pri" onClick={salvar}>Salvar e tirar da entrada</button></div>
+      </>}
     </Sheet>
   )
 }

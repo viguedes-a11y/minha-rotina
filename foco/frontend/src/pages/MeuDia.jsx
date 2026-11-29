@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { acoes } from '../timer'
 import { usePausasDoDia } from './Pausas'
+import { EditarRecado, LinhaRecado, recadosDoDia } from '../recados'
 import { Ico, Seg, Sheet, corBloco, corVars, nomeCurto } from '../ui'
 import { DSEM3, RITMO, addD, curto, feitaEm, fmtMin, hhmm, hoje, idsDoProjeto, minutosAgora, novoId, pomodorosDoBloco, segunda, somaEstimativa, tarefasDoDia } from '../util'
 
@@ -102,6 +103,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
               {ps.length > 0 && <span className="small muted" style={{ marginLeft: 'auto' }}>{ps.filter((s) => s.feito).length}/{ps.length}</span>}
               <button className="iconbtn" style={{ width: 26, height: 26, marginLeft: ps.length ? 0 : 'auto' }} onClick={() => onEditarBloco(b.id)} aria-label={'Editar bloco ' + b.nome}><Ico n="pen" s={12} /></button>
             </div>
+            {b.area === 'recados' && <RecadosNoBloco data={data} />}
             {ps.map((s) => {
               const agora = ag && ag.b.id === b.id && ag.slot.i === s.slot.i
               return (
@@ -304,4 +306,21 @@ export function PontosTarefa({ t }) {
   if (!n) return null
   const f = Math.min(n, Math.floor((+t.tempoGasto || 0) / RITMO.trab))
   return <span className="pdots" title={`${f} de ${n} pomodoros`} aria-label={`${f} de ${n} pomodoros`}>{Array.from({ length: n }, (_, i) => <i key={i} className={i < f ? 'on' : ''} />)}</span>
+}
+
+/** Dentro de um bloco “Recados”: os recados do dia para ir riscando. */
+function RecadosNoBloco({ data }) {
+  const { lista } = useStore()
+  const [abrir, setAbrir] = useState(null)
+  const todos = lista('recado')
+  const rs = recadosDoDia(todos, data)
+  const semDia = todos.filter((r) => !r.feito && !r.data).length
+  return (
+    <>
+      {rs.length ? <ul className="recados pm-recados">{rs.map((r) => <LinhaRecado key={r.id} r={r} onAbrir={setAbrir} semData={r.data === data} />)}</ul>
+        : <p className="small muted" style={{ margin: '6px 0 2px' }}>Nenhum recado para este dia.</p>}
+      {semDia > 0 && <a className="small" href="#recados">+ {semDia} recado{semDia > 1 ? 's' : ''} sem dia ›</a>}
+      {abrir && <EditarRecado r={abrir} onFechar={() => setAbrir(null)} />}
+    </>
+  )
 }

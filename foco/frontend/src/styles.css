@@ -775,3 +775,22 @@ h2 .aux .seg{font-size:11.5px}
 .pb-pomo .chk-sm{font-size:12px}
 .so-celular{display:none}
 @media (max-width:759px){.so-largo{display:none}.so-celular{display:block}}
+
+/* ---------- Recados ---------- */
+.recados{list-style:none;margin:0;padding:0}
+.recado{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.recado:last-child{border-bottom:0}
+.recado .rchk{margin-top:2px}
+.rc-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;cursor:pointer}
+.rc-n{font-size:15px;overflow-wrap:anywhere}
+.recado.feito .rc-n{text-decoration:line-through;color:var(--ink-3)}
+.rc-m{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--ink-3)}
+.rc-tipo{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--ink-2)}
+.rc-tipo.agendar{color:var(--cresc-d)}.rc-tipo.comprar{color:var(--vida-d)}.rc-tipo.pagar{color:var(--fin-d)}.rc-tipo.resolver{color:var(--trab-d)}
+.rc-atraso{color:var(--saude-d);font-weight:500}
+.rc-rapido{display:flex;gap:6px;align-items:center;padding-top:8px;border-top:1px dashed var(--line);margin-top:2px}
+.rc-rapido input{flex:1;min-width:0;border:0;background:transparent;padding:6px 0}
+.md-recados>h2:first-child{margin-top:4px}
+.pm-recados{margin:4px 0 2px}
+.pm-recados .recado{padding:6px 0;border-bottom:1px dashed var(--line)}
+@media (min-width:900px){.especiais{grid-template-columns:repeat(3,minmax(0,1fr))}}

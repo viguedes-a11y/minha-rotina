@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store'
 import { fotoUrl } from './api'
+import { FormRecado } from './recados'
 import { AREAS, DSEM3, addD, curto, hoje, segunda, reduzirImagem, feitaEm, porOrdem, fmtMin, somaEstimativa, tarefasDoDia, hhmm, novoId } from './util'
 
 export const I = {
+  recado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l1 2h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h2z"/><path d="M9 12l2 2 4-4"/><path d="M9 17h6"/></svg>',
   receita: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-1.5 1-2 1-3M13 7c0-1.5 1-2 1-3"/></svg>',
   compras: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></svg>',
   casa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>',
@@ -55,7 +57,7 @@ export function OpcoesBloco({ valor, onChange, id }) {
   return (
     <select id={id} value={valor} onChange={(e) => onChange(e.target.value)} aria-label="Projeto do bloco">
       <optgroup label="Projetos">{ps.map((p) => <option key={p.id} value={'p:' + p.id}>{p.nome}</option>)}</optgroup>
-      <optgroup label="Sem projeto"><option value="rotina">Refeições e rotina</option>{Object.entries(AREAS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="neutro">Geral</option><option value="">Pausa / descanso</option></optgroup>
+      <optgroup label="Sem projeto"><option value="rotina">Refeições e rotina</option><option value="recados">Recados</option>{Object.entries(AREAS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="neutro">Geral</option><option value="">Pausa / descanso</option></optgroup>
     </select>
   )
 }
@@ -63,7 +65,9 @@ export const valorBloco = (b) => (b.projetoId ? 'p:' + b.projetoId : b.area || '
 export const nomeCurto = (p) => (p && p.nome ? p.nome.split(/[:—]/)[0].trim() : '')
 export function lerValorBloco(v, um, nomeAtual) {
   if (v.startsWith('p:')) { const p = um('projeto', v.slice(2)); const r = { projetoId: v.slice(2), area: (p && p.area) || 'neutro' }; if (!nomeAtual || nomeAtual === 'Novo bloco') r.nome = nomeCurto(p); return r }
-  return { projetoId: '', area: v || null }
+  const r = { projetoId: '', area: v || null }
+  if (v === 'recados' && (!nomeAtual || nomeAtual === 'Novo bloco')) r.nome = 'Recados'
+  return r
 }
 
 export function Ico({ n, s }) {
@@ -274,6 +278,7 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
   const [mais, setMais] = useState(false)
   const [desc, setDesc] = useState('')
   const [topicos, setTopicos] = useState([])
+  const [tipo, setTipo] = useState(padrao.tipo || 'tarefa')
   function salvar(e) {
     e.preventDefault()
     const t = titulo.trim()
@@ -288,7 +293,10 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
     onFechar()
   }
   return (
-    <Sheet titulo="Nova tarefa" onFechar={onFechar}>
+    <Sheet titulo={tipo === 'recado' ? 'Novo recado' : 'Nova tarefa'} onFechar={onFechar}>
+      <div className="toolbar" style={{ marginTop: -4 }}><Seg itens={[['tarefa', 'Tarefa'], ['recado', 'Recado']]} valor={tipo} onChange={setTipo} />
+        {tipo === 'recado' && <span className="small muted">Rápido, sem projeto: ligar, agendar, comprar, pagar.</span>}</div>
+      {tipo === 'recado' ? <FormRecado onFeito={onFechar} padrao={{ texto: titulo, quando: padrao.quando === 'hoje' ? 'hoje' : padrao.quando === 'data' ? 'data' : 'sem', data: padrao.data }} /> : (
       <form onSubmit={salvar}>
         <div className="field"><label htmlFor="nt-t">O que precisa ser feito?</label><input type="text" id="nt-t" autoFocus autoComplete="off" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Produção PZ" /></div>
         <div className="field"><label htmlFor="nt-p">Projeto</label><OpcoesProjeto id="nt-p" valor={proj} onChange={setProj} /></div>
@@ -301,7 +309,7 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
           <div className="field"><label>Lista de tópicos</label><Topicos lista={topicos} onChange={setTopicos} /></div>
         </>}
         <div className="navrow"><span /><button className="btn pri" type="submit">Adicionar</button></div>
-      </form>
+      </form>)}
     </Sheet>
   )
 }
@@ -455,6 +463,7 @@ export function Mapa({ onFechar, ir }) {
         <button className="chip" onClick={() => vai('revisao')}><Ico n="revisao" s={15} /> Revisão semanal</button>
         <button className="chip" onClick={() => vai('entrada')}><Ico n="entrada" s={15} /> Caixa de entrada · {entrada}</button>
         <button className="chip" onClick={() => vai('padroes')}><Ico n="semana" s={15} /> DRD · blocos de tempo</button>
+        <button className="chip" onClick={() => vai('recados')}><Ico n="recado" s={15} /> Recados</button>
         <button className="chip" onClick={() => vai('refeicoes')}><Ico n="receita" s={15} /> Refeições</button>
         <button className="chip" onClick={() => vai('casa')}><Ico n="casa" s={15} /> Melhorias casa</button>
         <button className="chip" onClick={() => vai('compras')}><Ico n="compras" s={15} /> Lista de compras</button>
