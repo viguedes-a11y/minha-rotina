@@ -19,6 +19,7 @@ export default function Projeto({ id, ir }) {
   const [motivo, setMotivo] = useState('')
   const [marco, setMarco] = useState(null)
   const [registrar, setRegistrar] = useState(false)
+  const [capa, setCapa] = useState(false)
   const [verTodas, setVerTodas] = useState(false)
   const p = um('projeto', id)
   if (!p) {
@@ -55,16 +56,14 @@ export default function Projeto({ id, ir }) {
           <div className="eyebrow">{AREAS[p.area] || ''} · {ESTADOS[p.estado]}</div>
           <h1>{p.nome}</h1>
         </div>
-        <span style={{ position: 'absolute', top: 12, right: 12, zIndex: 2 }}><FotoBotao icone rotulo="Trocar a foto do projeto" onFoto={(u) => mudar('projeto', id, { foto: u })} /></span>
+        <span style={{ position: 'absolute', top: 12, right: 12, zIndex: 2 }}><button className="swap mini" onClick={() => setCapa(true)} aria-label="Editar nome, foto e resultado" title="Editar nome, foto e resultado"><Ico n="pen" s={12} /></button></span>
       </div>
 
-      <div className="proj-sub">
+      {(p.resultado || p.pronto || meta) && <div className="proj-sub">
         {p.resultado && <p><span className="eyebrow">Resultado</span> {p.resultado}</p>}
         {p.pronto && <p><span className="eyebrow">Pronto quando</span> {p.pronto}</p>}
         {meta && <p className="small muted" style={{ fontFamily: 'var(--sans)' }}>Meta {meta.ano} · {meta.nome}</p>}
-        {(!p.resultado || !p.pronto) && <button className="tlink small" style={{ textDecoration: 'underline', color: 'var(--ink-3)' }} onClick={() => setForm(p)}>
-          {!p.resultado && !p.pronto ? 'Escrever o resultado esperado e quando está pronto' : !p.resultado ? 'Escrever o resultado esperado' : 'Escrever quando está pronto'}</button>}
-      </div>
+      </div>}
 
       <div className="proj-nums">
         <div><span>progresso</span><b className="num">{pr == null ? '—' : pr + '%'}</b></div>
@@ -140,6 +139,7 @@ export default function Projeto({ id, ir }) {
       </div>
 
       {form && <FormProjeto p={form} onFechar={() => setForm(null)} />}
+      {capa && <EditarCapa p={p} onFechar={() => setCapa(false)} />}
       {nova && <NovaTarefa onFechar={() => setNova(false)} padrao={{ projetoId: id, projetoFixo: true, quando: 'planejar' }} />}
       {editando && <EditarTarefa t={editando} onFechar={() => setEditando(null)} />}
       {conf === 'concluir' && <Confirmar texto={`Marcar “${p.nome}” como concluído? Ele vai para Concluídos (dá para reativar depois).`} sim="Concluir" onSim={() => { mudar('projeto', id, { estado: 'concluido', concluidoEm: hoje() }); setConf(null); toast('Projeto concluído. Parabéns!') }} onNao={() => setConf(null)} />}
@@ -188,6 +188,26 @@ function RegistrarHoras({ p, subs, tarefas, onFechar }) {
         <select id="rh-t" value={tarefaId} onChange={(e) => setTarefaId(e.target.value)}><option value="">Nenhuma em especial</option>{doAlvo.map((t) => <option key={t.id} value={t.id}>{t.titulo}</option>)}</select></div>}
       <div className="field"><label htmlFor="rh-n">O que você fez? <span className="small muted" style={{ fontWeight: 400 }}>(opcional)</span></label><input type="text" id="rh-n" value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ex.: gravei a aula 3" /></div>
       <div className="navrow"><span /><button className="btn pri" onClick={salvar}>Registrar</button></div>
+    </Sheet>
+  )
+}
+
+/** Lápis da capa: nome, foto, resultado esperado e quando está pronto. */
+function EditarCapa({ p, onFechar }) {
+  const { mudar } = useStore()
+  const [f, setF] = useState({ nome: p.nome || '', foto: p.foto || '', resultado: p.resultado || '', pronto: p.pronto || '' })
+  const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
+  function salvar() {
+    mudar('projeto', p.id, { ...f, nome: f.nome.trim() || p.nome, resultado: f.resultado.trim(), pronto: f.pronto.trim() })
+    onFechar()
+  }
+  return (
+    <Sheet titulo="Capa do projeto" onFechar={onFechar}>
+      <div className="field"><label htmlFor="ec-n">Nome</label><input type="text" id="ec-n" value={f.nome} onChange={(e) => set('nome', e.target.value)} /></div>
+      <div className="field"><label>Foto</label><div className="inline">{f.foto && <Img src={f.foto} style={{ width: 64, height: 64, borderRadius: 14, objectFit: 'cover' }} />}<FotoBotao onFoto={(u) => set('foto', u)} rotulo={f.foto ? 'Trocar foto' : 'Escolher foto'} estilo={{ border: '1px solid var(--line)' }} /></div></div>
+      <div className="field"><label htmlFor="ec-r">Resultado esperado</label><textarea id="ec-r" value={f.resultado} onChange={(e) => set('resultado', e.target.value)} placeholder="O que existe quando o projeto termina?" /></div>
+      <div className="field"><label htmlFor="ec-p">Está pronto quando…</label><textarea id="ec-p" value={f.pronto} onChange={(e) => set('pronto', e.target.value)} placeholder="Critério claro de conclusão" /></div>
+      <div className="navrow"><button className="btn" onClick={onFechar}>Cancelar</button><button className="btn pri" onClick={salvar}>Salvar</button></div>
     </Sheet>
   )
 }
