@@ -15,33 +15,68 @@ export const diasTexto = (h) => (!Array.isArray(h.dias) || !h.dias.length || h.d
   : [1, 2, 3, 4, 5].every((d) => h.dias.includes(d)) && h.dias.length === 5 ? 'seg a sex' : ORDEM.filter((d) => h.dias.includes(d)).map((d) => NOMES[d]).join(', '))
 
 /** Registros e ações comuns. */
+export const ehContagem = (h) => h && h.tipo === 'contagem'
+export const metaDe = (h) => Math.max(1, +h.meta || 10)
+/** Nível (0–4) de um dia num hábito de contagem: mais forte = mais perto da meta. */
+export const nivelQtd = (n, meta) => (!n ? 0 : n >= meta ? 4 : n / meta > 0.66 ? 3 : n / meta > 0.33 ? 2 : 1)
+
 export function useHabitos() {
   const { lista, um, criar, remover } = useStore()
-  const regs = {}
-  for (const r of lista('registro_habito')) regs[r.habitoId + '|' + r.data] = r.valor || 0
+  const regs = {}, qts = {}
+  for (const r of lista('registro_habito')) { regs[r.habitoId + '|' + r.data] = r.valor || 0; if (r.qtd != null) qts[r.habitoId + '|' + r.data] = +r.qtd || 0 }
   const val = (hid, d) => regs[hid + '|' + d] || 0
+  const qtd = (h, d) => { const k = h.id + '|' + d; return k in qts ? qts[k] : val(h.id, d) === 2 ? metaDe(h) : val(h.id, d) }
+  /** Hábito de contagem: guarda a quantidade (e o valor 1/2 para o painel geral). */
+  function setQtd(h, d, n) {
+    if (d > hoje()) return
+    const meta = metaDe(h)
+    const q = Math.max(0, Math.min(meta * 2, n))
+    const id = h.id + '_' + d
+    if (!q) remover('registro_habito', id)
+    else criar('registro_habito', { id, habitoId: h.id, data: d, valor: q >= meta ? 2 : 1, qtd: q })
+  }
   function ciclar(hid, d) {
     if (d > hoje()) return
+    const h = lista('habito').find((x) => x.id === hid)
+    if (ehContagem(h)) { const n = qtd(h, d); setQtd(h, d, n >= metaDe(h) ? 0 : n + 1); return }
     const v = (val(hid, d) + 1) % 3
     const id = hid + '_' + d
     if (v === 0) remover('registro_habito', id)
     else criar('registro_habito', { id, habitoId: hid, data: d, valor: v })
   }
   const cor = (h) => { const p = h.projetoId ? um('projeto', h.projetoId) : null; return p && p.cor ? corVars(p.cor) : undefined }
-  return { val, ciclar, cor }
+  return { val, qtd, setQtd, ciclar, cor }
+}
+
+/** Barra de copinhos (ou outra contagem): toque no copo para marcar até ele. */
+export function Copos({ h, data }) {
+  const { qtd, setQtd } = useHabitos()
+  const n = qtd(h, data)
+  const meta = metaDe(h)
+  return (
+    <div className="copos" role="group" aria-label={`${h.nome}: ${n} de ${meta} ${h.unidade || 'copos'}`}>
+      {Array.from({ length: meta }, (_, i) => (
+        <button key={i} type="button" className={'copo' + (i < n ? ' on' : '')} onClick={() => setQtd(h, data, i + 1 === n ? i : i + 1)} aria-label={`${i + 1} ${h.unidade || 'copos'}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3.5h13l-1.6 16.2a1.5 1.5 0 0 1-1.5 1.3H8.6a1.5 1.5 0 0 1-1.5-1.3z" /><path className="agua-nivel" d="M6.3 9h11.4l-1.1 10.7a1 1 0 0 1-1 .8H8.4a1 1 0 0 1-1-.8z" /></svg>
+        </button>))}
+      <span className="copos-n num">{n}/{meta}</span>
+    </div>
+  )
 }
 
 /** Linha da semana de um hábito (usada na página e no projeto). */
 export function SemanaHabito({ h, onAbrir, destaque }) {
   const { um } = useStore()
-  const { val, ciclar, cor } = useHabitos()
+  const { val, qtd, ciclar, cor } = useHabitos()
   const seg = segunda(hoje())
   const p = h.projetoId ? um('projeto', h.projetoId) : null
   return (
     <div className={`hrow a-${h.area || 'neutro'}`} style={cor(h)}>
       <button className="tlink hnome" onClick={() => onAbrir && onAbrir(h)} style={{ fontWeight: destaque ? 600 : 400 }}>
         <span>{h.nome}</span><span className="small muted">{diasTexto(h)}{p ? ' · ' + nomeCurto(p) : ''}</span></button>
-      {Array.from({ length: 7 }, (_, i) => { const dd = addD(seg, i); const v = val(h.id, dd); const plan = planejadoEm(h, dd); return (
+      {ehContagem(h) ? Array.from({ length: 7 }, (_, i) => { const dd = addD(seg, i); const n = qtd(h, dd); return (
+        <button key={i} className={`hchk agua a${nivelQtd(n, metaDe(h))} ${dd > hoje() ? 'fut' : ''}`} onClick={() => ciclar(h.id, dd)} disabled={dd > hoje()}
+          aria-label={`${h.nome}, ${curto(dd)}: ${n} de ${metaDe(h)}`}>{n || ''}</button>) }) : Array.from({ length: 7 }, (_, i) => { const dd = addD(seg, i); const v = val(h.id, dd); const plan = planejadoEm(h, dd); return (
         <button key={i} className={`hchk v${v} ${dd > hoje() ? 'fut' : ''} ${plan ? '' : 'off'}`} onClick={() => ciclar(h.id, dd)} disabled={dd > hoje()}
           aria-label={`${h.nome}, ${curto(dd)}${plan ? '' : ' (não planejado)'}: ${ROT[v]}`}>{v === 2 && <Ico n="check" s={11} />}{v === 1 && '½'}</button>) })}
     </div>
@@ -54,8 +89,8 @@ export function CabecalhoSemana() {
 }
 
 export default function Habitos({ onMapa }) {
-  const { lista, mudar, um } = useStore()
-  const { val, ciclar, cor } = useHabitos()
+  const { lista, mudar, um, criar } = useStore()
+  const { val, qtd, ciclar, cor } = useHabitos()
   const habitos = lista('habito').filter((h) => h.ativo !== false).sort(porOrdem)
   const [aba, setAba] = useState('painel')
   const [selId, setSel] = useState(null)
@@ -96,7 +131,9 @@ export default function Habitos({ onMapa }) {
     for (let n = 0; n < 400; n++) { if (!planejadoEm(x, d)) { d = addD(d, -1); continue } if (val(x.id, d) !== 2) break; seq++; d = addD(d, -1) }
     return { pct: plan ? Math.round((feitos / plan) * 100) : 0, feitos, plan, seq }
   }
-  const cls = (d) => { if (d > hoje()) return 'fut'; const v = val(h.id, d); return (v ? 'v' + v : '') + (planejadoEm(h, d) ? '' : ' off') + (d === hoje() ? ' hoje' : '') + ' clicavel' }
+  const agua = habitos.find(ehContagem)
+  const clsQtd = (x) => (d) => (d > hoje() ? 'fut' : `agua a${nivelQtd(qtd(x, d), metaDe(x))}` + (d === hoje() ? ' hoje' : '') + ' clicavel')
+  const cls = (d) => { if (ehContagem(h)) return clsQtd(h)(d); if (d > hoje()) return 'fut'; const v = val(h.id, d); return (v ? 'v' + v : '') + (planejadoEm(h, d) ? '' : ' off') + (d === hoje() ? ' hoje' : '') + ' clicavel' }
   let feitosAno = 0, planAno = 0
   for (let d = [`${ano}-01-01`, inicioDe(h)].sort().pop(); d <= hoje() && d.startsWith(String(ano)); d = addD(d, 1)) if (planejadoEm(h, d)) { planAno++; if (val(h.id, d) === 2) feitosAno++ }
   const rh = resumo(h)
@@ -121,6 +158,10 @@ export default function Habitos({ onMapa }) {
         botoes={<button className="rbtn" onClick={() => setForm({})} aria-label="Novo hábito" title="Novo hábito"><Ico n="plus" /></button>} />
       <div className="toolbar" style={{ marginTop: -6 }}><Seg itens={[['painel', 'Painel'], ['um', 'Por hábito']]} valor={aba} onChange={setAba} /></div>
 
+      {!agua && (() => { const x = habitos.find((y) => /água|agua/i.test(y.nome)); return (
+        <div className="notice" style={{ marginTop: 12 }}><span style={{ fontSize: 22 }}>💧</span><div className="t"><b style={{ fontWeight: 600 }}>Copinhos de água</b><div className="small muted">Marque cada copo do dia numa barra de 10.</div></div>
+          <button className="btn sm pri" onClick={() => (x ? mudar('habito', x.id, { tipo: 'contagem', meta: 10, unidade: 'copos' }) : criar('habito', { nome: 'Beber água', tipo: 'contagem', meta: 10, unidade: 'copos', dias: [0, 1, 2, 3, 4, 5, 6], area: 'saude', projetoId: '', ativo: true, ordem: habitos.length, criadoEm: new Date().toISOString() }))}>
+            {x ? `Usar em “${x.nome}”` : 'Criar'}</button></div>) })()}
       <h2 className="sec">Esta semana <span className="aux">toque para marcar · ½ = parcial</span></h2>
       <div className="listcard habtab">
         <CabecalhoSemana />
@@ -139,6 +180,13 @@ export default function Habitos({ onMapa }) {
               <span><i style={{ background: 'var(--surface-2)' }} />Nada</span>
             </div>
           </div>
+          {agua && <>
+            <h2>{agua.nome} <span className="aux">mais forte = mais {agua.unidade || 'copos'}</span></h2>
+            <div className="card">
+              {grade(clsQtd(agua), (d) => ciclar(agua.id, d))}
+              <div className="legend" style={{ marginTop: 14 }}>{[0, 1, 2, 3, 4].map((n) => <span key={n}><i className={`px agua a${n}`} style={{ width: 12, height: 12, display: 'inline-block' }} />{['nada', 'pouco', 'metade', 'quase', 'meta'][n]}</span>)}</div>
+            </div>
+          </>}
           <h2>Cada hábito <span className="aux">últimos 30 dias</span></h2>
           <div className="hab-cards">
             {habitos.map((x) => { const r = resumo(x); const p = x.projetoId ? um('projeto', x.projetoId) : null; return (
@@ -200,10 +248,14 @@ export function FormHabito({ h, onFechar }) {
   const [proj, setProj] = useState(h.projetoId || '')
   const [area, setArea] = useState(h.area || (h.projetoId && um('projeto', h.projetoId) ? um('projeto', h.projetoId).area : 'saude'))
   const alterna = (d) => setDias(dias.includes(d) ? dias.filter((x) => x !== d) : [...dias, d])
+  const [tipo, setTipo] = useState(h.tipo === 'contagem' ? 'contagem' : 'sim')
+  const [meta, setMeta] = useState(h.meta || 10)
+  const [unidade, setUnidade] = useState(h.unidade || 'copos')
   function salvar() {
     if (!nome.trim() || !dias.length) return
     const p = proj ? um('projeto', proj) : null
-    const dados = { nome: nome.trim(), dias: ORDEM.filter((d) => dias.includes(d)), projetoId: proj || '', area: p ? p.area || area : area }
+    const dados = { nome: nome.trim(), dias: ORDEM.filter((d) => dias.includes(d)), projetoId: proj || '', area: p ? p.area || area : area,
+      tipo: tipo === 'contagem' ? 'contagem' : '', meta: tipo === 'contagem' ? Math.max(1, Math.min(20, +meta || 10)) : null, unidade: tipo === 'contagem' ? (unidade.trim() || 'vezes') : '' }
     if (h.id) mudar('habito', h.id, dados)
     else criar('habito', { ...dados, ativo: true, ordem: lista('habito').length, criadoEm: new Date().toISOString() })
     onFechar()
@@ -211,6 +263,11 @@ export function FormHabito({ h, onFechar }) {
   return (
     <Sheet titulo={h.id ? 'Editar hábito' : 'Novo hábito'} onFechar={onFechar}>
       <div className="field"><label htmlFor="fh-n">Nome</label><input type="text" id="fh-n" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Postar um vídeo, Meditar 10 min" autoFocus /></div>
+      <div className="field"><label>Como marcar</label><Seg itens={[['sim', 'Feito / não feito'], ['contagem', 'Contar (copos, páginas…)']]} valor={tipo} onChange={setTipo} />
+        {tipo === 'contagem' && <div className="inline" style={{ marginTop: 8 }}>
+          <input type="number" min="1" max="20" value={meta} onChange={(e) => setMeta(e.target.value)} aria-label="Meta por dia" style={{ width: 80 }} />
+          <input type="text" value={unidade} onChange={(e) => setUnidade(e.target.value)} aria-label="Unidade" placeholder="copos" style={{ width: 120 }} />
+          <span className="small muted">por dia</span></div>}</div>
       <div className="field"><label>Em quais dias?</label>
         <div className="chips">{ORDEM.map((d) => <button key={d} type="button" className="chip" aria-pressed={dias.includes(d)} onClick={() => alterna(d)}>{DSEM3[d]}</button>)}</div>
         <div className="row-actions" style={{ marginTop: 6 }}>

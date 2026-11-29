@@ -888,3 +888,24 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .hc-num b{font-family:var(--serif);font-size:20px;font-weight:500}
 .hrow .hnome span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 @media (max-width:520px){.hrow{grid-template-columns:minmax(0,1fr) repeat(7,24px);gap:4px}.hchk{width:24px;height:24px}}
+
+/* ---------- Água (hábito de contagem) ---------- */
+:root{--agua:#4f8fc9}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--agua:#6fa8dc}}
+:root[data-theme="dark"]{--agua:#6fa8dc}
+.copos{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.copo{width:26px;height:30px;display:grid;place-items:center;cursor:pointer;padding:0}
+.copo svg{width:24px;height:26px}
+.copo svg path:first-child{fill:none;stroke:color-mix(in srgb,var(--agua) 55%,var(--ink-3));stroke-width:1.4}
+.copo .agua-nivel{fill:transparent;transition:fill .15s}
+.copo.on .agua-nivel{fill:var(--agua)}
+.copo.on svg path:first-child{stroke:var(--agua)}
+.copos-n{font-size:12px;color:var(--ink-2);margin-left:6px}
+.log li.li-copos{flex-wrap:wrap;row-gap:4px}
+.log li.li-copos .n{flex:1 1 100%}
+.px.agua.a0{background:var(--surface-2)}
+.px.agua.a1,.hchk.agua.a1{background:color-mix(in srgb,var(--agua) 22%,var(--surface-2))}
+.px.agua.a2,.hchk.agua.a2{background:color-mix(in srgb,var(--agua) 45%,var(--surface-2))}
+.px.agua.a3,.hchk.agua.a3{background:color-mix(in srgb,var(--agua) 72%,var(--surface-2))}
+.px.agua.a4,.hchk.agua.a4{background:var(--agua);color:#fff}
+.hchk.agua{border-color:color-mix(in srgb,var(--agua) 60%,var(--line));color:var(--ink);font-size:10.5px}

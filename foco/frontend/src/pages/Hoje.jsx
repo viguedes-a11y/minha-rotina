@@ -4,7 +4,7 @@ import { EditarPomodoro, ListaPomodoros, Numeros, OndeFoi, PontosTarefa, Proximo
 import { usePausasDoDia } from './Pausas'
 import { CartaoRecados } from '../recados'
 import { RevisaoDoDia } from './Insights'
-import { planejadoEm } from './Habitos'
+import { Copos, ehContagem, planejadoEm } from './Habitos'
 import { useStore } from '../store'
 import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
 import { AREAS, addD, aPlanejar, cicloAtual, curto, dur, fimCiclo, fmtMin, hhmm, hoje, longo, minutosAgora, rotuloSemana, saudacao, segunda, somaEstimativa, tarefasDoDia, feitaEm, novoId, RITMO, pomodorosDoBloco, usaPomodoro } from '../util'
@@ -267,7 +267,8 @@ function Cuidados({ data, recorrentes }) {
     <>
       <h2>Hábitos e cuidados <span className="aux"><a href="#habitos">painel ›</a></span></h2>
       <ul className="log">
-        {habitos.map((h) => { const v = regs[h.id] || 0; return (
+        {habitos.map((h) => { const v = regs[h.id] || 0; if (ehContagem(h)) return (
+          <li key={h.id} className="li-copos"><span className="n">{h.nome}</span><Copos h={h} data={data} /></li>); return (
           <li key={h.id}><span className="n">{h.nome}</span><button className={`rchk v${v}`} onClick={() => ciclar(h)} aria-label={`${h.nome}: ${['não feito', 'parcial', 'feito'][v]}`}>{v === 2 ? <Ico n="check" s={11} /> : v === 1 ? '½' : ''}</button></li>) })}
         {recorrentes.map((t) => { const f = feitaEm(t, data); return (
           <li key={t.id}><span className="n">{t.titulo}</span><button className={`rchk ${f ? 'v2' : ''}`} onClick={() => alternar(t, data)} aria-label={'Concluir: ' + t.titulo}>{f && <Ico n="check" s={11} />}</button></li>) })}
