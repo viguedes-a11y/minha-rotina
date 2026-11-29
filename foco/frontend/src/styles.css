@@ -948,3 +948,7 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .sd-botoes .btn{flex:1;justify-content:center}
 .sd-grupo{margin-top:16px}
 .sd-tit{font-family:var(--serif);font-size:20px}
+.sd-lugares{display:flex;flex-direction:column;gap:4px}
+.sd-lugares .chips{gap:6px}
+.sd-dir{font-weight:600;color:var(--brand)}
+.sd-dir.descer{color:var(--vida-d)}

@@ -28,41 +28,57 @@ export function Bolhas() {
   )
 }
 
-/** O que levar para cima e para baixo na casa. Riscar = levei (sai da lista). */
+// Lugares da casa, de baixo para cima (a ordem define se é subir ou descer).
+export const LUGARES = ['Garagem', 'Hall', 'Casa', 'Cobertura']
+const PREP = { Garagem: 'Na garagem', Hall: 'No hall', Casa: 'Na casa', Cobertura: 'Na cobertura' }
+const ler = (k, d) => { try { return localStorage.getItem(k) || d } catch { return d } }
+const gravar = (k, v) => { try { localStorage.setItem(k, v) } catch { /* sem armazenamento */ } }
+
+/** O que levar entre os andares. Riscar = levei (sai da lista). */
 export function SubirDescer({ onFechar }) {
   const { lista, criar, remover, toast } = useStore()
   const [texto, setTexto] = useState('')
+  const [de, setDe] = useState(() => ler('foco.levar.de', 'Garagem'))
+  const [para, setPara] = useState(() => ler('foco.levar.para', 'Casa'))
   const itens = lista('levar').filter((x) => !x.feito).sort((a, b) => (a.criadoEm || '').localeCompare(b.criadoEm || ''))
-  function add(dir) {
+  const sobe = (a, b) => LUGARES.indexOf(b) > LUGARES.indexOf(a)
+  function add(e) {
+    e.preventDefault()
     const t = texto.trim()
     if (!t) return
-    criar('levar', { texto: t, dir, feito: false, criadoEm: new Date().toISOString() })
+    if (de === para) { toast('Escolha lugares diferentes'); return }
+    criar('levar', { texto: t, de, para, dir: sobe(de, para) ? 'subir' : 'descer', feito: false, criadoEm: new Date().toISOString() })
+    gravar('foco.levar.de', de); gravar('foco.levar.para', para)
     setTexto('')
   }
-  const grupo = (dir, titulo, seta) => {
-    const l = itens.filter((x) => x.dir === dir)
-    return (
-      <div className="sd-grupo">
-        <span className="sd-tit">{seta} {titulo} <span className="small muted">{l.length || ''}</span></span>
-        {l.length ? <ul className="recados">{l.map((x) => (
-          <li key={x.id} className="recado">
-            <button className="rchk" onClick={() => { remover('levar', x.id); toast('“' + x.texto + '” levado') }} aria-label={'Levei: ' + x.texto} />
-            <span className="rc-txt" style={{ cursor: 'default' }}><span className="rc-n">{x.texto}</span></span>
-          </li>))}</ul> : <p className="small muted" style={{ margin: '4px 0 0' }}>Nada por enquanto.</p>}
-      </div>
-    )
-  }
+  const chips = (valor, set, rotulo) => (
+    <div className="sd-lugares"><span className="small muted">{rotulo}</span>
+      <div className="chips">{LUGARES.map((l) => <button type="button" key={l} className="chip" aria-pressed={valor === l} onClick={() => set(l)}>{l}</button>)}</div></div>
+  )
+  const lugaresComItens = [...LUGARES, ''].filter((l) => itens.some((x) => (x.de || '') === l))
   return (
     <Sheet titulo="Subir e descer" onFechar={onFechar}>
-      <form className="sd-form" onSubmit={(e) => { e.preventDefault(); add('subir') }}>
+      <form className="sd-form" onSubmit={add}>
         <input type="text" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="O que levar? Ex.: caixa de tintas" aria-label="O que levar" autoFocus />
-        <div className="sd-botoes">
-          <button type="button" className="btn sm" onClick={() => add('subir')}><Ico n="up" s={14} /> Subir</button>
-          <button type="button" className="btn sm" onClick={() => add('descer')}><Ico n="down" s={14} /> Descer</button>
-        </div>
+        {chips(de, setDe, 'Onde está')}
+        {chips(para, setPara, 'Para onde vai')}
+        <button className="btn pri" type="submit" style={{ justifyContent: 'center' }}>{de === para ? 'Escolha lugares diferentes' : sobe(de, para) ? <><Ico n="up" s={14} /> Subir para {para.toLowerCase()}</> : <><Ico n="down" s={14} /> Descer para {para.toLowerCase()}</>}</button>
       </form>
-      {grupo('subir', 'Subir', '↑')}
-      {grupo('descer', 'Descer', '↓')}
+      {lugaresComItens.map((l) => {
+        const ls = itens.filter((x) => (x.de || '') === l)
+        return (
+          <div key={l || 'sem'} className="sd-grupo">
+            <span className="sd-tit">{l ? PREP[l] || l : 'Sem lugar'} <span className="small muted">{ls.length}</span></span>
+            <ul className="recados">{ls.map((x) => (
+              <li key={x.id} className="recado">
+                <button className="rchk" onClick={() => { remover('levar', x.id); toast('“' + x.texto + '” levado') }} aria-label={'Levei: ' + x.texto} />
+                <span className="rc-txt" style={{ cursor: 'default' }}><span className="rc-n">{x.texto}</span>
+                  <span className="rc-m"><span className={'sd-dir ' + (x.dir || 'subir')}>{x.dir === 'descer' ? '↓' : '↑'} {x.para ? x.para : x.dir === 'descer' ? 'descer' : 'subir'}</span></span></span>
+              </li>))}</ul>
+          </div>
+        )
+      })}
+      {!itens.length && <p className="small muted" style={{ marginTop: 14 }}>Nada para levar agora.</p>}
     </Sheet>
   )
 }
