@@ -108,6 +108,14 @@ export default function Projeto({ id, ir }) {
       </div>
       {verFeitas && <div className="listcard" style={{ marginTop: 10 }}><ul className="tasks">{feitas.map((t) => <TaskRow key={t.id} t={t} data={t.data || hoje()} onAbrir={setEditando} />)}</ul></div>}
 
+      {!p.paiId && <>
+        <h2>Subprojetos <button className="aux tlink" style={{ textDecoration: 'underline' }} onClick={() => setForm({ paiId: id, area: p.area, cor: p.cor })}>+ subprojeto</button></h2>
+        {subs.length ? <div className="plist">{subs.map((s) => { const v = progressoProjeto(lista('tarefa'), s.id); return (
+          <a key={s.id} className={`pcard a-${s.area}`} style={{ textDecoration: 'none', color: 'inherit', ...corVars(s.cor || p.cor) }} href={'#p-' + s.id}>
+            {s.foto ? <Img src={s.foto} /> : <div style={{ width: 64, height: 64, borderRadius: 14, background: 'var(--t)' }} />}
+            <div className="pm"><span className="pn">{s.nome}</span><div className="row"><Bar v={v || 0} a={s.area} /><span className="num">{v == null ? '—' : v + '%'}</span></div></div><span />
+          </a>) })}</div> : <p className="small muted">Divida o projeto em partes menores, se ajudar.</p>}
+      </>}
       <h2>Marcos <button className="aux tlink" style={{ textDecoration: 'underline' }} onClick={() => setMarco({ titulo: '', data: '' })}>+ marco</button></h2>
       {marcos.length ? (
         <div className="linha-marcos">{marcos.map((m) => (
@@ -118,14 +126,6 @@ export default function Projeto({ id, ir }) {
         </div>
       ) : <p className="small muted">Marcos são as datas importantes do projeto, como “página no ar” ou “contrato assinado”.</p>}
 
-      {!p.paiId && <>
-        <h2>Subprojetos <button className="aux tlink" style={{ textDecoration: 'underline' }} onClick={() => setForm({ paiId: id, area: p.area, cor: p.cor })}>+ subprojeto</button></h2>
-        {subs.length ? <div className="plist">{subs.map((s) => { const v = progressoProjeto(lista('tarefa'), s.id); return (
-          <a key={s.id} className={`pcard a-${s.area}`} style={{ textDecoration: 'none', color: 'inherit', ...corVars(s.cor || p.cor) }} href={'#p-' + s.id}>
-            {s.foto ? <Img src={s.foto} /> : <div style={{ width: 64, height: 64, borderRadius: 14, background: 'var(--t)' }} />}
-            <div className="pm"><span className="pn">{s.nome}</span><div className="row"><Bar v={v || 0} a={s.area} /><span className="num">{v == null ? '—' : v + '%'}</span></div></div><span />
-          </a>) })}</div> : <p className="small muted">Divida o projeto em partes menores, se ajudar.</p>}
-      </>}
 
       <div className="proj-acoes">
         <button className="btn" onClick={() => setForm(p)}><Ico n="pen" /> Editar</button>
