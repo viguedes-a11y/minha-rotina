@@ -55,24 +55,20 @@ export default function Projeto({ id, ir }) {
         <span style={{ position: 'absolute', top: 12, right: 12, zIndex: 2 }}><FotoBotao icone rotulo="Trocar a foto do projeto" onFoto={(u) => mudar('projeto', id, { foto: u })} /></span>
       </div>
 
-      <div className="proj-stats">
-        <div><span className="eyebrow">Progresso</span><b className="num">{pr == null ? '—' : pr + '%'}</b><Bar v={pr || 0} a={p.area} /></div>
-        <div><span className="eyebrow">Tarefas</span><b className="num">{abertas.length}</b><span className="small muted">{feitas.length} feitas</span></div>
-        <div><span className="eyebrow">Trabalhado</span><b className="num">{fmtMin(gasto) || '0h'}</b><span className="small muted">{estimado ? 'faltam ~' + fmtMin(estimado) : 'sem estimativa'}</span></div>
-        <div><span className="eyebrow">Prazo</span><b className="num">{p.prazo ? curto(p.prazo) : '—'}</b><span className="small muted">{meta ? meta.ano + ' · ' + meta.nome : 'sem meta ligada'}</span></div>
+      <div className="proj-sub">
+        {p.resultado && <p><span className="eyebrow">Resultado</span> {p.resultado}</p>}
+        {p.pronto && <p><span className="eyebrow">Pronto quando</span> {p.pronto}</p>}
+        {meta && <p className="small muted" style={{ fontFamily: 'var(--sans)' }}>Meta {meta.ano} · {meta.nome}</p>}
+        {(!p.resultado || !p.pronto) && <button className="tlink small" style={{ textDecoration: 'underline', color: 'var(--ink-3)' }} onClick={() => setForm(p)}>
+          {!p.resultado && !p.pronto ? 'Escrever o resultado esperado e quando está pronto' : !p.resultado ? 'Escrever o resultado esperado' : 'Escrever quando está pronto'}</button>}
       </div>
 
-      <div className="grid1 cols2" style={{ marginTop: 14 }}>
-        <div className="card">
-          <span className="eyebrow">Resultado esperado</span>
-          {p.resultado ? <p className="statement" style={{ fontSize: 20, marginTop: 6 }}>{p.resultado}</p>
-            : <p className="small muted">O que existe quando este projeto termina? <button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setForm(p)}>Escrever</button></p>}
-        </div>
-        <div className="card">
-          <span className="eyebrow">Está pronto quando</span>
-          {p.pronto ? <p className="statement" style={{ fontSize: 20, marginTop: 6 }}>{p.pronto}</p>
-            : <p className="small muted">Como você vai saber que acabou? <button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setForm(p)}>Escrever</button></p>}
-        </div>
+      <div className="proj-nums">
+        <div><span>progresso</span><b className="num">{pr == null ? '—' : pr + '%'}</b></div>
+        <div><span>tarefas</span><b className="num">{abertas.length}{feitas.length ? <i> · {feitas.length} feitas</i> : null}</b></div>
+        <div><span>trabalhado</span><b className="num">{fmtMin(gasto) || '0h'}{estimado ? <i> · faltam ~{fmtMin(estimado)}</i> : null}</b></div>
+        <div><span>prazo</span><b className="num">{p.prazo ? curto(p.prazo) : '—'}</b></div>
+        <Bar v={pr || 0} a={p.area} />
       </div>
 
       <h2>Horas trabalhadas <button className="aux tlink" style={{ textDecoration: 'underline' }} onClick={() => setRegistrar(true)}>+ registrar horas</button></h2>
