@@ -4,6 +4,7 @@ import { EditarPomodoro, ListaPomodoros, Numeros, OndeFoi, PontosTarefa, Proximo
 import { usePausasDoDia } from './Pausas'
 import { CartaoRecados } from '../recados'
 import { RevisaoDoDia } from './Insights'
+import { planejadoEm } from './Habitos'
 import { useStore } from '../store'
 import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
 import { AREAS, addD, aPlanejar, cicloAtual, curto, dur, fimCiclo, fmtMin, hhmm, hoje, longo, minutosAgora, rotuloSemana, saudacao, segunda, somaEstimativa, tarefasDoDia, feitaEm, novoId, RITMO, pomodorosDoBloco, usaPomodoro } from '../util'
@@ -253,7 +254,7 @@ function PausasHoje({ data }) {
 function Cuidados({ data, recorrentes }) {
   const { lista, criar, remover } = useStore()
   const { alternar } = useTarefa()
-  const habitos = lista('habito').filter((h) => h.ativo !== false).sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
+  const habitos = lista('habito').filter((h) => h.ativo !== false && planejadoEm(h, data)).sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
   const regs = {}
   for (const r of lista('registro_habito')) if (r.data === data) regs[r.habitoId] = r.valor || 0
   if (!habitos.length && !recorrentes.length) return null
@@ -264,7 +265,7 @@ function Cuidados({ data, recorrentes }) {
   }
   return (
     <>
-      <h2>Cuidados de hoje</h2>
+      <h2>Hábitos e cuidados <span className="aux"><a href="#habitos">painel ›</a></span></h2>
       <ul className="log">
         {habitos.map((h) => { const v = regs[h.id] || 0; return (
           <li key={h.id}><span className="n">{h.nome}</span><button className={`rchk v${v}`} onClick={() => ciclar(h)} aria-label={`${h.nome}: ${['não feito', 'parcial', 'feito'][v]}`}>{v === 2 ? <Ico n="check" s={11} /> : v === 1 ? '½' : ''}</button></li>) })}

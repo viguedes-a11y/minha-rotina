@@ -871,3 +871,20 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .cal-d[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
 .anel-nova{display:flex;flex-direction:column;gap:8px;width:100%}
 .anel-card .seg{align-self:center}
+
+/* ---------- Hábitos ---------- */
+.hrow .hnome{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0;gap:1px}
+.hrow .hnome span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.hchk.off{opacity:.45;border-style:dashed}
+.px.off{background:transparent;border:1px dashed var(--line)}
+.px.v0{background:color-mix(in srgb,var(--c,var(--brand)) 22%,var(--surface-2))}
+.hab-painel{--c:var(--brand)}
+.hab-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+@media (min-width:700px){.hab-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hab-card{display:flex;flex-direction:column;gap:4px;text-align:left;cursor:pointer;padding:14px;border-left:4px solid var(--c)}
+.hc-n{font-weight:600;font-size:15px}
+.hc-bar{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:4px}
+.hc-bar i{display:block;height:100%;background:var(--c);border-radius:99px}
+.hc-num b{font-family:var(--serif);font-size:20px;font-weight:500}
+.hrow .hnome span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+@media (max-width:520px){.hrow{grid-template-columns:minmax(0,1fr) repeat(7,24px);gap:4px}.hchk{width:24px;height:24px}}

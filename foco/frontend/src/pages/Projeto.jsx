@@ -1,5 +1,6 @@
 // Página de um projeto: para ver. A edição fica no botão “Editar”.
 import { useState } from 'react'
+import { HabitosDoProjeto } from './Habitos'
 import { useStore } from '../store'
 import { AREAS, addD, curto, fmtMin, hoje, horasProjeto, idsDoProjeto, progressoProjeto, segunda } from '../util'
 import { Bar, Confirmar, EditarTarefa, Estimativa, FotoBotao, Ico, Img, NovaTarefa, Sheet, TaskRow, corVars } from '../ui'
@@ -116,6 +117,7 @@ export default function Projeto({ id, ir }) {
             <div className="pm"><span className="pn">{s.nome}</span><div className="row"><Bar v={v || 0} a={s.area} /><span className="num">{v == null ? '—' : v + '%'}</span></div></div><span />
           </a>) })}</div> : <p className="small muted">Divida o projeto em partes menores, se ajudar.</p>}
       </>}
+      <HabitosDoProjeto projetoId={id} />
       <h2>Marcos <button className="aux tlink" style={{ textDecoration: 'underline' }} onClick={() => setMarco({ titulo: '', data: '' })}>+ marco</button></h2>
       {marcos.length ? (
         <div className="linha-marcos">{marcos.map((m) => (
