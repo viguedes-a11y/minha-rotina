@@ -504,29 +504,24 @@ export function ColocarNoDia({ t, onFechar, semanaInicial, blocoPadrao, titulo =
 export function Mapa({ onFechar, ir }) {
   const { lista } = useStore()
   const entrada = lista('tarefa').filter((t) => t.entrada).length
-  const lv = [['visao', 'Visão de vida', 'Onde quero chegar', 100, '--f1', 1], ['visao', 'Metas anuais', 'O que quero conquistar', 92, '--f2', 1], ['ciclo', 'Ciclos de 12 semanas', 'O que vou priorizar', 84, '--f3', 1], ['projetos', 'Projetos', 'O que preciso construir', 76, '--f4', 0], ['semana', 'Tarefas semanais', 'O que preciso executar', 68, '--f5', 0], ['hoje', 'Ações diárias', 'O que faço hoje', 60, '--f6', 0]]
   const vai = (r) => { ir(r); onFechar() }
+  const grupos = [
+    ['Planejar', [['hoje', '/fotos/flores.jpg', 'Hoje'], ['semana', '/fotos/cafe.jpg', 'Semana'], ['projetos', '/fotos/notas.jpg', 'Projetos'], ['visao', '/fotos/casa.jpg', 'Visão e metas'],
+      ['ciclo', '/fotos/planner.jpg', 'Ciclo'], ['padroes', '/fotos/vela.jpg', 'DRD'], ['habitos', '/fotos/vasos.jpg', 'Hábitos'], ['revisao', '/fotos/caneta.jpg', 'Revisão']]],
+    ['Dia a dia', [['entrada', '/fotos/cha.jpg', 'Entrada' + (entrada ? ' · ' + entrada : '')], ['recados', '/fotos/diario.jpg', 'Recados'], ['refeicoes', '/fotos/salada.jpg', 'Refeições'], ['compras', '/fotos/mesa.jpg', 'Compras'],
+      ['listas', '/fotos/livros.jpg', 'Listas'], ['casa', '/fotos/sala.jpg', 'Casa'], ['pausas', '/fotos/lavanda.jpg', 'Pausas'], ['insights', '/fotos/escrita.jpg', 'Insights']]],
+  ]
   return (
-    <Sheet titulo="Mapa do Foco" onFechar={onFechar}>
-      <nav className="funnel" aria-label="Hierarquia">
-        {lv.map(([r, n, q, w, c, dark], i) => (
-          <button key={i} className="fl" onClick={() => vai(r)} style={{ '--w': w + '%', '--fb': `var(${c})`, '--fi': `var(${dark ? '--f-ink-dark' : '--f-ink-light'})` }}><b>{n}</b><span>{q}</span></button>
-        ))}
-      </nav>
-      <div className="chips">
-        <button className="chip" onClick={() => vai('habitos')}><Ico n="habitos" s={15} /> Hábitos</button>
-        <button className="chip" onClick={() => vai('revisao')}><Ico n="revisao" s={15} /> Revisão semanal</button>
-        <button className="chip" onClick={() => vai('entrada')}><Ico n="entrada" s={15} /> Caixa de entrada · {entrada}</button>
-        <button className="chip" onClick={() => vai('padroes')}><Ico n="semana" s={15} /> DRD · blocos de tempo</button>
-        <button className="chip" onClick={() => vai('recados')}><Ico n="recado" s={15} /> Recados</button>
-        <button className="chip" onClick={() => vai('refeicoes')}><Ico n="receita" s={15} /> Refeições</button>
-        <button className="chip" onClick={() => vai('casa')}><Ico n="casa" s={15} /> Melhorias casa</button>
-        <button className="chip" onClick={() => vai('insights')}><Ico n="revisao" s={15} /> Insights</button>
-        <button className="chip" onClick={() => vai('listas')}><Ico n="lista" s={15} /> Listas</button>
-        <button className="chip" onClick={() => vai('compras')}><Ico n="compras" s={15} /> Lista de compras</button>
-        <button className="chip" onClick={() => vai('pausas')}><Ico n="habitos" s={15} /> Pausas de 10 min</button>
-        <button className="chip" onClick={() => vai('ajustes')}><Ico n="ajustes" s={15} /> Ajustes e backup</button>
-      </div>
+    <Sheet titulo="Menu" onFechar={onFechar}>
+      {grupos.map(([nome, itens]) => (
+        <div key={nome}>
+          <span className="eyebrow" style={{ display: 'block', margin: '4px 0 8px' }}>{nome}</span>
+          <div className="tiles menu-tiles">
+            {itens.map(([r, f, l]) => <button key={r} className="tile" onClick={() => vai(r)}><Img src={f} /><span>{l}</span></button>)}
+          </div>
+        </div>
+      ))}
+      <button className="btn sm" style={{ marginTop: 14 }} onClick={() => vai('ajustes')}><Ico n="ajustes" s={15} /> Ajustes e backup</button>
     </Sheet>
   )
 }
