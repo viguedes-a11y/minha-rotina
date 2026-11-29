@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { FormRecado } from '../recados'
 import { useStore } from '../store'
 import { AREAS, addD, curto, diffD, hoje, segunda } from '../util'
-import { Confirmar, Estimativa, Head, Ico, OpcoesProjeto, Seg, Sheet } from '../ui'
+import { Confirmar, Estimativa, Head, Ico, OpcoesProjeto, Seg, Sheet, SeletorQuando } from '../ui'
 
 const quandoFoi = (iso) => {
   if (!iso) return ''
@@ -98,8 +98,7 @@ function Organizar({ t, onFechar }) {
       <div className="field"><label htmlFor="or-d">{tipo === 'projeto' ? 'Resultado esperado' : 'Descrição'}</label><textarea id="or-d" value={descricao} onChange={(e) => setDescricao(e.target.value)} /></div>
       {tipo === 'tarefa' ? <>
         <div className="field"><label htmlFor="or-p">Projeto</label><OpcoesProjeto id="or-p" valor={proj} onChange={setProj} /></div>
-        <div className="field"><label>Quando</label><div className="chips">{QUANDO.map(([k, l]) => <button type="button" key={k} className="chip" aria-pressed={quando === k} onClick={() => setQuando(k)}>{l}</button>)}</div>
-          {quando === 'data' && <input type="date" value={data} onChange={(e) => setData(e.target.value)} style={{ marginTop: 8, maxWidth: 200 }} />}
+        <div className="field"><label>Quando</label><SeletorQuando quando={quando} data={data} opcoes={QUANDO} onChange={(k, d) => { setQuando(k); if (d) setData(d) }} />
           {quando === 'planejar' && <span className="sub">Fica em Semana › Blocos › A planejar, pronta para você colocar num dia.</span>}</div>
         <div className="field"><label>Quanto tempo vai levar?</label><Estimativa valor={est} onChange={setEst} /></div>
       </> : (

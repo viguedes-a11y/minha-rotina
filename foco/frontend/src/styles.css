@@ -855,3 +855,17 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .ins{padding:14px}
 .ins-t{margin:0;font-family:var(--serif);font-size:19px;line-height:1.35}
 .ins-m{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+
+/* Seletor “Quando” com calendário */
+.quando{position:relative}
+.quando-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:15px;cursor:pointer;color:var(--ink)}
+.quando-btn svg:last-child{color:var(--ink-3)}
+.quando-pop{margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;max-width:340px}
+.cal-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cal-cab b{font-weight:600;font-size:14px;text-transform:capitalize}
+.cal-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.cal-h{font-size:11px;color:var(--ink-3);font-weight:600;padding:2px 0}
+.cal-d{height:36px;border-radius:10px;font-size:14px;cursor:pointer;color:var(--ink);font-variant-numeric:tabular-nums}
+.cal-d.passado{color:var(--ink-3)}
+.cal-d.hoje{box-shadow:inset 0 0 0 1.5px var(--brand)}
+.cal-d[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}

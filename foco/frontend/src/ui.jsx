@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store'
 import { fotoUrl } from './api'
 import { FormRecado } from './recados'
-import { AREAS, DSEM3, addD, curto, hoje, segunda, reduzirImagem, feitaEm, porOrdem, fmtMin, somaEstimativa, tarefasDoDia, hhmm, novoId } from './util'
+import { AREAS, DSEM3, MESES, addD, curto, hoje, segunda, reduzirImagem, feitaEm, porOrdem, fmtMin, somaEstimativa, tarefasDoDia, hhmm, novoId } from './util'
 
 export const I = {
   lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/></svg>',
@@ -268,6 +268,50 @@ function Fotos({ lista, onChange }) {
   )
 }
 
+/** “Quando”: um botão que abre atalhos rápidos e um calendário do mês (ocupa pouco espaço fechado). */
+export function SeletorQuando({ quando, data, onChange, opcoes = QUANDO }) {
+  const [aberto, setAberto] = useState(false)
+  const [mes, setMes] = useState(() => (data || hoje()).slice(0, 7))
+  const popRef = useRef(null)
+  useEffect(() => { if (aberto && popRef.current && popRef.current.scrollIntoView) popRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [aberto])
+  const [y, m] = mes.split('-').map(Number)
+  const primeiro = new Date(y, m - 1, 1)
+  const vazio = (primeiro.getDay() + 6) % 7
+  const nDias = new Date(y, m, 0).getDate()
+  const dias = Array.from({ length: nDias }, (_, i) => `${mes}-${String(i + 1).padStart(2, '0')}`)
+  const mudaMes = (d) => { const x = new Date(y, m - 1 + d, 1); setMes(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')) }
+  const nomeDia = (d) => `${DSEM3[new Date(d + 'T12:00').getDay()]}, ${curto(d)}`
+  const rotulo = quando === 'data' ? nomeDia(data) : ((opcoes.find(([k]) => k === quando) || [])[1] || 'Escolher')
+  const sel = quando === 'hoje' ? hoje() : quando === 'amanha' ? addD(hoje(), 1) : quando === 'data' ? data : ''
+  function escolherDia(d) {
+    if (d === hoje() && opcoes.some(([k]) => k === 'hoje')) onChange('hoje', d)
+    else if (d === addD(hoje(), 1) && opcoes.some(([k]) => k === 'amanha')) onChange('amanha', d)
+    else onChange('data', d)
+    setAberto(false)
+  }
+  return (
+    <div className="quando">
+      <button type="button" className="quando-btn" onClick={() => setAberto(!aberto)} aria-expanded={aberto}>
+        <Ico n="cal" s={15} /><span>{rotulo}</span><Ico n={aberto ? 'up' : 'down'} s={13} /></button>
+      {aberto && (
+        <div className="quando-pop" ref={popRef}>
+          <div className="chips">{opcoes.filter(([k]) => k !== 'data').map(([k, l]) => <button type="button" key={k} className="chip" aria-pressed={quando === k} onClick={() => { onChange(k, data); setAberto(false) }}>{l}</button>)}</div>
+          <div className="cal-mini">
+            <div className="cal-cab"><button type="button" className="iconbtn" onClick={() => mudaMes(-1)} aria-label="Mês anterior"><Ico n="left" s={14} /></button>
+              <b>{MESES[m - 1]} {y}</b>
+              <button type="button" className="iconbtn" onClick={() => mudaMes(1)} aria-label="Próximo mês"><Ico n="right" s={14} /></button></div>
+            <div className="cal-grade">
+              {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((l, i) => <span key={'h' + i} className="cal-h">{l}</span>)}
+              {Array.from({ length: vazio }, (_, i) => <span key={'v' + i} />)}
+              {dias.map((d) => <button type="button" key={d} className={'cal-d' + (d === hoje() ? ' hoje' : '') + (d < hoje() ? ' passado' : '')} aria-pressed={d === sel} onClick={() => escolherDia(d)} aria-label={nomeDia(d)}>{Number(d.slice(8))}</button>)}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function NovaTarefa({ onFechar, padrao = {} }) {
   const { criar, toast } = useStore()
   const [titulo, setTitulo] = useState(padrao.titulo || '')
@@ -305,6 +349,10 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
       {tipo === 'recado' ? <FormRecado onFeito={onFechar} padrao={{ texto: titulo, quando: padrao.quando === 'hoje' ? 'hoje' : padrao.quando === 'data' ? 'data' : 'sem', data: padrao.data }} /> : (
       <form onSubmit={salvar}>
         <div className="field"><label htmlFor="nt-t">O que precisa ser feito?</label><input type="text" id="nt-t" autoFocus autoComplete="off" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Produção PZ" /></div>
+        {!mais ? <button type="button" className="btn sm" style={{ marginBottom: 14 }} onClick={() => setMais(true)}><Ico n="plus" /> Descrição e lista de tópicos</button> : <>
+          <div className="field"><label htmlFor="nt-d">Descrição</label><textarea id="nt-d" value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
+          <div className="field"><label>Lista de tópicos</label><Topicos lista={topicos} onChange={setTopicos} /></div>
+        </>}
         {fixo ? (subsFixo.length > 0 && (
           <div className="field"><label>Subprojeto <span className="small muted" style={{ fontWeight: 400 }}>· em {nomeCurto(fixo)}</span></label>
             <div className="chips">
@@ -313,13 +361,8 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
             </div></div>
         )) : <div className="field"><label htmlFor="nt-p">Projeto</label><OpcoesProjeto id="nt-p" valor={proj} onChange={setProj} /></div>}
         <div className="field"><label>Quanto tempo vai levar?</label><Estimativa valor={est} onChange={setEst} /></div>
-        <div className="field"><label>Quando</label><div className="chips">{QUANDO.map(([k, l]) => <button type="button" key={k} className="chip" aria-pressed={quando === k} onClick={() => setQuando(k)}>{l}</button>)}</div>
-          {quando === 'data' && <input type="date" value={data} onChange={(e) => setData(e.target.value)} style={{ marginTop: 8 }} />}</div>
+        <div className="field"><label>Quando</label><SeletorQuando quando={quando} data={data} onChange={(k, d) => { setQuando(k); if (d) setData(d) }} /></div>
         {!['entrada', 'planejar'].includes(quando) && <label className="chk-sm" style={{ marginBottom: 12 }}><input type="checkbox" checked={pri} onChange={(e) => setPri(e.target.checked)} /> Prioridade do dia</label>}
-        {!mais ? <button type="button" className="btn sm" onClick={() => setMais(true)}><Ico n="plus" /> Descrição e lista de tópicos</button> : <>
-          <div className="field"><label htmlFor="nt-d">Descrição</label><textarea id="nt-d" value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
-          <div className="field"><label>Lista de tópicos</label><Topicos lista={topicos} onChange={setTopicos} /></div>
-        </>}
         <div className="navrow"><span /><button className="btn pri" type="submit">Adicionar</button></div>
       </form>)}
     </Sheet>
