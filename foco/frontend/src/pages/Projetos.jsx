@@ -13,6 +13,7 @@ export default function Projetos({ onMapa }) {
   const ativos = todos.filter((p) => p.estado === 'ativo' && !p.paiId).sort(porOrdem)
   const grupos = [['ideia', 'Ideias'], ['pausado', 'Pausados'], ['concluido', 'Concluídos']]
 
+  const [organizar, setOrganizar] = useState(false)
   function ordem(i, k) {
     const j = i + k
     if (j < 0 || j >= ativos.length) return
@@ -51,7 +52,9 @@ export default function Projetos({ onMapa }) {
           <Ico n="right" />
         </a>
       </div>
-      <h2>Ativos <span className="aux">ordem de prioridade</span></h2>
+      <h2>Ativos <span className="aux">ordem de prioridade {organizar
+        ? <button className="tlink" style={{ textDecoration: 'underline', marginLeft: 6 }} onClick={() => setOrganizar(false)}>Pronto</button>
+        : <button className="iconbtn lapis-sec" style={{ marginLeft: 4, verticalAlign: 'middle' }} onClick={() => setOrganizar(true)} aria-label="Organizar a ordem dos projetos" title="Organizar a ordem"><Ico n="pen" s={13} /></button>}</span></h2>
       <div className="plist">
         {ativos.map((p, i) => {
           const pr = progressoProjeto(tarefas, p.id)
@@ -64,10 +67,10 @@ export default function Projetos({ onMapa }) {
                 <a className="pn" href={'#p-' + p.id} style={{ textDecoration: 'none', color: 'inherit' }}>{p.nome}</a>
                 <div className="row"><Bar v={pr || 0} a={p.area} /><span className="num">{pr == null ? 'sem tarefas' : pr + '%'}</span>{horasProjeto(sessoes, todos, p.id) > 0 && <span className="num">{fmtMin(horasProjeto(sessoes, todos, p.id))}</span>}{p.prazo && <span className="num">até {curto(p.prazo)}</span>}</div>
               </div>
-              <div className="ord">
+              {organizar && <div className="ord">
                 <button className="iconbtn" onClick={() => ordem(i, -1)} disabled={i === 0} style={i === 0 ? { opacity: 0.25 } : undefined} aria-label="Subir prioridade"><Ico n="up" /></button>
                 <button className="iconbtn" onClick={() => ordem(i, 1)} disabled={i === ativos.length - 1} style={i === ativos.length - 1 ? { opacity: 0.25 } : undefined} aria-label="Descer prioridade"><Ico n="down" /></button>
-              </div>
+              </div>}
             </div>
           )
         })}

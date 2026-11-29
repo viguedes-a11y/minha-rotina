@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { HabitosDoProjeto } from './Habitos'
 import { useStore } from '../store'
-import { AREAS, addD, caminhoProjeto, curto, fmtMin, hoje, horasProjeto, idsDoProjeto, porPrio, progressoProjeto, segunda, tarefaNoProjeto } from '../util'
+import { AREAS, addD, caminhoProjeto, curto, fmtMin, hoje, horasProjeto, idsDoProjeto, porOrdem, porPrio, progressoProjeto, segunda, tarefaNoProjeto } from '../util'
 import { Bar, Confirmar, EditarTarefa, Estimativa, FotoBotao, Ico, Img, NovaTarefa, Sheet, TaskRow, corVars } from '../ui'
 import { BotaoFocar } from '../foco'
 import { FormProjeto } from './Projetos'
@@ -10,7 +10,7 @@ import { FormProjeto } from './Projetos'
 const ESTADOS = { ativo: 'Ativo', ideia: 'Ideia', pausado: 'Pausado', concluido: 'Concluído' }
 
 export default function Projeto({ id, ir }) {
-  const { um, lista, mudar, remover, criar, toast } = useStore()
+  const { um, lista, mudar, remover, criar, lote, toast } = useStore()
   const [form, setForm] = useState(null)
   const [nova, setNova] = useState(false)
   const [editando, setEditando] = useState(null)
@@ -20,6 +20,7 @@ export default function Projeto({ id, ir }) {
   const [marco, setMarco] = useState(null)
   const [registrar, setRegistrar] = useState(false)
   const [capa, setCapa] = useState(false)
+  const [orgSubs, setOrgSubs] = useState(false)
   const [verTodas, setVerTodas] = useState(false)
   const p = um('projeto', id)
   if (!p) {
@@ -28,9 +29,10 @@ export default function Projeto({ id, ir }) {
   const todas = lista('tarefa').filter((t) => tarefaNoProjeto(t, id))
   const abertas = todas.filter((t) => t.recorrencia || !t.feita).sort((a, b) => porPrio(a, b) || ((a.data || '9999') < (b.data || '9999') ? -1 : 1))
   const feitas = todas.filter((t) => !t.recorrencia && t.feita)
-  const subs = lista('projeto').filter((s) => s.paiId === id)
+  const subs = lista('projeto').filter((s) => s.paiId === id).sort(porOrdem)
   const pai = p.paiId ? um('projeto', p.paiId) : null
   const caminho = caminhoProjeto(lista('projeto'), id)
+  const moverSub = (i, k) => { const j = i + k; if (j < 0 || j >= subs.length) return; const nova = [...subs];[nova[i], nova[j]] = [nova[j], nova[i]]; lote(nova.map((x, n) => ({ op: 'mudar', tipo: 'projeto', id: x.id, dados: { ordem: n } }))) }
   const marcos = lista('marco').filter((m) => m.projetoId === id).sort((a, b) => (a.data < b.data ? -1 : 1))
   const meta = p.metaId ? um('meta', p.metaId) : null
   const pr = progressoProjeto(lista('tarefa'), id)
@@ -86,11 +88,18 @@ export default function Projeto({ id, ir }) {
       {verFeitas && <div className="listcard" style={{ marginTop: 10 }}><ul className="tasks">{feitas.map((t) => <TaskRow key={t.id} t={t} data={t.data || hoje()} onAbrir={setEditando} />)}</ul></div>}
 
       {<>
-        <h2>Subprojetos <button className="aux tlink" style={{ textDecoration: 'underline' }} onClick={() => setForm({ paiId: id, area: p.area, cor: p.cor })}>+ subprojeto</button></h2>
-        {subs.length ? <div className="plist">{subs.map((s) => { const v = progressoProjeto(lista('tarefa'), s.id); return (
+        <h2>Subprojetos <span className="aux">
+          {subs.length > 1 && (orgSubs ? <button className="tlink" style={{ textDecoration: 'underline', marginRight: 10 }} onClick={() => setOrgSubs(false)}>Pronto</button>
+            : <button className="iconbtn lapis-sec" style={{ marginRight: 6, verticalAlign: 'middle' }} onClick={() => setOrgSubs(true)} aria-label="Organizar a ordem dos subprojetos" title="Organizar a ordem"><Ico n="pen" s={13} /></button>)}
+          <button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setForm({ paiId: id, area: p.area, cor: p.cor })}>+ subprojeto</button></span></h2>
+        {subs.length ? <div className="plist">{subs.map((s, i) => { const v = progressoProjeto(lista('tarefa'), s.id); return (
           <a key={s.id} className={`pcard a-${s.area}`} style={{ textDecoration: 'none', color: 'inherit', ...corVars(s.cor || p.cor) }} href={'#p-' + s.id}>
             {s.foto ? <Img src={s.foto} /> : <div style={{ width: 64, height: 64, borderRadius: 14, background: 'var(--t)' }} />}
-            <div className="pm"><span className="pn">{s.nome}</span><div className="row"><Bar v={v || 0} a={s.area} /><span className="num">{v == null ? '—' : v + '%'}</span></div></div><span />
+            <div className="pm"><span className="pn">{s.nome}</span><div className="row"><Bar v={v || 0} a={s.area} /><span className="num">{v == null ? '—' : v + '%'}</span></div></div>
+            {orgSubs ? <div className="ord" onClick={(e) => e.preventDefault()}>
+              <button className="iconbtn" onClick={(e) => { e.preventDefault(); moverSub(i, -1) }} disabled={i === 0} style={i === 0 ? { opacity: 0.25 } : undefined} aria-label={'Subir ' + s.nome}><Ico n="up" /></button>
+              <button className="iconbtn" onClick={(e) => { e.preventDefault(); moverSub(i, 1) }} disabled={i === subs.length - 1} style={i === subs.length - 1 ? { opacity: 0.25 } : undefined} aria-label={'Descer ' + s.nome}><Ico n="down" /></button>
+            </div> : <span />}
           </a>) })}</div> : <p className="small muted">{p.paiId ? 'Detalhe esta parte em partes menores, se ajudar.' : 'Divida o projeto em partes menores, se ajudar.'}</p>}
       </>}
       <HabitosDoProjeto projetoId={id} />
