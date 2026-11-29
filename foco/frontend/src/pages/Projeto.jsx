@@ -30,9 +30,13 @@ export default function Projeto({ id, ir }) {
   const abertas = todas.filter((t) => t.recorrencia || !t.feita).sort((a, b) => porPrio(a, b) || ((a.data || '9999') < (b.data || '9999') ? -1 : 1))
   const feitas = todas.filter((t) => !t.recorrencia && t.feita)
   const subs = lista('projeto').filter((s) => s.paiId === id).sort(porOrdem)
+  // Todos os níveis abaixo deste projeto, em árvore (nível 1 = subprojeto direto).
+  const arvore = (() => { const out = []; const desce = (pid, nivel) => { for (const x of lista('projeto').filter((y) => y.paiId === pid).sort(porOrdem)) { if (out.length > 200) return; out.push({ s: x, nivel }); desce(x.id, nivel + 1) } }; desce(id, 1); return out })()
   const pai = p.paiId ? um('projeto', p.paiId) : null
   const caminho = caminhoProjeto(lista('projeto'), id)
-  const moverSub = (i, k) => { const j = i + k; if (j < 0 || j >= subs.length) return; const nova = [...subs];[nova[i], nova[j]] = [nova[j], nova[i]]; lote(nova.map((x, n) => ({ op: 'mudar', tipo: 'projeto', id: x.id, dados: { ordem: n } }))) }
+  // Sobe ou desce entre os irmãos (mesmo projeto de cima).
+  const irmaos = (x) => lista('projeto').filter((y) => y.paiId === x.paiId).sort(porOrdem)
+  const moverSub = (x, k) => { const sib = irmaos(x); const i = sib.findIndex((y) => y.id === x.id); const j = i + k; if (j < 0 || j >= sib.length) return; const nova = [...sib];[nova[i], nova[j]] = [nova[j], nova[i]]; lote(nova.map((y, n) => ({ op: 'mudar', tipo: 'projeto', id: y.id, dados: { ordem: n } }))) }
   const marcos = lista('marco').filter((m) => m.projetoId === id).sort((a, b) => (a.data < b.data ? -1 : 1))
   const meta = p.metaId ? um('meta', p.metaId) : null
   const pr = progressoProjeto(lista('tarefa'), id)
@@ -89,16 +93,16 @@ export default function Projeto({ id, ir }) {
 
       {<>
         <h2>Subprojetos <span className="aux">
-          {subs.length > 1 && (orgSubs ? <button className="tlink" style={{ textDecoration: 'underline', marginRight: 10 }} onClick={() => setOrgSubs(false)}>Pronto</button>
+          {arvore.length > 1 && (orgSubs ? <button className="tlink" style={{ textDecoration: 'underline', marginRight: 10 }} onClick={() => setOrgSubs(false)}>Pronto</button>
             : <button className="iconbtn lapis-sec" style={{ marginRight: 6, verticalAlign: 'middle' }} onClick={() => setOrgSubs(true)} aria-label="Organizar a ordem dos subprojetos" title="Organizar a ordem"><Ico n="pen" s={13} /></button>)}
           <button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setForm({ paiId: id, area: p.area, cor: p.cor })}>+ subprojeto</button></span></h2>
-        {subs.length ? <div className="plist">{subs.map((s, i) => { const v = progressoProjeto(lista('tarefa'), s.id); return (
-          <a key={s.id} className={`pcard a-${s.area}`} style={{ textDecoration: 'none', color: 'inherit', ...corVars(s.cor || p.cor) }} href={'#p-' + s.id}>
+        {arvore.length ? <div className="plist">{arvore.map(({ s, nivel }) => { const sib = irmaos(s); const i = sib.findIndex((y) => y.id === s.id); const v = progressoProjeto(lista('tarefa'), s.id); return (
+          <a key={s.id} className={`pcard a-${s.area}${nivel > 1 ? ' sub-n' : ''}`} style={{ textDecoration: 'none', color: 'inherit', ...corVars(s.cor || p.cor), marginLeft: (nivel - 1) * 22 }} href={'#p-' + s.id}>
             {s.foto ? <Img src={s.foto} /> : <div style={{ width: 64, height: 64, borderRadius: 14, background: 'var(--t)' }} />}
             <div className="pm"><span className="pn">{s.nome}</span><div className="row"><Bar v={v || 0} a={s.area} /><span className="num">{v == null ? '—' : v + '%'}</span></div></div>
             {orgSubs ? <div className="ord" onClick={(e) => e.preventDefault()}>
-              <button className="iconbtn" onClick={(e) => { e.preventDefault(); moverSub(i, -1) }} disabled={i === 0} style={i === 0 ? { opacity: 0.25 } : undefined} aria-label={'Subir ' + s.nome}><Ico n="up" /></button>
-              <button className="iconbtn" onClick={(e) => { e.preventDefault(); moverSub(i, 1) }} disabled={i === subs.length - 1} style={i === subs.length - 1 ? { opacity: 0.25 } : undefined} aria-label={'Descer ' + s.nome}><Ico n="down" /></button>
+              <button className="iconbtn" onClick={(e) => { e.preventDefault(); moverSub(s, -1) }} disabled={i === 0} style={i === 0 ? { opacity: 0.25 } : undefined} aria-label={'Subir ' + s.nome}><Ico n="up" /></button>
+              <button className="iconbtn" onClick={(e) => { e.preventDefault(); moverSub(s, 1) }} disabled={i === sib.length - 1} style={i === sib.length - 1 ? { opacity: 0.25 } : undefined} aria-label={'Descer ' + s.nome}><Ico n="down" /></button>
             </div> : <span />}
           </a>) })}</div> : <p className="small muted">{p.paiId ? 'Detalhe esta parte em partes menores, se ajudar.' : 'Divida o projeto em partes menores, se ajudar.'}</p>}
       </>}
@@ -160,7 +164,7 @@ export default function Projeto({ id, ir }) {
           <div className="navrow"><button className="btn" onClick={() => setConf(null)}>Voltar</button><button className="btn pri" onClick={() => { mudar('projeto', id, { estado: 'pausado', motivo: motivo.trim() }); setConf(null); toast('Projeto pausado') }}>Pausar</button></div>
         </Sheet>
       )}
-      {registrar && <RegistrarHoras p={p} subs={subs} tarefas={abertas.concat(feitas)} onFechar={() => setRegistrar(false)} />}
+      {registrar && <RegistrarHoras p={p} subs={arvore.map(({ s: x, nivel }) => ({ ...x, nome: '\u00a0\u00a0\u00a0'.repeat(nivel - 1) + (nivel > 1 ? '↳ ' : '') + x.nome }))} tarefas={lista('tarefa')} onFechar={() => setRegistrar(false)} />}
       {marco && (
         <Sheet titulo="Novo marco" onFechar={() => setMarco(null)}>
           <div className="field"><label htmlFor="mc-t">O que acontece</label><input type="text" id="mc-t" value={marco.titulo} onChange={(e) => setMarco({ ...marco, titulo: e.target.value })} placeholder="Ex.: página de vendas no ar" autoFocus /></div>

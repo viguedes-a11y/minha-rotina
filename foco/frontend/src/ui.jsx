@@ -362,7 +362,8 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
   // Aberta de dentro de um projeto: o projeto já está subentendido; só escolhe o subprojeto.
   const { lista: listaP } = useStore()
   const fixo = padrao.projetoFixo ? listaP('projeto').find((x) => x.id === padrao.projetoId) : null
-  const subsFixo = fixo ? listaP('projeto').filter((x) => x.paiId === fixo.id && x.estado !== 'concluido').sort(porOrdem) : []
+  // Todos os subprojetos abaixo deste (em qualquer nível), com o caminho no nome.
+  const subsFixo = fixo ? (() => { const out = []; const desce = (pid, pre) => { for (const x of listaP('projeto').filter((y) => y.paiId === pid && y.estado !== 'concluido').sort(porOrdem)) { if (out.length > 100) return; out.push({ ...x, rotulo: pre + x.nome }); desce(x.id, pre + x.nome + ' › ') } }; desce(fixo.id, ''); return out })() : []
   function salvar(e) {
     e.preventDefault()
     const t = titulo.trim()
@@ -392,7 +393,7 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
           <div className="field"><label>Subprojeto <span className="small muted" style={{ fontWeight: 400 }}>· em {nomeCurto(fixo)}</span></label>
             <div className="chips">
               <button type="button" className="chip" aria-pressed={proj === fixo.id} onClick={() => setProj(fixo.id)}>Nenhum</button>
-              {subsFixo.map((x) => <button type="button" key={x.id} className="chip" aria-pressed={proj === x.id} onClick={() => setProj(x.id)}>{x.nome}</button>)}
+              {subsFixo.map((x) => <button type="button" key={x.id} className="chip" aria-pressed={proj === x.id} onClick={() => setProj(x.id)}>{x.rotulo}</button>)}
             </div></div>
         )) : <div className="field"><label htmlFor="nt-p">Projeto</label><OpcoesProjeto id="nt-p" valor={proj} onChange={setProj} /><OutrosProjetos principal={proj} valor={outros} onChange={setOutros} /></div>}
         {fixo && <div className="field" style={{ marginTop: -6 }}><OutrosProjetos principal={proj || fixo.id} valor={outros} onChange={setOutros} /></div>}
