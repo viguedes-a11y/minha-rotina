@@ -6,23 +6,68 @@ import { Confirmar, Head, Ico, Sheet } from '../ui'
 import { novoId } from '../util'
 
 export default function Listas({ onMapa }) {
-  const { lista, criar, toast } = useStore()
+  const { lista, criar, mudar, toast } = useStore()
   const listas = lista('lista').sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
-  const [selId, setSelId] = useState(null)
+  const [aberta, setAberta] = useState(null)
   const [nova, setNova] = useState(false)
-  const sel = listas.find((l) => l.id === selId) || listas[0] || null
+  const grupos = listas.map((l) => ({ l, itens: (l.itens || []).filter((i) => i.comprar) })).filter((g) => g.itens.length)
+  const total = grupos.reduce((n, g) => n + g.itens.length, 0)
+  const comprado = (l, id) => mudar('lista', l.id, { itens: (l.itens || []).map((i) => (i.id === id ? { ...i, comprar: false, desde: '' } : i)) })
+  const tudo = (l) => mudar('lista', l.id, { itens: (l.itens || []).map((i) => ({ ...i, comprar: false, desde: '' })) })
+  async function copiar() {
+    const txt = 'Comprar:\n' + grupos.map((g) => `\n${g.l.nome}\n` + g.itens.map((i) => '• ' + i.nome).join('\n')).join('\n')
+    try {
+      if (navigator.share) await navigator.share({ text: txt })
+      else { await navigator.clipboard.writeText(txt); toast('Lista copiada') }
+    } catch { /* cancelado */ }
+  }
 
   return (
     <>
       <Head eyebrow="Dia a dia" titulo="Listas" q="O que sempre precisa repor" onMapa={onMapa} />
-      <div className="chips" style={{ marginTop: -4, marginBottom: 14 }}>
-        {listas.map((l) => { const n = (l.itens || []).filter((i) => i.comprar).length; return (
-          <button key={l.id} className="chip" aria-pressed={sel && sel.id === l.id} onClick={() => setSelId(l.id)}>{l.nome}{n ? <span className="lt-badge">{n}</span> : null}</button>) })}
-        <button className="chip ideia" onClick={() => setNova(true)}><Ico n="plus" s={13} /> Nova lista</button>
+
+      <h2 style={{ marginTop: 0 }}>Comprar <span className="aux">{total ? `${total} ite${total > 1 ? 'ns' : 'm'}` : 'nada por enquanto'}</span></h2>
+      {total ? (
+        <div className="listcard lt-comprar">
+          {grupos.map((g) => (
+            <div key={g.l.id} className="lt-grupo">
+              <div className="lt-grupo-cab"><span className="eyebrow">{g.l.nome}</span>
+                {g.itens.length > 1 && <button className="tlink small" onClick={() => { tudo(g.l); toast('Tudo de ' + g.l.nome + ' comprado') }}>comprei tudo</button>}</div>
+              <ul className="recados">{g.itens.map((i) => (
+                <li key={i.id} className="recado">
+                  <button className="rchk" onClick={() => { comprado(g.l, i.id); toast('“' + i.nome + '” comprado') }} aria-label={'Comprado: ' + i.nome} />
+                  <span className="rc-txt" style={{ cursor: 'default' }}><span className="rc-n">{i.nome}</span></span>
+                </li>))}</ul>
+            </div>
+          ))}
+          <div className="row-actions" style={{ marginTop: 10 }}>
+            <button className="btn sm" onClick={copiar}>Copiar / enviar</button>
+            <button className="btn sm" onClick={() => { grupos.forEach((g) => tudo(g.l)); toast('Tudo comprado') }}><Ico n="check" s={13} /> Tudo comprado</button>
+          </div>
+        </div>
+      ) : <p className="small muted" style={{ margin: 0 }}>Abra uma lista e toque no que acabou: o item aparece aqui, separado por lista.</p>}
+
+      <h2>Minhas listas <span className="aux">{listas.length}</span></h2>
+      <div className="lt-accs">
+        {listas.map((l) => {
+          const n = (l.itens || []).filter((i) => i.comprar).length
+          const on = aberta === l.id
+          return (
+            <div key={l.id} className={'lt-acc' + (on ? ' on' : '')}>
+              <button className="lt-cab" onClick={() => setAberta(on ? null : l.id)} aria-expanded={on}>
+                <b>{l.nome}</b>
+                <span className="small muted">{(l.itens || []).length} ite{(l.itens || []).length === 1 ? 'm' : 'ns'}</span>
+                {n > 0 && <span className="lt-badge">{n}</span>}
+                <Ico n={on ? 'up' : 'down'} s={15} />
+              </button>
+              {on && <div className="lt-corpo"><UmaLista l={l} onApagada={() => setAberta(null)} /></div>}
+            </div>
+          )
+        })}
+        <button className="chip ideia" style={{ alignSelf: 'flex-start' }} onClick={() => setNova(true)}><Ico n="plus" s={13} /> Nova lista</button>
       </div>
-      {sel ? <UmaLista key={sel.id} l={sel} onApagada={() => setSelId(null)} />
-        : <div className="vazio">Nenhuma lista ainda. Crie listas do que você repõe sempre, como os sprays do PlanetaZen.<button className="btn sm pri" onClick={() => setNova(true)}><Ico n="plus" /> Criar a primeira lista</button></div>}
-      {nova && <NovaLista onFechar={() => setNova(false)} onCriada={(id) => { setSelId(id); toast('Lista criada') }} ordem={listas.length} criar={criar} />}
+      {!listas.length && <p className="small muted">Crie listas do que você repõe sempre, como os sprays do PlanetaZen.</p>}
+      {nova && <NovaLista onFechar={() => setNova(false)} onCriada={(id) => { setAberta(id); toast('Lista criada') }} ordem={listas.length} criar={criar} />}
     </>
   )
 }
@@ -57,7 +102,6 @@ function UmaLista({ l, onApagada }) {
   const [editar, setEditar] = useState(false)
   const [conf, setConf] = useState(false)
   const itens = l.itens || []
-  const comprar = itens.filter((i) => i.comprar)
   const salvar = (its) => mudar('lista', l.id, { itens: its })
   const alternar = (id) => salvar(itens.map((i) => (i.id === id ? { ...i, comprar: !i.comprar, desde: !i.comprar ? new Date().toISOString() : '' } : i)))
   function adicionar(e) {
@@ -68,34 +112,13 @@ function UmaLista({ l, onApagada }) {
     salvar([...itens, { id: novoId(), nome: n, comprar: false }])
     setNovo('')
   }
-  async function copiar() {
-    const txt = `${l.nome} — comprar:\n` + comprar.map((i) => '• ' + i.nome).join('\n')
-    try {
-      if (navigator.share) await navigator.share({ text: txt })
-      else { await navigator.clipboard.writeText(txt); toast('Lista copiada') }
-    } catch { /* cancelado */ }
-  }
   const mover = (idx, d) => { const j = idx + d; if (j < 0 || j >= itens.length) return; const c = [...itens]; [c[idx], c[j]] = [c[j], c[idx]]; salvar(c) }
   if (conf) return <Confirmar texto={`Excluir a lista “${l.nome}” e todos os itens dela?`} onSim={() => { remover('lista', l.id); onApagada() }} onNao={() => setConf(false)} />
 
   return (
     <>
-      <h2 style={{ marginTop: 6 }}>Comprar <span className="aux">{comprar.length ? `${comprar.length} ite${comprar.length > 1 ? 'ns' : 'm'}` : 'nada por enquanto'}</span></h2>
-      {comprar.length ? (
-        <div className="listcard lt-comprar">
-          <ul className="recados">{comprar.map((i) => (
-            <li key={i.id} className="recado">
-              <button className="rchk" onClick={() => { alternar(i.id); toast('“' + i.nome + '” comprado') }} aria-label={'Comprado: ' + i.nome} />
-              <span className="rc-txt" style={{ cursor: 'default' }}><span className="rc-n">{i.nome}</span></span>
-            </li>))}</ul>
-          <div className="row-actions" style={{ marginTop: 8 }}>
-            <button className="btn sm" onClick={copiar}>Copiar / enviar</button>
-            <button className="btn sm" onClick={() => { salvar(itens.map((i) => ({ ...i, comprar: false, desde: '' }))); toast('Tudo comprado') }}><Ico n="check" s={13} /> Tudo comprado</button>
-          </div>
-        </div>
-      ) : <p className="small muted" style={{ margin: 0 }}>Toque num item da lista abaixo quando ele acabar: ele sobe para cá.</p>}
-
-      <h2>{l.nome} <span className="aux">{itens.length} ite{itens.length === 1 ? 'm' : 'ns'} · <button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setEditar(!editar)}>{editar ? 'Pronto' : 'Editar'}</button></span></h2>
+      <div className="lt-acoes"><span className="small muted">Toque no que acabou para pôr no Comprar.</span>
+        <button className="tlink small" style={{ textDecoration: 'underline' }} onClick={() => setEditar(!editar)}>{editar ? 'Pronto' : 'Editar'}</button></div>
       {!editar ? (
         <div className="lt-itens">
           {itens.map((i) => (
@@ -118,7 +141,7 @@ function UmaLista({ l, onApagada }) {
           <button className="btn sm danger" style={{ marginTop: 10 }} onClick={() => setConf(true)}><Ico n="trash" /> Excluir lista</button>
         </div>
       )}
-      <form className="captura" style={{ marginTop: 12 }} onSubmit={adicionar}>
+      <form className="captura" style={{ marginTop: 10 }} onSubmit={adicionar}>
         <input type="text" value={novo} onChange={(e) => setNovo(e.target.value)} placeholder={'Novo item em ' + l.nome} aria-label="Novo item da lista" />
         <button className="btn pri" type="submit"><Ico n="plus" /> Adicionar</button>
       </form>

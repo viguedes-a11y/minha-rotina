@@ -802,3 +802,14 @@ h2 .aux .seg{font-size:11.5px}
 .lt-item svg{color:var(--ink-3)}
 .lt-item.on{background:var(--brand-soft);border-color:var(--brand);color:var(--ink-2)}
 .lt-tag{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--brand)}
+.lt-grupo+.lt-grupo{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.lt-grupo-cab{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lt-grupo-cab .tlink{color:var(--ink-3);text-decoration:underline}
+.lt-accs{display:flex;flex-direction:column;gap:8px}
+.lt-acc{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.lt-cab{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;text-align:left;cursor:pointer}
+.lt-cab b{font-weight:600;font-size:15.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lt-cab .lt-badge{margin-left:0}
+.lt-cab svg{color:var(--ink-3)}
+.lt-corpo{padding:0 14px 14px}
+.lt-acoes{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
