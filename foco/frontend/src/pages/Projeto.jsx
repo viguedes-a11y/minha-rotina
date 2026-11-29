@@ -73,31 +73,6 @@ export default function Projeto({ id, ir }) {
         <Bar v={pr || 0} a={p.area} />
       </div>
 
-      <h2>Horas trabalhadas <button className="aux tlink" style={{ textDecoration: 'underline' }} onClick={() => setRegistrar(true)}>+ registrar horas</button></h2>
-      <div className="card horas">
-        <div className="horas-tot">
-          <div><span className="eyebrow">Total</span><b className="num">{fmtMin(gasto) || '0h'}</b></div>
-          <div><span className="eyebrow">Esta semana</span><b className="num">{fmtMin(semana) || '0h'}</b></div>
-          <div><span className="eyebrow">Este mês</span><b className="num">{fmtMin(mes) || '0h'}</b></div>
-        </div>
-        {subs.length > 0 && (
-          <ul className="tsem-lista">{[p, ...subs].map((x) => { const m = x.id === id ? sessoes.filter((s) => s.projetoId === id).reduce((n, s) => n + (+s.min || 0), 0) : horasProjeto(sessoes, projetos, x.id); return (
-            <li key={x.id} style={corVars(x.cor || p.cor)}><i className="dot" /><span className="n">{x.id === id ? 'Direto no projeto' : x.nome}</span><b className="num">{fmtMin(m) || '0h'}</b></li>) })}</ul>
-        )}
-        {minhas.length > 0 ? (
-          <ul className="sessoes">{(verTodas ? minhas : minhas.slice(0, 6)).map((x) => {
-            const t = x.tarefaId ? lista('tarefa').find((y) => y.id === x.tarefaId) : null
-            const sp = x.projetoId !== id ? projetos.find((y) => y.id === x.projetoId) : null
-            return (
-              <li key={x.id}><span className="s-data num">{curto(x.data)}</span>
-                <span className="s-t">{t ? t.titulo : x.nota || (x.origem === 'foco' ? 'Modo foco' : 'Trabalho')}{sp && <span className="small muted"> · {sp.nome}</span>}{t && x.nota && <span className="small muted"> · {x.nota}</span>}</span>
-                <b className="num">{fmtMin(x.min)}</b>
-                <button className="iconbtn" onClick={() => remover('sessao', x.id)} aria-label="Apagar registro"><Ico n="trash" s={13} /></button></li>)
-          })}</ul>
-        ) : <p className="small muted" style={{ margin: '8px 0 0' }}>As horas entram sozinhas quando você usa o ▶ (modo foco) numa tarefa deste projeto. Trabalhou sem o cronômetro? Toque em “registrar horas”.</p>}
-        {minhas.length > 6 && <button className="btn sm" style={{ marginTop: 8 }} onClick={() => setVerTodas(!verTodas)}>{verTodas ? 'Ver menos' : `Ver todos os ${minhas.length} registros`}</button>}
-      </div>
-
       <h2>Próximas tarefas <span className="aux">{abertas.length}</span></h2>
       {abertas.length ? (
         <div className="listcard"><ul className="tasks">{abertas.map((t) => (
@@ -128,6 +103,32 @@ export default function Projeto({ id, ir }) {
           </div>))}
         </div>
       ) : <p className="small muted">Marcos são as datas importantes do projeto, como “página no ar” ou “contrato assinado”.</p>}
+
+
+      <h2>Horas trabalhadas <button className="aux tlink" style={{ textDecoration: 'underline' }} onClick={() => setRegistrar(true)}>+ registrar horas</button></h2>
+      <div className="card horas">
+        <div className="horas-tot">
+          <div><span className="eyebrow">Total</span><b className="num">{fmtMin(gasto) || '0h'}</b></div>
+          <div><span className="eyebrow">Esta semana</span><b className="num">{fmtMin(semana) || '0h'}</b></div>
+          <div><span className="eyebrow">Este mês</span><b className="num">{fmtMin(mes) || '0h'}</b></div>
+        </div>
+        {subs.length > 0 && (
+          <ul className="tsem-lista">{[p, ...subs].map((x) => { const m = x.id === id ? sessoes.filter((s) => s.projetoId === id).reduce((n, s) => n + (+s.min || 0), 0) : horasProjeto(sessoes, projetos, x.id); return (
+            <li key={x.id} style={corVars(x.cor || p.cor)}><i className="dot" /><span className="n">{x.id === id ? 'Direto no projeto' : x.nome}</span><b className="num">{fmtMin(m) || '0h'}</b></li>) })}</ul>
+        )}
+        {minhas.length > 0 ? (
+          <ul className="sessoes">{(verTodas ? minhas : minhas.slice(0, 6)).map((x) => {
+            const t = x.tarefaId ? lista('tarefa').find((y) => y.id === x.tarefaId) : null
+            const sp = x.projetoId !== id ? projetos.find((y) => y.id === x.projetoId) : null
+            return (
+              <li key={x.id}><span className="s-data num">{curto(x.data)}</span>
+                <span className="s-t">{t ? t.titulo : x.nota || (x.origem === 'foco' ? 'Modo foco' : 'Trabalho')}{sp && <span className="small muted"> · {sp.nome}</span>}{t && x.nota && <span className="small muted"> · {x.nota}</span>}</span>
+                <b className="num">{fmtMin(x.min)}</b>
+                <button className="iconbtn" onClick={() => remover('sessao', x.id)} aria-label="Apagar registro"><Ico n="trash" s={13} /></button></li>)
+          })}</ul>
+        ) : <p className="small muted" style={{ margin: '8px 0 0' }}>As horas entram sozinhas quando você usa o ▶ (modo foco) numa tarefa deste projeto. Trabalhou sem o cronômetro? Toque em “registrar horas”.</p>}
+        {minhas.length > 6 && <button className="btn sm" style={{ marginTop: 8 }} onClick={() => setVerTodas(!verTodas)}>{verTodas ? 'Ver menos' : `Ver todos os ${minhas.length} registros`}</button>}
+      </div>
 
 
       <div className="proj-acoes">
