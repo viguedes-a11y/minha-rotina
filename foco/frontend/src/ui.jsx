@@ -106,7 +106,7 @@ export function Head({ eyebrow, titulo, q, botoes, onMapa }) {
   )
 }
 
-export function Sheet({ titulo, onFechar, children, largo }) {
+export function Sheet({ titulo, onFechar, children, largo, alto }) {
   useEffect(() => {
     const k = (e) => { if (e.key === 'Escape') onFechar() }
     document.addEventListener('keydown', k)
@@ -114,7 +114,7 @@ export function Sheet({ titulo, onFechar, children, largo }) {
   }, [onFechar])
   return (
     <div className="sheet-bg" onClick={(e) => { if (e.target === e.currentTarget) onFechar() }}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={titulo} style={largo ? { maxWidth: 680 } : undefined}>
+      <div className={'sheet' + (alto ? ' alto' : '')} role="dialog" aria-modal="true" aria-label={titulo} style={largo ? { maxWidth: 680 } : undefined}>
         <div className="grab" />
         <div className="sh"><h3 style={{ fontSize: 24 }}>{titulo}</h3><button className="btn sm" onClick={onFechar}>Fechar</button></div>
         {children}

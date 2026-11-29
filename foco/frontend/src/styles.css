@@ -952,3 +952,4 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .sd-lugares .chips{gap:6px}
 .sd-dir{font-weight:600;color:var(--brand)}
 .sd-dir.descer{color:var(--vida-d)}
+.sheet.alto{min-height:86vh;min-height:86dvh}

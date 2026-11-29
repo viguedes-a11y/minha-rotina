@@ -57,11 +57,11 @@ export function SubirDescer({ onFechar }) {
   )
   const lugaresComItens = [...LUGARES, ''].filter((l) => itens.some((x) => (x.de || '') === l))
   return (
-    <Sheet titulo="Subir e descer" onFechar={onFechar}>
+    <Sheet titulo="Subir e descer" onFechar={onFechar} alto>
       <form className="sd-form" onSubmit={add}>
-        <input type="text" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="O que levar? Ex.: caixa de tintas" aria-label="O que levar" autoFocus />
         {chips(de, setDe, 'Onde está')}
         {chips(para, setPara, 'Para onde vai')}
+        <input type="text" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="O que levar? Ex.: caixa de tintas" aria-label="O que levar" enterKeyHint="done" />
         <button className="btn pri" type="submit" style={{ justifyContent: 'center' }}>{de === para ? 'Escolha lugares diferentes' : sobe(de, para) ? <><Ico n="up" s={14} /> Subir para {para.toLowerCase()}</> : <><Ico n="down" s={14} /> Descer para {para.toLowerCase()}</>}</button>
       </form>
       {lugaresComItens.map((l) => {
