@@ -1,9 +1,9 @@
 // Cartão do modo foco: 30 min de trabalho numa tarefa + 10 min de pausa de casa.
 import { useState } from 'react'
 import { useStore } from './store'
-import { acoes, duracao, mmss, useTimer } from './timer'
+import { acoes, duracao, guardarModo, hms, mmss, modoPreferido, useTimer } from './timer'
 import { RITMO, fmtMin, hhmm, hoje, tarefasDoDia } from './util'
-import { Ico } from './ui'
+import { Ico, OpcoesProjeto, Seg } from './ui'
 import { usePausasDoDia } from './pages/Pausas'
 
 export function CartaoFoco() {
@@ -91,7 +91,7 @@ export function BotaoFocar({ t }) {
   if (t.recorrencia || t.feita) return null
   return (
     <button className={'iconbtn' + (ativa ? ' on' : '')} title={ativa ? 'Em foco agora' : 'Focar nesta tarefa'} aria-label={ativa ? 'Em foco agora' : 'Focar nesta tarefa'}
-      onClick={() => { if (ativa) return; acoes.focar(t); toast('Foco em “' + t.titulo + '”'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+      onClick={() => { if (ativa) return; acoes.comecar(t); toast((modoPreferido() === 'cronometro' ? 'Cronômetro em “' : 'Foco em “') + t.titulo + '”'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
       <Ico n="play" />
     </button>
   )
@@ -99,7 +99,7 @@ export function BotaoFocar({ t }) {
 
 /** Timer em anel do “Meu dia”: pomodoro 30/10 ligado ao pomodoro do DRD que está acontecendo agora. */
 export function TimerAnel({ agora, aoEscolherPomodoro }) {
-  const { lista, mudar, toast } = useStore()
+  const { lista, mudar, criar, toast } = useStore()
   const P = usePausasDoDia(hoje())
   const pausaSlot = agora && agora.pausa ? agora.pausa : null
   const proxima = pausaSlot || P.sel.find((x) => !P.feitas.includes(x.id))
@@ -108,22 +108,43 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
     .sort((a, b) => Number(!!b.prioridade) - Number(!!a.prioridade))
   const [escolha, setEscolha] = useState('')
   const [trocando, setTrocando] = useState(false)
+  const [modo, setModoSt] = useState(modoPreferido)
+  const setModo = (m) => { setModoSt(m); guardarModo(m) }
   const tarefa = t.tarefaId ? lista('tarefa').find((x) => x.id === t.tarefaId) : null
   const emCasa = t.rodando && t.fase === 'casa'
+  const crono = t.rodando ? t.modo === 'cronometro' : modo === 'cronometro'
   const total = t.rodando ? duracao(t) : RITMO.trab * 60000
   const resta = t.rodando ? t.resta : total
-  const frac = t.rodando ? 1 - resta / total : 0
+  const frac = crono ? (t.rodando ? (t.corrido % 3600000) / 3600000 : 0) : t.rodando ? 1 - resta / total : 0
   const R = 74, C = 2 * Math.PI * R
   const sugerida = agora && agora.tarefa && !agora.tarefa.feita ? agora.tarefa.id : ''
   const sel = escolha || sugerida || (candidatas[0] ? candidatas[0].id : '')
   const achar = (id) => lista('tarefa').find((x) => x.id === id) || null
   const opcoes = [...(agora && agora.tarefa && !candidatas.some((x) => x.id === agora.tarefa.id) ? [agora.tarefa] : []), ...candidatas]
+  // Tarefa nova anotada direto no timer (o tempo já conta nela).
+  const [nova, setNova] = useState(false)
+  const [novoTitulo, setNovoTitulo] = useState('')
+  const [novoProj, setNovoProj] = useState('')
   const seletor = (valor, onChange) => (
-    <select value={valor} onChange={(e) => onChange(e.target.value)} aria-label="Tarefa em foco">
+    <select value={nova ? '__nova' : valor} onChange={(e) => { if (e.target.value === '__nova') setNova(true); else { setNova(false); onChange(e.target.value) } }} aria-label="Tarefa em foco">
       {opcoes.map((x) => <option key={x.id} value={x.id}>{x.prioridade ? '★ ' : ''}{x.titulo}{x.estimativa ? ` · ${fmtMin(x.estimativa)}` : ''}</option>)}
       <option value="">Sem tarefa específica</option>
+      <option value="__nova">+ Anotar uma tarefa nova</option>
     </select>
   )
+  const camposNova = nova && (
+    <div className="anel-nova">
+      <input type="text" value={novoTitulo} onChange={(e) => setNovoTitulo(e.target.value)} placeholder="O que você vai fazer agora?" aria-label="Nova tarefa" autoFocus />
+      <OpcoesProjeto valor={novoProj} onChange={setNovoProj} />
+    </div>
+  )
+  function criarNova() {
+    const titulo = novoTitulo.trim()
+    if (!titulo) { toast('Escreva a tarefa.'); return undefined }
+    const id = criar('tarefa', { titulo, projetoId: novoProj || '', data: hoje(), semana: null, feita: false, prioridade: false, estimativa: 0, criadoEm: new Date().toISOString() })
+    setNova(false); setNovoTitulo(''); setNovoProj('')
+    return { id, titulo }
+  }
   function concluir() {
     if (!tarefa) return
     acoes.trocarTarefa(null)
@@ -132,7 +153,8 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
     setTrocando(true)
   }
   function comecar() {
-    const tk = achar(sel)
+    let tk = achar(sel)
+    if (nova) { tk = criarNova(); if (!tk) return }
     let pomo = null
     if (agora && agora.b && !agora.pausaAgora && !agora.feito) {
       pomo = { blocoId: agora.b.id, i: agora.slot.i }
@@ -150,37 +172,40 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
           <circle cx="85" cy="85" r={R} className="anel-prog" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 85 85)" />
         </svg>
         <div className="anel-txt">
-          <span className="num anel-t">{mmss(resta)}</span>
-          <span className="small muted">{emCasa ? `pausa · ${t.casa} min` : `foco · ${t.rodando ? t.trab : RITMO.trab} min`}{t.pausadoEm ? ' · pausado' : ''}</span>
+          <span className="num anel-t">{crono ? hms(t.rodando ? t.corrido : 0) : mmss(resta)}</span>
+          <span className="small muted">{crono ? 'cronômetro · sem pausas' : emCasa ? `pausa · ${t.casa} min` : `foco · ${t.rodando ? t.trab : RITMO.trab} min`}{t.pausadoEm ? ' · pausado' : ''}</span>
         </div>
       </div>
       {!t.rodando ? (
         <>
-          {agora && agora.b ? (
+          <Seg itens={[['pomodoro', `Pomodoro ${RITMO.trab}/${RITMO.pausa}`], ['cronometro', 'Cronômetro']]} valor={modo} onChange={setModo} />
+          {!crono && agora && agora.b ? (
             <button className="anel-agora" onClick={() => aoEscolherPomodoro && aoEscolherPomodoro(agora)}>
               <span className="small muted">{agora.pausaAgora ? 'pausa depois do' : agora.proximo ? `próximo, às ${hhmm(agora.slot.inicio)} ·` : 'agora ·'} pomodoro {agora.slot.i + 1} de {agora.b.nome}</span>
               <b>{agora.tarefa ? agora.tarefa.titulo : 'Escolher a tarefa'}</b>
             </button>
           ) : <span className="small muted" style={{ textAlign: 'center' }}>No que você vai trabalhar agora?</span>}
-          {opcoes.length > 0 && seletor(sel, setEscolha)}
-          <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={comecar}>
-            <Ico n="play" /> Começar foco de {RITMO.trab} min</button>
-          <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>Depois vêm {RITMO.pausa} min de pausa{proxima ? ` (${proxima.nome})` : ''}.</p>
+          {seletor(sel, setEscolha)}
+          {camposNova}
+          <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={crono ? () => { let tk = achar(sel); if (nova) { tk = criarNova(); if (!tk) return } acoes.cronometro(tk) } : comecar}>
+            <Ico n="play" /> {crono ? 'Começar cronômetro' : `Começar foco de ${RITMO.trab} min`}</button>
+          <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>{crono ? 'Conta o tempo direto, sem pausas, até você parar. O tempo fica na tarefa.' : `Depois vêm ${RITMO.pausa} min de pausa${proxima ? ` (${proxima.nome})` : ''}.`}</p>
         </>
       ) : (
         <>
           {!emCasa && (trocando || !t.tarefaId
-            ? <div style={{ width: '100%' }}>{seletor(t.tarefaId, (id) => { acoes.trocarTarefa(achar(id)); setTrocando(false) })}</div>
+            ? <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>{seletor(t.tarefaId, (id) => { acoes.trocarTarefa(achar(id)); setTrocando(false) })}{camposNova}
+              {nova && <button className="btn sm pri" onClick={() => { const tk = criarNova(); if (tk) { acoes.trocarTarefa(tk); setTrocando(false) } }}>Usar esta tarefa</button>}</div>
             : <div className="anel-tarefa"><span className="small muted">{pomoAtual ? `pomodoro ${pomoAtual.slot.i + 1} · ${pomoAtual.b.nome}` : 'agora'}</span><b>{t.tarefaTitulo}</b>
               {tarefa && (tarefa.tempoGasto || tarefa.estimativa) ? <span className="small muted">⏱ {fmtMin(tarefa.tempoGasto || 0) || '0 min'}{tarefa.estimativa ? ` de ${fmtMin(tarefa.estimativa)}` : ''}</span> : null}</div>)}
           {emCasa && <div className="anel-tarefa"><span className="small muted">pausa</span><b>{proxima ? proxima.nome : 'Levante, respire e cuide da casa.'}</b></div>}
           <div className="row-actions" style={{ justifyContent: 'center' }}>
             {t.pausadoEm ? <button className="btn sm pri" onClick={acoes.continuar}><Ico n="play" /> Continuar</button> : <button className="btn sm" onClick={acoes.pausar}>Pausar</button>}
-            <button className="btn sm" onClick={acoes.pular}>{emCasa ? 'Voltar ao foco' : 'Pular'}</button>
+            {!crono && <button className="btn sm" onClick={acoes.pular}>{emCasa ? 'Voltar ao foco' : 'Pular'}</button>}
             {emCasa && proxima && !P.feitas.includes(proxima.id) && P.sel.some((x) => x.id === proxima.id) && <button className="btn sm pri" onClick={() => P.alternar(proxima.id)}><Ico n="check" s={13} /> Feito</button>}
             {!emCasa && tarefa && <button className="btn sm" onClick={concluir}><Ico n="check" s={13} /> Concluir</button>}
             {!emCasa && !trocando && t.tarefaId && <button className="btn sm" onClick={() => setTrocando(true)}>Trocar</button>}
-            <button className="btn sm danger" onClick={acoes.parar}>Parar</button>
+            <button className="btn sm danger" onClick={() => { const min = Math.round(t.corrido / 60000); acoes.parar(); if (crono && t.tarefaId) toast(`${min ? fmtMin(min) : 'Menos de 1 min'} em “${t.tarefaTitulo}”`) }}>{crono ? 'Parar e salvar' : 'Parar'}</button>
           </div>
         </>
       )}

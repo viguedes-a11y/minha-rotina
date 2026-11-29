@@ -869,3 +869,5 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .cal-d.passado{color:var(--ink-3)}
 .cal-d.hoje{box-shadow:inset 0 0 0 1.5px var(--brand)}
 .cal-d[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
+.anel-nova{display:flex;flex-direction:column;gap:8px;width:100%}
+.anel-card .seg{align-self:center}

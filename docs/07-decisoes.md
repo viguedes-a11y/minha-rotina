@@ -40,6 +40,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-11-29 | **Listas** de reposição (ex.: sprays do PlanetaZen): várias listas fixas; tocar num item faz ele subir para “Comprar”; marcar como comprado devolve à lista | Pedido da usuária |
 | 2026-11-29 | Subprojeto usa sempre a cor do projeto principal (sem escolha de cor); mudar a cor do principal muda a dos subprojetos | Pedido da usuária |
 | 2026-11-29 | **Revisão do dia** em Hoje (o que poderia ter sido melhor + insights) e página **Insights** em Projetos › Dia a dia, onde cada insight pode virar tarefa ou ideia de projeto, ou ser arquivado; cartão “Bom dia” volta ao topo de Hoje | Pedido da usuária |
+| 2026-11-29 | Timer com dois modos: **Pomodoro 30/10** (computador) e **Cronômetro** sem pausas (produção/trabalho braçal), o aparelho lembra o último; dá para anotar uma tarefa nova direto no timer, ligada a um projeto | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

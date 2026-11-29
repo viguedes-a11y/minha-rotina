@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 
 const CHAVE = 'foco.timer'
-const PADRAO = { rodando: false, fase: 'trabalho', inicio: 0, pausadoEm: 0, contaDesde: 0, ciclo: 1, trab: 30, casa: 10, tarefaId: '', tarefaTitulo: '', pomo: null, proxPomo: null }
+const PADRAO = { rodando: false, fase: 'trabalho', inicio: 0, pausadoEm: 0, contaDesde: 0, ciclo: 1, trab: 30, casa: 10, tarefaId: '', tarefaTitulo: '', pomo: null, proxPomo: null, modo: 'pomodoro' }
 let audio = null
 let aoContar = null
 let aoPomodoro = null
@@ -33,13 +33,19 @@ export function restante(s, agora = Date.now()) {
   const corrido = (s.pausadoEm || agora) - s.inicio
   return Math.max(0, duracao(s) - corrido)
 }
+/** Cronômetro: tempo corrido desde o início (sem contar pausas). */
+export function decorrido(s, agora = Date.now()) { return s.inicio ? Math.max(0, (s.pausadoEm || agora) - s.inicio) : 0 }
+export const hms = (ms) => { const t = Math.floor(ms / 1000); const h = Math.floor(t / 3600); return (h ? h + ':' : '') + String(Math.floor((t % 3600) / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') }
+/** Modo preferido no aparelho: 'pomodoro' (30/10) ou 'cronometro' (sem pausas). */
+export const modoPreferido = () => { try { return localStorage.getItem('foco.modoTimer') || 'pomodoro' } catch { return 'pomodoro' } }
+export const guardarModo = (m) => { try { localStorage.setItem('foco.modoTimer', m) } catch { /* sem armazenamento */ } }
 export const mmss = (ms) => { const t = Math.ceil(ms / 1000); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') }
 
 /** Soma na tarefa o tempo de trabalho ainda não contado. */
 function contabilizar(s, fim) {
   if (!s.rodando || s.fase !== 'trabalho' || !s.tarefaId || !aoContar) return
   const de = Math.max(s.inicio, s.contaDesde || 0)
-  const ate = Math.min(s.pausadoEm || fim || Date.now(), s.inicio + duracao(s))
+  const ate = s.modo === 'cronometro' ? (s.pausadoEm || fim || Date.now()) : Math.min(s.pausadoEm || fim || Date.now(), s.inicio + duracao(s))
   const min = Math.round((ate - de) / 60000)
   if (min > 0) aoContar(s.tarefaId, min)
 }
@@ -74,8 +80,19 @@ export const acoes = {
     contabilizar(s)
     const agora = Date.now()
     gravar({ ...s, rodando: true, fase: 'trabalho', inicio: agora, contaDesde: agora, pausadoEm: 0, ciclo: s.rodando ? s.ciclo : 1,
-      trab: trab || s.trab, casa: casa || s.casa, tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '', pomo: pomo || null, proxPomo: null })
+      trab: trab || s.trab, casa: casa || s.casa, tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '', pomo: pomo || null, proxPomo: null, modo: 'pomodoro' })
   },
+  /** Cronômetro: conta o tempo direto, sem pausas de 10 min (ex.: produção, trabalho braçal). */
+  cronometro(tarefa) {
+    prepararAviso()
+    const s = ler()
+    contabilizar(s)
+    const agora = Date.now()
+    gravar({ ...s, rodando: true, modo: 'cronometro', fase: 'trabalho', inicio: agora, contaDesde: agora, pausadoEm: 0, ciclo: 1,
+      tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '', pomo: null, proxPomo: null })
+  },
+  /** Começa no modo preferido do aparelho. */
+  comecar(tarefa) { if (modoPreferido() === 'cronometro') acoes.cronometro(tarefa); else acoes.focar(tarefa) },
   /** Troca a tarefa sem reiniciar o relógio (o tempo até aqui fica na tarefa anterior). */
   trocarTarefa(tarefa) {
     const s = ler()
@@ -90,6 +107,7 @@ export const acoes = {
   },
   pular() {
     const s = ler()
+    if (s.modo === 'cronometro') return
     contabilizar(s)
     // Pular depois de 20 min de foco conta o pomodoro como feito.
     const fez = s.fase === 'trabalho' && s.inicio && (s.pausadoEm || Date.now()) - s.inicio >= 20 * 60000
@@ -115,7 +133,7 @@ export function useTimer(proximaTarefa, principal = false) {
     const id = setInterval(() => {
       if (principal) {
         const cur = ler()
-        if (cur.rodando && !cur.pausadoEm && restante(cur) <= 0) {
+        if (cur.rodando && cur.modo !== 'cronometro' && !cur.pausadoEm && restante(cur) <= 0) {
           const fim = cur.inicio + duracao(cur)
           let prox = cur.proxPomo
           if (cur.fase === 'trabalho') { contabilizar(cur, fim); prox = fecharPomodoro(cur) }
@@ -128,5 +146,5 @@ export function useTimer(proximaTarefa, principal = false) {
     }, 1000)
     return () => { window.removeEventListener('foco-timer', at); window.removeEventListener('storage', at); clearInterval(id) }
   }, [proximaTarefa, principal])
-  return { ...s, resta: restante(s) }
+  return { ...s, resta: restante(s), corrido: decorrido(s) }
 }

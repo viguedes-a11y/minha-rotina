@@ -18,7 +18,7 @@ import Recados from './pages/Recados'
 import Listas from './pages/Listas'
 import Insights from './pages/Insights'
 import Cozinha, { MelhoriasCasa } from './pages/Cozinha'
-import { mmss, registrarPomodoro, registrarTempo, useTimer } from './timer'
+import { hms, mmss, registrarPomodoro, registrarTempo, useTimer } from './timer'
 import { pomodorosDoBloco } from './util'
 
 const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'DRD', pausas: 'Pausas de 10 min', refeicoes: 'Refeições', casa: 'Melhorias casa', diaadia: 'Melhorias casa', marmitas: 'Refeições', compras: 'Lista de compras', recados: 'Recados', listas: 'Listas', insights: 'Insights' }
@@ -152,7 +152,9 @@ function PilulaTimer({ oculta }) {
     })
   })
   const t = useTimer('', true)
-  useEffect(() => { document.title = t.rodando ? `${mmss(t.resta)} · ${t.fase === 'trabalho' ? (t.tarefaTitulo || 'Foco') : 'Pausa'}` : 'Foco' })
+  const crono = t.modo === 'cronometro'
+  const tempo = crono ? hms(t.corrido) : mmss(t.resta)
+  useEffect(() => { document.title = t.rodando ? `${tempo} · ${t.fase === 'trabalho' ? (t.tarefaTitulo || 'Foco') : 'Pausa'}` : 'Foco' })
   if (!t.rodando || oculta) return null
-  return <a className={'tpill ' + (t.fase === 'casa' ? 'casa' : '')} href="#hoje">⏱ <b className="num">{mmss(t.resta)}</b> {t.fase === 'trabalho' ? (t.tarefaTitulo || 'foco') : 'pausa de casa'}{t.pausadoEm ? ' · pausado' : ''}</a>
+  return <a className={'tpill ' + (t.fase === 'casa' ? 'casa' : '')} href="#hoje">⏱ <b className="num">{tempo}</b> {t.fase === 'trabalho' ? (t.tarefaTitulo || 'foco') : 'pausa de casa'}{t.pausadoEm ? ' · pausado' : ''}</a>
 }
