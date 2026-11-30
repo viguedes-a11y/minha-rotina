@@ -77,9 +77,9 @@ const rotuloData = (d) => {
 }
 
 export function LinhaRecado({ r, onAbrir, semData }) {
-  const { mudar } = useStore()
+  const { mudar, toast } = useStore()
   const [ver, setVer] = useState(null)
-  const alternar = () => mudar('recado', r.id, r.feito ? { feito: false, feitoEm: '' } : { feito: true, feitoEm: new Date().toISOString() })
+  const alternar = () => { mudar('recado', r.id, r.feito ? { feito: false, feitoEm: '' } : { feito: true, feitoEm: new Date().toISOString() }); if (!r.feito) toast('“' + r.texto + '” feito · fica em Recados › feitos') }
   return (
     <li className={'recado' + (r.feito ? ' feito' : '')}>
       <button className={`rchk ${r.feito ? 'v2' : ''}`} onClick={alternar} aria-label={(r.feito ? 'Reabrir: ' : 'Feito: ') + r.texto}>{r.feito && <Ico n="check" s={11} />}</button>
@@ -126,7 +126,6 @@ export function CartaoRecados({ data }) {
   const todos = lista('recado')
   const doDia = recadosDoDia(todos, data)
   const semDia = todos.filter((r) => !r.feito && !r.data).length
-  const feitosHoje = todos.filter((r) => r.feito && (r.feitoEm || '').slice(0, 10) === data && (r.data === data || !r.data || r.data < data))
   function anotar(e) {
     e.preventDefault()
     const t = novo.trim()
@@ -141,8 +140,7 @@ export function CartaoRecados({ data }) {
       <div className="listcard">
         <ul className="recados">
           {doDia.map((r) => <LinhaRecado key={r.id} r={r} onAbrir={setAbrir} semData={r.data === data} />)}
-          {feitosHoje.map((r) => <LinhaRecado key={r.id} r={r} onAbrir={setAbrir} semData />)}
-          {!doDia.length && !feitosHoje.length && <li className="small muted" style={{ padding: '10px 0' }}>Nenhum recado para {data === hoje() ? 'hoje' : 'este dia'}.{semDia ? <> Há <a href="#recados">{semDia} sem dia</a>.</> : ''}</li>}
+          {!doDia.length && <li className="small muted" style={{ padding: '10px 0' }}>Nenhum recado para {data === hoje() ? 'hoje' : 'este dia'}.{semDia ? <> Há <a href="#recados">{semDia} sem dia</a>.</> : ''}</li>}
         </ul>
         <form className="rc-rapido" onSubmit={anotar}>
           <input type="text" value={novo} onChange={(e) => setNovo(e.target.value)} placeholder={'Novo recado para ' + (data === hoje() ? 'hoje' : curto(data))} aria-label="Novo recado" />
