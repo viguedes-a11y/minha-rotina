@@ -96,8 +96,8 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
         const ps = slots.filter((s) => s.b.id === b.id)
         return (
           <div key={b.id} className={`pm-bloco a-${b.area || 'neutro'} ${b.projetoId ? '' : 'sem-projeto'}`} style={corBloco(b, um)}>
-            <div className="pm-cab">
-              <span className="pm-cor" />
+            <div className={'pm-cab' + (!ps.length && b.feito ? ' feito' : '')}>
+              {ps.length ? <span className="pm-cor" /> : <button className={'pm-chk' + (b.feito ? ' on' : '')} onClick={() => mudar('bloco', b.id, { feito: !b.feito })} aria-label={`${b.nome}: ${b.feito ? 'feito' : 'marcar como feito'}`}>{b.feito && <Ico n="check" s={11} />}</button>}
               <b>{b.nome}</b>
               <span className="num small muted">{hhmm(b.inicio)}–{hhmm(b.fim)}</span>
               {ps.length > 0 && <span className="small muted" style={{ marginLeft: 'auto' }}>{ps.filter((s) => s.feito).length}/{ps.length}</span>}
