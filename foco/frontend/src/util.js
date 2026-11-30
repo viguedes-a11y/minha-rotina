@@ -133,7 +133,8 @@ export function horasProjeto(sessoes, projetos, pid, desde = '') {
 /* Pomodoros 30/10 dentro dos blocos do DRD. Um bloco ligado a projeto divide-se em pomodoros
    (pode ser ligado/desligado em cada bloco com `pomodoro`). */
 export const RITMO = { trab: 30, pausa: 10 }
-export const usaPomodoro = (b) => (b.pomodoro ?? !!b.projetoId)
+// Pomodoros só quando ligados no bloco (lápis do bloco ou DRD).
+export const usaPomodoro = (b) => b.pomodoro === true
 export function pomodorosDoBloco(b) {
   if (!b || !usaPomodoro(b)) return []
   const out = []

@@ -35,7 +35,8 @@ export default function Hoje({ onMapa, ir }) {
   const agora = pomodoroAgora(slotsHoje)
   const { slots } = usePomodorosDoDia(data)
   const [aba, setAba] = useState(null)
-  const abaAtual = aba || (slots.length ? 'pomodoros' : 'tarefas')
+  const temBlocos = lista('bloco').some((b) => b.data === data)
+  const abaAtual = aba || (temBlocos ? 'pomodoros' : 'tarefas')
   const [pomo, setPomo] = useState(null)
   const [editarBloco, setEditarBloco] = useState(null)
   const padroes = lista('padrao').sort((x, y) => (y.principal ? 1 : 0) - (x.principal ? 1 : 0)).filter((p) => ((p.dias || {})[String(dow)] || []).length)
@@ -90,8 +91,8 @@ export default function Hoje({ onMapa, ir }) {
         </section>
 
         <section className="md-c">
-          <div className="toolbar" style={{ marginTop: 0 }}><Seg itens={[['pomodoros', 'Pomodoros'], ['tarefas', 'Tarefas'], ['blocos', 'Blocos']]} valor={abaAtual} onChange={setAba} /></div>
-          {abaAtual === 'pomodoros' ? <ListaPomodoros data={data} onAbrir={setPomo} onEditarBloco={setEditarBloco} onAplicar={aplicarPadrao} padroes={padroes} />
+          <div className="toolbar" style={{ marginTop: 0 }}><Seg itens={[['pomodoros', 'Agenda'], ['tarefas', 'Tarefas'], ['blocos', 'Linha do tempo']]} valor={abaAtual} onChange={setAba} /></div>
+          {abaAtual === 'pomodoros' ? <ListaPomodoros data={data} onAbrir={setPomo} onEditarBloco={setEditarBloco} onAplicar={aplicarPadrao} padroes={padroes} onAbrirTarefa={setEditando} />
             : abaAtual === 'tarefas' ? (
               <>
                 <h2 id="prioridades" style={{ marginTop: 4 }}>Prioridades <span className="aux">{pri.length} de 3{somaEstimativa(pri) ? ' · ' + fmtMin(somaEstimativa(pri)) : ''}</span></h2>
@@ -296,7 +297,7 @@ function LinhaDoTempo({ data, doDia }) {
   const padroes = lista('padrao').sort((x, y) => (y.principal ? 1 : 0) - (x.principal ? 1 : 0))
   const doPadrao = (p) => (p.dias || {})[String(new Date(data + 'T12:00').getDay())] || []
   const ehHoje = data === hoje()
-  const ini = Math.min(420, ...blocos.map((b) => b.inicio))
+  const ini = Math.floor(Math.min(420, ...blocos.map((b) => b.inicio)) / 60) * 60
   const fim = Math.max(1260, ...blocos.map((b) => b.fim))
   const agora = minutosAgora()
   const b = blocos.find((x) => x.id === sel)
@@ -420,7 +421,7 @@ export function EditarBloco({ b, onFechar }) {
       <span style={{ flex: 1 }}>{t.titulo}</span>{t.estimativa > 0 && <span className="small muted">{fmtMin(t.estimativa)}</span>}
     </label>
   )
-  if (conf) return <Confirmar texto="Excluir este bloco? As tarefas continuam no dia." onSim={() => { remover('bloco', b.id); onFechar() }} onNao={() => setConf(false)} />
+  if (conf) return <Confirmar texto={`Tirar “${b.nome}” só deste dia (${curto(b.data)})? O DRD continua igual, e as tarefas deste bloco ficam no dia, sem horário.`} sim="Tirar deste dia" onSim={() => { remover('bloco', b.id); onFechar() }} onNao={() => setConf(false)} />
   return (
     <Sheet titulo={'Bloco · ' + curto(b.data)} onFechar={onFechar}>
       <div className="field"><label htmlFor="eb-n">Nome</label><input type="text" id="eb-n" value={f.nome} onChange={(e) => set('nome', e.target.value)} /></div>
@@ -438,7 +439,7 @@ export function EditarBloco({ b, onFechar }) {
         {soltas.length > 0 && <><span className="sub" style={{ marginTop: 10 }}>Tarefas sem dia (entram neste dia ao marcar)</span>{soltas.map(item)}</>}
         {!doDia.length && !soltas.length && <span className="small muted">Nenhuma tarefa para escolher. Crie tarefas com “Planejar depois”.</span>}
       </div>
-      <div className="navrow"><button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Excluir</button><button className="btn pri" onClick={salvar}>Salvar</button></div>
+      <div className="navrow"><button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Tirar deste dia</button><button className="btn pri" onClick={salvar}>Salvar</button></div>
     </Sheet>
   )
 }

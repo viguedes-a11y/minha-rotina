@@ -1009,3 +1009,14 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .foto-rapida img{width:100%;height:100%;object-fit:cover}
 .foto-rapida b{position:absolute;right:1px;bottom:0;font-size:10px;color:#fff;text-shadow:0 0 3px #000}
 .recado .foto-rapida{width:38px;height:38px;align-self:center}
+
+/* Agenda do dia: tarefas dentro dos blocos */
+.ag-t{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed var(--line)}
+.ag-t.feito .ag-n{text-decoration:line-through;color:var(--ink-3)}
+.ag-n{flex:1;min-width:0;text-align:left;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.ag-mv{width:30px;height:30px;font-size:15px;color:var(--ink-3)}
+.ag-add{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:4px 2px;font-size:12.5px;color:var(--ink-3);cursor:pointer}
+.ag-solto{border-left-style:dashed}
+.ag-livre{display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;border:1.5px dashed var(--line);border-radius:12px;background:transparent;color:var(--ink-3);font-size:13px;cursor:pointer;text-align:left}
+.ag-livre .num{color:var(--ink-2);font-weight:500}
+.ag-livre-mais{margin-left:auto;display:inline-flex;align-items:center;gap:3px;color:var(--brand);font-weight:500}
