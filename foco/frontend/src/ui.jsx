@@ -203,7 +203,7 @@ export function TaskRow({ t, data, estrela, todasDoDia, onAbrir, mostrarAtraso, 
           {t.recorrencia && <span>↻ recorrente</span>}
           {(t.estimativa > 0 || t.tempoGasto > 0) && <span>⏱ {t.tempoGasto > 0 ? fmtMin(t.tempoGasto) + (t.estimativa > 0 ? ' de ' + fmtMin(t.estimativa) : ' trabalhados') : fmtMin(t.estimativa)}</span>}
           {subs.length > 0 && <span>☰ {subs.filter((s) => s.f).length}/{subs.length}</span>}
-          {(t.fotos || []).length > 0 && <span>▣ {t.fotos.length}</span>}
+          {(t.fotos || []).length > 0 && <FotoRapida src={t.fotos[0]} n={t.fotos.length} />}
           {atras && <span>era para {DSEM3[new Date(t.data + 'T12:00').getDay()].toLowerCase()}, {curto(t.data)}</span>}
         </span>
       </div>
@@ -262,11 +262,25 @@ function Topicos({ lista, onChange }) {
   )
 }
 
-function Fotos({ lista, onChange }) {
+/** Fotos de uma tarefa (ex.: QR code de uma devolução). Tocar abre em tela cheia. */
+export function Fotos({ lista, onChange }) {
+  const [ver, setVer] = useState(null)
   return (
     <div className="fotos-t">
-      {lista.map((u, i) => <div key={i} className="ft"><Img src={u} /><button type="button" className="iconbtn" onClick={() => onChange(lista.filter((_, j) => j !== i))} aria-label="Remover foto"><Ico n="trash" s={14} /></button></div>)}
-      <FotoBotao rotulo="Adicionar foto" onFoto={(u) => onChange([...lista, u])} estilo={{ border: '1px solid var(--line)', alignSelf: 'center' }} />
+      {lista.map((u, i) => <div key={i} className="ft"><button type="button" className="ft-ver" onClick={() => setVer(u)} aria-label="Ver foto em tela cheia"><Img src={u} /></button><button type="button" className="iconbtn" onClick={() => onChange(lista.filter((_, j) => j !== i))} aria-label="Remover foto"><Ico n="trash" s={14} /></button></div>)}
+      <FotoBotao rotulo={lista.length ? 'Mais uma foto' : 'Anexar foto'} onFoto={(u) => onChange([...lista, u])} estilo={{ border: '1px solid var(--line)', alignSelf: 'center' }} />
+      {ver && <VerFoto src={ver} onFechar={() => setVer(null)} />}
+    </div>
+  )
+}
+
+/** Foto em tela cheia, fundo branco (bom para mostrar código de barras ou QR code). Toque para fechar. */
+export function VerFoto({ src, onFechar }) {
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') onFechar() }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k) }, [onFechar])
+  return (
+    <div className="ver-foto" role="dialog" aria-label="Foto" onClick={onFechar}>
+      <img src={fotoUrl(src)} alt="" />
+      <span className="ver-foto-x">toque para fechar</span>
     </div>
   )
 }
@@ -355,6 +369,7 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
   const [mais, setMais] = useState(false)
   const [desc, setDesc] = useState('')
   const [topicos, setTopicos] = useState([])
+  const [fotos, setFotos] = useState([])
   const [tipo, setTipo] = useState(padrao.tipo || 'tarefa')
   const [outros, setOutros] = useState([])
   const [prioN, setPrioN] = useState(0)
@@ -368,7 +383,7 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
     e.preventDefault()
     const t = titulo.trim()
     if (!t) { toast('Escreva o nome da tarefa.'); return }
-    const base = { titulo: t, projetoId: proj || '', outrosProjetos: proj ? outros.filter((x) => x !== proj) : [], prio: prioN || 0, prazo: prazo || '', prioridade: pri, feita: false, estimativa: est || 0, descricao: desc.trim(), subtarefas: topicos, criadoEm: new Date().toISOString() }
+    const base = { titulo: t, projetoId: proj || '', outrosProjetos: proj ? outros.filter((x) => x !== proj) : [], prio: prioN || 0, prazo: prazo || '', prioridade: pri, feita: false, estimativa: est || 0, descricao: desc.trim(), subtarefas: topicos, fotos, criadoEm: new Date().toISOString() }
     if (quando === 'entrada') Object.assign(base, { entrada: true, data: null })
     else if (quando === 'semana') Object.assign(base, { data: null, semana: segunda(padrao.data || hoje()) })
     else if (quando === 'planejar') Object.assign(base, { data: null, semana: null })
@@ -385,9 +400,10 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
       {tipo === 'recado' ? <FormRecado onFeito={onFechar} padrao={{ texto: titulo, quando: padrao.quando === 'hoje' ? 'hoje' : padrao.quando === 'data' ? 'data' : 'sem', data: padrao.data }} /> : (
       <form onSubmit={salvar}>
         <div className="field"><label htmlFor="nt-t">O que precisa ser feito?</label><input type="text" id="nt-t" autoFocus autoComplete="off" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Produção PZ" /></div>
-        {!mais ? <button type="button" className="btn sm" style={{ marginBottom: 14 }} onClick={() => setMais(true)}><Ico n="plus" /> Descrição e lista de tópicos</button> : <>
+        {!mais ? <button type="button" className="btn sm" style={{ marginBottom: 14 }} onClick={() => setMais(true)}><Ico n="plus" /> Descrição, tópicos e fotos</button> : <>
           <div className="field"><label htmlFor="nt-d">Descrição</label><textarea id="nt-d" value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
           <div className="field"><label>Lista de tópicos</label><Topicos lista={topicos} onChange={setTopicos} /></div>
+          <div className="field"><label>Fotos <span className="small muted" style={{ fontWeight: 400 }}>(ex.: QR code, código de barras)</span></label><Fotos lista={fotos} onChange={setFotos} /></div>
         </>}
         {fixo ? (subsFixo.length > 0 && (
           <div className="field"><label>Subprojeto <span className="small muted" style={{ fontWeight: 400 }}>· em {nomeCurto(fixo)}</span></label>
@@ -564,4 +580,13 @@ export function Mapa({ onFechar, ir }) {
       <button className="btn sm" style={{ marginTop: 14 }} onClick={() => vai('ajustes')}><Ico n="ajustes" s={15} /> Ajustes e backup</button>
     </Sheet>
   )
+}
+
+/** Atalho na linha da tarefa: abre a primeira foto em tela cheia. */
+function FotoRapida({ src, n }) {
+  const [ver, setVer] = useState(false)
+  return <>
+    <button type="button" className="foto-rapida" onClick={(e) => { e.stopPropagation(); setVer(true) }} aria-label="Ver a foto da tarefa"><Img src={src} />{n > 1 && <b>{n}</b>}</button>
+    {ver && <VerFoto src={src} onFechar={() => setVer(false)} />}
+  </>
 }

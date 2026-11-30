@@ -49,6 +49,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-11-30 | **Cardápio da semana** em Refeições (café, almoço, lanche, jantar por dia; receita ou texto; repetir em vários dias; ingredientes da semana para a lista, cada receita uma vez); timer com pausa de 10 ou 15 min; Pausas de 10 min sobem em Hoje | Pedido da usuária |
 | 2026-11-30 | No “Bom dia” de Hoje, a frase sai e a foto única vira as **3 metas do ciclo atual**, cada uma com sua foto (editáveis ali ou na página do Ciclo); “Pausas de 10 min” passam a se chamar **Tarefas de 10 min** | Pedido da usuária |
 | 2026-12-01 | Timer não começa o próximo período sozinho: ao fim, toca um alarme e a usuária escolhe tarefa de 10 min (10/15), pausa para descanso (5/10/15/20), mais um foco ou encerrar. Avisos com a tela bloqueada por notificação (Web Push, app instalado na tela de início); a tela fica acesa enquanto o timer corre. “Escolher para o dia” e “Ideias” viram uma lista só | Pedido da usuária |
+| 2026-12-01 | Fotos ao criar tarefa e nos recados (ex.: QR code de devolução), abrindo em tela cheia com fundo branco; em Hoje, tocar num dos próximos 6 dias abre as tarefas e recados daquele dia (tocar na tarefa edita); timer começa também por tarefa de casa ou descanso | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

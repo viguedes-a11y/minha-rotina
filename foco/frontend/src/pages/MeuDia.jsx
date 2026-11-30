@@ -5,8 +5,8 @@ import { useStore } from '../store'
 import { acoes, pausaPreferida } from '../timer'
 import { usePausasDoDia } from './Pausas'
 import { EditarRecado, LinhaRecado, recadosDoDia } from '../recados'
-import { Ico, Seg, Sheet, corBloco, corVars, nomeCurto } from '../ui'
-import { DSEM3, RITMO, addD, curto, feitaEm, fmtMin, hhmm, hoje, idsDoProjeto, minutosAgora, novoId, pomodorosDoBloco, porPrio, segunda, somaEstimativa, tarefaNoProjeto, tarefasDoDia } from '../util'
+import { EditarTarefa, Ico, Seg, Sheet, TaskRow, corBloco, corVars, nomeCurto } from '../ui'
+import { DSEM, DSEM3, RITMO, addD, curto, feitaEm, fmtMin, hhmm, hoje, idsDoProjeto, minutosAgora, novoId, pomodorosDoBloco, porPrio, segunda, somaEstimativa, tarefaNoProjeto, tarefasDoDia } from '../util'
 
 const inicioSessao = (s) => { if (!s.criadoEm) return null; const d = new Date(s.criadoEm); return d.getHours() * 60 + d.getMinutes() - (+s.min || 0) }
 const somaMin = (ss) => ss.reduce((n, s) => n + (+s.min || 0), 0)
@@ -275,6 +275,7 @@ export function SemanaFoco({ data }) {
 /** Visão geral dos próximos 6 dias: prioridades, tarefas, tempo e pomodoros planejados. */
 export function ProximosDias({ onDia }) {
   const { lista } = useStore()
+  const [aberto, setAberto] = useState(null)
   const tarefas = lista('tarefa')
   const blocos = lista('bloco')
   const dias = Array.from({ length: 6 }, (_, i) => addD(hoje(), i + 1))
@@ -286,7 +287,7 @@ export function ProximosDias({ onDia }) {
         const pomos = blocos.filter((b) => b.data === d).reduce((n, b) => n + pomodorosDoBloco(b).length, 0)
         const min = somaEstimativa(ts)
         return (
-          <button key={d} className="md-pd" onClick={() => onDia(d)}>
+          <button key={d} className="md-pd" onClick={() => setAberto(d)}>
             <span className="md-pd-d"><b>{DSEM3[new Date(d + 'T12:00').getDay()]}</b><span className="num">{new Date(d + 'T12:00').getDate()}</span></span>
             <span className="md-pd-c">
               {ts.length ? ts.slice(0, 3).map((t) => <span key={t.id} className={'md-pd-t' + (t.prioridade ? ' pri' : '')}>{t.prioridade ? '★ ' : ''}{t.titulo}</span>) : <span className="small muted">Nada planejado</span>}
@@ -296,6 +297,7 @@ export function ProximosDias({ onDia }) {
           </button>
         )
       })}</div>
+      {aberto && <DiaJanela d={aberto} onFechar={() => setAberto(null)} onVerDia={() => { setAberto(null); onDia(aberto) }} />}
     </>
   )
 }
@@ -322,5 +324,29 @@ function RecadosNoBloco({ data }) {
       {semDia > 0 && <a className="small" href="#recados">+ {semDia} recado{semDia > 1 ? 's' : ''} sem dia ›</a>}
       {abrir && <EditarRecado r={abrir} onFechar={() => setAbrir(null)} />}
     </>
+  )
+}
+
+/** Janela de um dia: tarefas (tocar abre para editar) e recados; atalho para abrir o dia inteiro. */
+function DiaJanela({ d, onFechar, onVerDia }) {
+  const { lista } = useStore()
+  const [editar, setEditar] = useState(null)
+  const [recado, setRecado] = useState(null)
+  const ts = tarefasDoDia(lista('tarefa'), d).sort((a, b) => Number(!!b.prioridade) - Number(!!a.prioridade))
+  const rs = lista('recado').filter((r) => !r.feito && r.data === d)
+  const nome = `${DSEM[new Date(d + 'T12:00').getDay()]}, ${curto(d)}`
+  if (editar) return <EditarTarefa t={editar} onFechar={() => setEditar(null)} />
+  if (recado) return <EditarRecado r={recado} onFechar={() => setRecado(null)} />
+  return (
+    <Sheet titulo={nome} onFechar={onFechar}>
+      <h2 style={{ marginTop: 0 }}>Tarefas <span className="aux">{ts.length}</span></h2>
+      {ts.length ? <div className="listcard"><ul className="tasks">{ts.map((t) => <TaskRow key={t.id} t={t} data={d} onAbrir={setEditar} />)}</ul></div>
+        : <p className="small muted">Nenhuma tarefa neste dia.</p>}
+      {rs.length > 0 && <>
+        <h2>Recados <span className="aux">{rs.length}</span></h2>
+        <div className="listcard"><ul className="recados">{rs.map((r) => <LinhaRecado key={r.id} r={r} onAbrir={setRecado} semData />)}</ul></div>
+      </>}
+      <div className="navrow"><span /><button className="btn pri" onClick={onVerDia}>Ver o dia inteiro</button></div>
+    </Sheet>
   )
 }
