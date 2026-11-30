@@ -21,7 +21,7 @@ import Cozinha, { MelhoriasCasa } from './pages/Cozinha'
 import { hms, mmss, registrarPomodoro, registrarTempo, useTimer } from './timer'
 import { pomodorosDoBloco } from './util'
 
-const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'DRD', pausas: 'Pausas de 10 min', refeicoes: 'Refeições', casa: 'Melhorias casa', diaadia: 'Melhorias casa', marmitas: 'Refeições', compras: 'Lista de compras', recados: 'Recados', listas: 'Listas', insights: 'Insights' }
+const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'DRD', pausas: 'Tarefas de 10 min', refeicoes: 'Refeições', casa: 'Melhorias casa', diaadia: 'Melhorias casa', marmitas: 'Refeições', compras: 'Lista de compras', recados: 'Recados', listas: 'Listas', insights: 'Insights' }
 const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada, padroes: Padroes, pausas: Pausas, refeicoes: Cozinha, casa: MelhoriasCasa, diaadia: MelhoriasCasa, marmitas: Cozinha, compras: (props) => <Cozinha aba="compras" {...props} />, recados: Recados, listas: Listas, insights: Insights }
 const rotaAtual = () => { const h = location.hash.slice(1); if (h.startsWith('p-')) return 'projeto'; return ROTAS[h] ? h : 'hoje' }
 PAGINAS.projeto = (props) => <Projeto key={location.hash} id={decodeURIComponent(location.hash.slice(3))} {...props} />
@@ -101,7 +101,7 @@ function Casca({ onSair }) {
         <div className="sep" />
         {it('habitos')}{it('revisao')}
         <a className="navi" href="#padroes" aria-current={rota === 'padroes' ? 'page' : undefined}><Ico n="semana" /><span>DRD · blocos de tempo</span></a>
-        <a className="navi" href="#pausas" aria-current={rota === 'pausas' ? 'page' : undefined}><Ico n="habitos" /><span>Pausas de 10 min</span></a>
+        <a className="navi" href="#pausas" aria-current={rota === 'pausas' ? 'page' : undefined}><Ico n="habitos" /><span>Tarefas de 10 min</span></a>
         <a className="navi" href="#recados" aria-current={rota === 'recados' ? 'page' : undefined}><Ico n="recado" /><span>Recados</span></a>
         <a className="navi" href="#refeicoes" aria-current={['refeicoes', 'marmitas'].includes(rota) ? 'page' : undefined}><Ico n="receita" /><span>Refeições</span></a>
         <a className="navi" href="#casa" aria-current={['casa', 'diaadia'].includes(rota) ? 'page' : undefined}><Ico n="casa" /><span>Melhorias casa</span></a>
@@ -156,5 +156,5 @@ function PilulaTimer({ oculta }) {
   const tempo = crono ? hms(t.corrido) : mmss(t.resta)
   useEffect(() => { document.title = t.rodando ? `${tempo} · ${t.fase === 'trabalho' ? (t.tarefaTitulo || 'Foco') : 'Pausa'}` : 'Foco' })
   if (!t.rodando || oculta) return null
-  return <a className={'tpill ' + (t.fase === 'casa' ? 'casa' : '')} href="#hoje">⏱ <b className="num">{tempo}</b> {t.fase === 'trabalho' ? (t.tarefaTitulo || 'foco') : 'pausa de casa'}{t.pausadoEm ? ' · pausado' : ''}</a>
+  return <a className={'tpill ' + (t.fase === 'casa' ? 'casa' : '')} href="#hoje">⏱ <b className="num">{tempo}</b> {t.fase === 'trabalho' ? (t.tarefaTitulo || 'foco') : 'tarefa de 10 min'}{t.pausadoEm ? ' · pausado' : ''}</a>
 }

@@ -1,4 +1,4 @@
-// Cartão do modo foco: 30 min de trabalho numa tarefa + 10 min de pausa de casa.
+// Cartão do modo foco: 30 min de trabalho numa tarefa + 10 min para uma tarefa da casa.
 import { useState } from 'react'
 import { useStore } from './store'
 import { acoes, duracao, guardarModo, guardarPausa, hms, mmss, modoPreferido, pausaPreferida, useTimer } from './timer'
@@ -51,7 +51,7 @@ export function CartaoFoco() {
           <div className="chips">{[5, 10, 15].map((m) => <button key={m} className="chip" aria-pressed={casa === m} onClick={() => setCasa(m)}>{m} min</button>)}</div>
         </div>
         <button className="btn pri" style={{ justifyContent: 'center', width: '100%', marginTop: 6 }} onClick={() => acoes.focar(achar(sel), trab, casa)}><Ico n="play" /> Começar foco</button>
-        <p className="small muted" style={{ margin: 0 }}>Depois de {trab} min vem uma pausa de {casa} min para a casa{proxima ? ` (${proxima.nome})` : ''}. O tempo trabalhado fica registrado na tarefa.</p>
+        <p className="small muted" style={{ margin: 0 }}>Depois de {trab} min vêm {casa} min para uma tarefa da casa{proxima ? ` (${proxima.nome})` : ''}. O tempo trabalhado fica registrado na tarefa.</p>
       </div>
     )
   }
@@ -59,7 +59,7 @@ export function CartaoFoco() {
   return (
     <div className={'card crono ' + (emCasa ? 'casa' : '')}>
       <div className="row-actions" style={{ justifyContent: 'space-between' }}>
-        <span className="eyebrow">{emCasa ? 'Pausa de casa' : 'Focando · ciclo ' + t.ciclo}</span>
+        <span className="eyebrow">{emCasa ? 'Tarefa de 10 min' : 'Focando · ciclo ' + t.ciclo}</span>
         {t.pausadoEm > 0 && <span className="small muted">pausado</span>}
       </div>
       {!emCasa && (trocando || !t.tarefaId
@@ -69,7 +69,7 @@ export function CartaoFoco() {
       <div className="bar a-fin" style={{ height: 6 }}><i style={{ width: pct + '%' }} /></div>
       <p className="crono-prox">
         {emCasa ? (proxima ? <>Agora: <b>{proxima.nome}</b></> : 'Levante, respire e cuide da casa.')
-          : proxima ? <>Na próxima pausa: <b>{proxima.nome}</b></> : <span className="muted small">Sem pausas escolhidas para hoje (<a href="#pausas">escolher</a>).</span>}
+          : proxima ? <>Depois do foco: <b>{proxima.nome}</b></> : <span className="muted small">Sem tarefas de 10 min para hoje (<a href="#pausas">escolher</a>).</span>}
       </p>
       <div className="row-actions">
         {t.pausadoEm ? <button className="btn pri" onClick={acoes.continuar}><Ico n="play" /> Continuar</button> : <button className="btn" onClick={acoes.pausar}>Pausar</button>}

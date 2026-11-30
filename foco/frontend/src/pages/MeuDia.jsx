@@ -189,9 +189,9 @@ export function EditarPomodoro({ s, onFechar }) {
         <button className="btn sm" type="submit"><Ico n="plus" /> Criar</button>
       </form>
       {s.slot.pausaFim > s.slot.fim && <>
-        <h2>Pausa de {s.slot.pausaFim - s.slot.fim} min depois</h2>
+        <h2>Tarefa de {s.slot.pausaFim - s.slot.fim} min depois</h2>
         {P.itens.length ? <div className="chips">{P.itens.map((x) => <button key={x.id} type="button" className="chip" aria-pressed={pm.pausaId === x.id} onClick={() => escolherPausa(x.id)}>{x.nome}</button>)}</div>
-          : <p className="small muted">Sua lista de pausas está vazia. <a href="#pausas">Montar a lista</a>.</p>}
+          : <p className="small muted">Sua lista de tarefas de 10 min está vazia. <a href="#pausas">Montar a lista</a>.</p>}
       </>}
       <div className="navrow">
         <button className="btn" onClick={() => { gravar({ feito: !pm.feito }); onFechar() }}><Ico n="check" s={13} /> {pm.feito ? 'Desmarcar feito' : 'Marcar como feito'}</button>

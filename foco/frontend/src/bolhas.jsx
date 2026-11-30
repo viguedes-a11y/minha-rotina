@@ -9,7 +9,7 @@ const ATALHOS = [
   ['#listas', '/fotos/livros.jpg', 'Listas'],
   ['#compras', '/fotos/mesa.jpg', 'Lista de compras'],
   ['#refeicoes', '/fotos/salada.jpg', 'Refeições'],
-  ['#pausas', '/fotos/lavanda.jpg', 'Pausas de 10 min'],
+  ['#pausas', '/fotos/lavanda.jpg', 'Tarefas de 10 min'],
 ]
 
 export function Bolhas() {

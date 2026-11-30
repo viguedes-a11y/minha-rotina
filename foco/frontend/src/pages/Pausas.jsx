@@ -45,7 +45,7 @@ export default function Pausas({ onMapa }) {
     if (vagas.some((v) => v.pausaId === id)) return
     const agora = data === hoje() ? minutosAgora() : 0
     const livre = vagas.find((v) => !v.pausaId && v.hora + 10 > agora)
-    if (livre) { marcarVaga(livre, id); toast(`“${nome}” na pausa das ${hhmm(livre.hora)}`) }
+    if (livre) { marcarVaga(livre, id); toast(`“${nome}” no intervalo das ${hhmm(livre.hora)}`) }
     else toast(`“${nome}” no dia`)
   }
   function tirarDoDia(id) {
@@ -64,7 +64,7 @@ export default function Pausas({ onMapa }) {
 
   return (
     <>
-      <Head eyebrow="Ritmo 30 + 10" titulo="Pausas de 10 min" q="Casa em ordem, mente descansada" onMapa={onMapa} />
+      <Head eyebrow="Ritmo 30 + 10" titulo="Tarefas de 10 min" q="Casa em ordem, mente descansada" onMapa={onMapa} />
       <div className="toolbar" style={{ marginTop: -6, justifyContent: 'space-between' }}>
         <span className="small muted">{data === hoje() ? 'Hoje · ' : ''}{longo(data)}</span>
         <div className="daynav">
@@ -76,8 +76,8 @@ export default function Pausas({ onMapa }) {
 
       {data === hoje() && <CartaoFoco />}
 
-      <h2>Pausas do dia <span className="aux">{feitasN} de {P.sel.length} feitas{P.sel.length ? ` · ${P.sel.length * 10} min` : ''}</span></h2>
-      {vagas.length > 0 && <p className="small muted" style={{ margin: '-4px 0 10px' }}>{vagas.length} pausas nos pomodoros deste dia{livresN ? ` · ${livresN} livre${livresN > 1 ? 's' : ''}. O que você escolher entra na próxima pausa livre.` : ' · todas preenchidas. Novas escolhas ficam como extra.'}</p>}
+      <h2>Tarefas do dia <span className="aux">{feitasN} de {P.sel.length} feitas{P.sel.length ? ` · ${P.sel.length * 10} min` : ''}</span></h2>
+      {vagas.length > 0 && <p className="small muted" style={{ margin: '-4px 0 10px' }}>{vagas.length} intervalos entre os pomodoros deste dia{livresN ? ` · ${livresN} livre${livresN > 1 ? 's' : ''}. O que você escolher entra no próximo intervalo livre.` : ' · todos preenchidos. Novas escolhas ficam como extra.'}</p>}
       {doDia.length ? (
         <ul className="log">
           {doDia.map((x, i) => { const f = P.feitas.includes(x.id); const h = horaDe(x.id); return (
@@ -88,7 +88,7 @@ export default function Pausas({ onMapa }) {
               <button className={`rchk ${f ? 'v2' : ''}`} onClick={() => P.alternar(x.id)} aria-label={'Feito: ' + x.nome}>{f && <Ico n="check" s={11} />}</button>
             </li>) })}
         </ul>
-      ) : <div className="vazio">Nenhuma pausa escolhida para este dia.<span className="small">Toque nas tarefas abaixo para colocar no dia.</span></div>}
+      ) : <div className="vazio">Nenhuma tarefa escolhida para este dia.<span className="small">Toque nas tarefas abaixo para colocar no dia.</span></div>}
 
       <h2>Escolher para o dia <span className="aux">toque para adicionar</span></h2>
       <div className="chips">
@@ -115,7 +115,7 @@ export default function Pausas({ onMapa }) {
           </ul>}
         </div>
       )}
-      <p className="small muted" style={{ marginTop: 22 }}>Seu ritmo: 30 minutos de trabalho e 10 minutos de casa. As pausas escolhidas aparecem também no painel de Hoje.</p>
+      <p className="small muted" style={{ marginTop: 22 }}>Seu ritmo: 30 minutos de trabalho e 10 minutos de casa. As tarefas escolhidas aparecem também em Hoje e entram nos intervalos dos pomodoros.</p>
     </>
   )
 }

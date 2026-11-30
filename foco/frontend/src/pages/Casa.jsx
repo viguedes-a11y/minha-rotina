@@ -79,7 +79,7 @@ export default function Casa() {
           <p className="small muted" style={{ margin: '8px 0 0' }}>Ao renomear um cômodo, os itens anotados com o nome antigo continuam com ele.</p>
         </div>
       )}
-      <p className="small muted" style={{ marginTop: 18 }}>Os itens da casa também aparecem em Semana › Blocos › A planejar, para você colocar num dia. Tarefas rápidas de 10 min ficam em <a href="#pausas">Pausas de 10 min</a>.</p>
+      <p className="small muted" style={{ marginTop: 18 }}>Os itens da casa também aparecem em Semana › Blocos › A planejar, para você colocar num dia. Tarefas rápidas de 10 min ficam em <a href="#pausas">Tarefas de 10 min</a>.</p>
 
       {novo && <NovoItem padrao={novo} comodos={comodos} onFechar={() => setNovo(null)} />}
       {editando && <EditarTarefa t={editando} onFechar={() => setEditando(null)} />}
