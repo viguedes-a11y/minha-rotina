@@ -2,7 +2,7 @@
 // tarefa e a sua pausa), últimas sessões, para onde foi o tempo, a semana e os próximos 6 dias.
 import { useState } from 'react'
 import { useStore } from '../store'
-import { acoes } from '../timer'
+import { acoes, pausaPreferida } from '../timer'
 import { usePausasDoDia } from './Pausas'
 import { EditarRecado, LinhaRecado, recadosDoDia } from '../recados'
 import { Ico, Seg, Sheet, corBloco, corVars, nomeCurto } from '../ui'
@@ -195,7 +195,7 @@ export function EditarPomodoro({ s, onFechar }) {
       </>}
       <div className="navrow">
         <button className="btn" onClick={() => { gravar({ feito: !pm.feito }); onFechar() }}><Ico n="check" s={13} /> {pm.feito ? 'Desmarcar feito' : 'Marcar como feito'}</button>
-        {ehHoje && !pm.feito && <button className="btn pri" onClick={() => { acoes.focar(atual && !atual.feita ? atual : null, RITMO.trab, RITMO.pausa, { blocoId: b.id, i }); onFechar(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><Ico n="play" /> Começar agora</button>}
+        {ehHoje && !pm.feito && <button className="btn pri" onClick={() => { acoes.focar(atual && !atual.feita ? atual : null, RITMO.trab, pausaPreferida(), { blocoId: b.id, i }); onFechar(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><Ico n="play" /> Começar agora</button>}
       </div>
     </Sheet>
   )

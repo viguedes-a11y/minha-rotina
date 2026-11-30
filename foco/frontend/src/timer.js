@@ -38,6 +38,8 @@ export function decorrido(s, agora = Date.now()) { return s.inicio ? Math.max(0,
 export const hms = (ms) => { const t = Math.floor(ms / 1000); const h = Math.floor(t / 3600); return (h ? h + ':' : '') + String(Math.floor((t % 3600) / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') }
 /** Modo preferido no aparelho: 'pomodoro' (30/10) ou 'cronometro' (sem pausas). */
 export const modoPreferido = () => { try { return localStorage.getItem('foco.modoTimer') || 'pomodoro' } catch { return 'pomodoro' } }
+export const pausaPreferida = () => { try { return +localStorage.getItem('foco.pausa') || 10 } catch { return 10 } }
+export const guardarPausa = (m) => { try { localStorage.setItem('foco.pausa', String(m)) } catch { /* sem armazenamento */ } }
 export const guardarModo = (m) => { try { localStorage.setItem('foco.modoTimer', m) } catch { /* sem armazenamento */ } }
 export const mmss = (ms) => { const t = Math.ceil(ms / 1000); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') }
 
@@ -92,13 +94,15 @@ export const acoes = {
       tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '', pomo: null, proxPomo: null })
   },
   /** Começa no modo preferido do aparelho. */
-  comecar(tarefa) { if (modoPreferido() === 'cronometro') acoes.cronometro(tarefa); else acoes.focar(tarefa) },
+  comecar(tarefa) { if (modoPreferido() === 'cronometro') acoes.cronometro(tarefa); else acoes.focar(tarefa, 30, pausaPreferida()) },
   /** Troca a tarefa sem reiniciar o relógio (o tempo até aqui fica na tarefa anterior). */
   trocarTarefa(tarefa) {
     const s = ler()
     contabilizar(s)
     gravar({ ...s, contaDesde: Date.now(), tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '' })
   },
+  /** Muda a duração da pausa (10 ou 15 min) sem parar o timer. */
+  mudarPausa(min) { const s = ler(); gravar({ ...s, casa: min }) },
   pausar() { const s = ler(); if (s.rodando && !s.pausadoEm) gravar({ ...s, pausadoEm: Date.now() }) },
   continuar() {
     const s = ler()

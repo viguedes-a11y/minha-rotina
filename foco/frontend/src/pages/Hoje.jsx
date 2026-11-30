@@ -114,6 +114,7 @@ export default function Hoje({ onMapa, ir }) {
         <section className="md-c">
           <div className="md-recados"><CartaoRecados data={data} /></div>
           <Cuidados data={data} recorrentes={doDia.filter((t) => t.recorrencia)} />
+          <PausasHoje data={data} />
           <div className="so-celular"><UltimasSessoes data={data} /></div>
           <OndeFoi data={data} />
           <SemanaFoco data={data} />
@@ -129,7 +130,6 @@ export default function Hoje({ onMapa, ir }) {
         </div>
 
         <aside className="col">
-          <PausasHoje data={data} />
           <Mural visao={visao} />
           <p className="script mural-cap">foco no que importa ♡</p>
           <Marcos />

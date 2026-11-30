@@ -28,7 +28,7 @@ export default function Projetos({ onMapa }) {
       <div className="especiais">
         <a className="especial" href="#refeicoes">
           <Img src="/fotos/salada.jpg" />
-          <div className="t"><span className="eyebrow">Dia a dia</span><b>Refeições</b><span className="small muted">Receitas e lista de compras</span></div>
+          <div className="t"><span className="eyebrow">Dia a dia</span><b>Refeições</b><span className="small muted">Cardápio da semana, receitas e compras</span></div>
           <Ico n="right" />
         </a>
         <a className="especial" href="#recados">

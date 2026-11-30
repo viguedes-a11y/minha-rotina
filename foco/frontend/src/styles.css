@@ -953,3 +953,20 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .sd-dir{font-weight:600;color:var(--brand)}
 .sd-dir.descer{color:var(--vida-d)}
 .sheet.alto{min-height:86vh;min-height:86dvh}
+.pausa-esc{display:flex;align-items:center;justify-content:center;gap:6px}
+.pausa-esc .chip{padding:5px 12px;font-size:13px}
+
+/* Cardápio da semana */
+.cardapio{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+@media (min-width:700px){.cardapio{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1180px){.cardapio{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.cd-dia{padding:10px 12px}
+.cd-dia.hoje{border-color:var(--brand)}
+.cd-cab{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.cd-cab b{font-family:var(--serif);font-size:20px;font-weight:500}
+.cd-hoje{margin-left:auto;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--brand)}
+.cd-ref{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:baseline;width:100%;text-align:left;padding:7px 0;border-top:1px dashed var(--line);cursor:pointer}
+.cd-l{font-size:12px;color:var(--ink-3)}
+.cd-v{font-size:14.5px;overflow:hidden;text-overflow:ellipsis}
+.cd-v.cd-nada{color:var(--ink-3)}
+.cd-receitas{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto}

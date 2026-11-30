@@ -1,7 +1,7 @@
 // Cartão do modo foco: 30 min de trabalho numa tarefa + 10 min de pausa de casa.
 import { useState } from 'react'
 import { useStore } from './store'
-import { acoes, duracao, guardarModo, hms, mmss, modoPreferido, useTimer } from './timer'
+import { acoes, duracao, guardarModo, guardarPausa, hms, mmss, modoPreferido, pausaPreferida, useTimer } from './timer'
 import { RITMO, fmtMin, hhmm, hoje, tarefasDoDia } from './util'
 import { Ico, OpcoesProjeto, Seg } from './ui'
 import { usePausasDoDia } from './pages/Pausas'
@@ -109,6 +109,12 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   const [escolha, setEscolha] = useState('')
   const [trocando, setTrocando] = useState(false)
   const [modo, setModoSt] = useState(modoPreferido)
+  const [pausa, setPausaSt] = useState(pausaPreferida)
+  const setPausa = (m) => { setPausaSt(m); guardarPausa(m); if (t.rodando && t.modo !== 'cronometro') acoes.mudarPausa(m) }
+  const escolhaPausa = (
+    <div className="pausa-esc"><span className="small muted">pausa</span>
+      {[10, 15].map((m) => <button key={m} type="button" className="chip" aria-pressed={(t.rodando && t.modo !== 'cronometro' ? t.casa : pausa) === m} onClick={() => setPausa(m)}>{m} min</button>)}</div>
+  )
   const setModo = (m) => { setModoSt(m); guardarModo(m) }
   const tarefa = t.tarefaId ? lista('tarefa').find((x) => x.id === t.tarefaId) : null
   const emCasa = t.rodando && t.fase === 'casa'
@@ -161,7 +167,7 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
       const pm = agora.b.pomos || {}
       if (tk && (!agora.tarefa || agora.tarefa.id !== tk.id)) mudar('bloco', agora.b.id, { pomos: { ...pm, [agora.slot.i]: { ...(pm[agora.slot.i] || {}), tarefaId: tk.id } } })
     }
-    acoes.focar(tk, RITMO.trab, RITMO.pausa, pomo)
+    acoes.focar(tk, RITMO.trab, pausa, pomo)
   }
   const pomoAtual = t.rodando && t.pomo && agora && agora.b && t.pomo.blocoId === agora.b.id ? agora : null
   return (
@@ -189,7 +195,8 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
           {camposNova}
           <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={crono ? () => { let tk = achar(sel); if (nova) { tk = criarNova(); if (!tk) return } acoes.cronometro(tk) } : comecar}>
             <Ico n="play" /> {crono ? 'Começar cronômetro' : `Começar foco de ${RITMO.trab} min`}</button>
-          <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>{crono ? 'Conta o tempo direto, sem pausas, até você parar. O tempo fica na tarefa.' : `Depois vêm ${RITMO.pausa} min de pausa${proxima ? ` (${proxima.nome})` : ''}.`}</p>
+          <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>{crono ? 'Conta o tempo direto, sem pausas, até você parar. O tempo fica na tarefa.' : `Depois vêm ${pausa} min de pausa${proxima ? ` (${proxima.nome})` : ''}.`}</p>
+          {!crono && escolhaPausa}
         </>
       ) : (
         <>
@@ -198,6 +205,7 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
               {nova && <button className="btn sm pri" onClick={() => { const tk = criarNova(); if (tk) { acoes.trocarTarefa(tk); setTrocando(false) } }}>Usar esta tarefa</button>}</div>
             : <div className="anel-tarefa"><span className="small muted">{pomoAtual ? `pomodoro ${pomoAtual.slot.i + 1} · ${pomoAtual.b.nome}` : 'agora'}</span><b>{t.tarefaTitulo}</b>
               {tarefa && (tarefa.tempoGasto || tarefa.estimativa) ? <span className="small muted">⏱ {fmtMin(tarefa.tempoGasto || 0) || '0 min'}{tarefa.estimativa ? ` de ${fmtMin(tarefa.estimativa)}` : ''}</span> : null}</div>)}
+          {!crono && !emCasa && escolhaPausa}
           {emCasa && <div className="anel-tarefa"><span className="small muted">pausa</span><b>{proxima ? proxima.nome : 'Levante, respire e cuide da casa.'}</b></div>}
           <div className="row-actions" style={{ justifyContent: 'center' }}>
             {t.pausadoEm ? <button className="btn sm pri" onClick={acoes.continuar}><Ico n="play" /> Continuar</button> : <button className="btn sm" onClick={acoes.pausar}>Pausar</button>}
