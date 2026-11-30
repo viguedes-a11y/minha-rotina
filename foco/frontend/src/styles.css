@@ -996,3 +996,5 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .casa-lista{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .aviso-link{color:var(--ink-3);text-decoration:underline;text-align:center}
 .tpill.fim{background:var(--brand);color:var(--brand-ink)}
+.modos{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.modos .chip{padding:6px 12px;font-size:13.5px}

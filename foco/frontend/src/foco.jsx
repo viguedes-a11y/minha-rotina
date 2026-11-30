@@ -50,7 +50,13 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   const emDesc = t.rodando && t.fase === 'descanso'
   const fim = !t.rodando && t.terminou
   const crono = t.rodando ? t.modo === 'cronometro' : modo === 'cronometro'
-  const total = t.rodando ? duracao(t) : RITMO.trab * 60000
+  const casaHoje = P.sel.filter((x) => !P.feitas.includes(x.id))
+  // Começar direto por uma tarefa de casa (10/15) ou por um descanso (5–20), sem foco antes.
+  const [minCasa, setMinCasa] = useState(pausaPreferida)
+  const [minDesc, setMinDesc] = useState(10)
+  const iniCasa = !t.rodando && !t.terminou && modo === 'casa'
+  const iniDesc = !t.rodando && !t.terminou && modo === 'descanso'
+  const total = t.rodando ? duracao(t) : (iniCasa ? minCasa : iniDesc ? minDesc : RITMO.trab) * 60000
   const resta = t.rodando ? t.resta : total
   const frac = crono ? (t.rodando ? (t.corrido % 3600000) / 3600000 : 0) : t.rodando ? 1 - resta / total : 0
   const R = 74, C = 2 * Math.PI * R
@@ -101,8 +107,7 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
     acoes.focar(tk, RITMO.trab, pausaPreferida(), pomo)
   }
   const pomoAtual = t.rodando && t.pomo && agora && agora.b && t.pomo.blocoId === agora.b.id ? agora : null
-  const casaHoje = P.sel.filter((x) => !P.feitas.includes(x.id))
-  const rotulo = crono ? 'cronômetro · sem pausas' : emCasa ? `tarefa de casa · ${t.casa} min` : emDesc ? `pausa · ${t.descanso} min` : fim ? 'terminou' : `foco · ${t.rodando ? t.trab : RITMO.trab} min`
+  const rotulo = crono ? 'cronômetro · sem pausas' : emCasa || iniCasa ? `tarefa de casa · ${emCasa ? t.casa : minCasa} min` : emDesc || iniDesc ? `descanso · ${emDesc ? t.descanso : minDesc} min` : fim ? 'terminou' : `foco · ${t.rodando ? t.trab : RITMO.trab} min`
   return (
     <div className={'card anel-card ' + (emCasa ? 'casa' : emDesc ? 'descanso' : fim ? 'fim' : '')}>
       <div className="anel" aria-live="polite">
@@ -132,7 +137,20 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
         </div>
       ) : !t.rodando ? (
         <>
-          <Seg itens={[['pomodoro', `Foco ${RITMO.trab} min`], ['cronometro', 'Cronômetro']]} valor={modo} onChange={setModo} />
+          <div className="modos">{[['pomodoro', `Foco ${RITMO.trab} min`], ['casa', 'Tarefa de casa'], ['descanso', 'Descanso'], ['cronometro', 'Cronômetro']].map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={modo === k} onClick={() => setModo(k)}>{l}</button>)}</div>
+          {iniCasa ? (
+            <>
+              <div className="chips" style={{ justifyContent: 'center' }}>{[10, 15].map((m) => <button key={m} type="button" className="chip" aria-pressed={minCasa === m} onClick={() => setMinCasa(m)}>{m} min</button>)}</div>
+              {casaHoje.length > 0 ? <span className="small muted" style={{ textAlign: 'center' }}>Da sua lista: {casaHoje.slice(0, 3).map((x) => x.nome).join(', ')}</span>
+                : <a className="small" href="#pausas" style={{ textAlign: 'center' }}>escolher as tarefas de 10 min de hoje</a>}
+              <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={() => acoes.seguir('casa', minCasa)}><Ico n="play" /> Começar tarefa de {minCasa} min</button>
+            </>
+          ) : iniDesc ? (
+            <>
+              <div className="chips" style={{ justifyContent: 'center' }}>{[5, 10, 15, 20].map((m) => <button key={m} type="button" className="chip" aria-pressed={minDesc === m} onClick={() => setMinDesc(m)}>{m} min</button>)}</div>
+              <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={() => acoes.seguir('descanso', minDesc)}><Ico n="play" /> Começar descanso de {minDesc} min</button>
+            </>
+          ) : <>
           {!crono && agora && agora.b ? (
             <button className="anel-agora" onClick={() => aoEscolherPomodoro && aoEscolherPomodoro(agora)}>
               <span className="small muted">{agora.pausaAgora ? 'intervalo depois do' : agora.proximo ? `próximo, às ${hhmm(agora.slot.inicio)} ·` : 'agora ·'} pomodoro {agora.slot.i + 1} de {agora.b.nome}</span>
@@ -144,6 +162,7 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
           <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={crono ? () => { let tk = achar(sel); if (nova) { tk = criarNova(); if (!tk) return } acoes.cronometro(tk) } : comecar}>
             <Ico n="play" /> {crono ? 'Começar cronômetro' : `Começar foco de ${RITMO.trab} min`}</button>
           <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>{crono ? 'Conta o tempo direto, sem pausas, até você parar. O tempo fica na tarefa.' : 'Ao terminar, toca um alarme e você escolhe: tarefa de 10 min, pausa ou mais um foco.'}</p>
+          </>}
         </>
       ) : (
         <>
