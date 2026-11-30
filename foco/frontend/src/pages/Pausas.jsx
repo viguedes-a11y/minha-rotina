@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { addD, hhmm, hoje, longo, minutosAgora, pomodorosDoBloco } from '../util'
+import { addD, hoje, longo, pomodorosDoBloco } from '../util'
 import { Head, Ico } from '../ui'
 import { CartaoFoco } from '../foco'
 
@@ -37,16 +37,11 @@ export default function Pausas({ onMapa }) {
   const vagas = []
   for (const b of lista('bloco').filter((x) => x.data === data).sort((x, y) => x.inicio - y.inicio))
     for (const sl of pomodorosDoBloco(b)) if (sl.pausaFim > sl.fim) vagas.push({ b, i: sl.i, hora: sl.fim, pausaId: ((b.pomos || {})[sl.i] || {}).pausaId || '' })
-  const horaDe = (id) => { const v = vagas.find((x) => x.pausaId === id); return v ? v.hora : null }
   const marcarVaga = (v, pausaId) => { const pm = v.b.pomos || {}; mudar('bloco', v.b.id, { pomos: { ...pm, [v.i]: { ...(pm[v.i] || {}), pausaId } } }) }
   /** Põe no dia e, se houver, na próxima pausa livre dos pomodoros. */
   function porNoDia(id, nome) {
     P.escolher(id)
-    if (vagas.some((v) => v.pausaId === id)) return
-    const agora = data === hoje() ? minutosAgora() : 0
-    const livre = vagas.find((v) => !v.pausaId && v.hora + 10 > agora)
-    if (livre) { marcarVaga(livre, id); toast(`“${nome}” no intervalo das ${hhmm(livre.hora)}`) }
-    else toast(`“${nome}” no dia`)
+    toast(`“${nome}” na lista do dia`)
   }
   function tirarDoDia(id) {
     P.tirar(id)
@@ -59,8 +54,7 @@ export default function Pausas({ onMapa }) {
     if (escolherHoje) porNoDia(id, n)
     setNova('')
   }
-  const doDia = [...P.sel].sort((a, b) => (horaDe(a.id) ?? 9999) - (horaDe(b.id) ?? 9999))
-  const livresN = vagas.filter((v) => !v.pausaId).length
+  const doDia = P.sel
 
   return (
     <>
@@ -77,12 +71,10 @@ export default function Pausas({ onMapa }) {
       {data === hoje() && <CartaoFoco />}
 
       <h2>Tarefas do dia <span className="aux">{feitasN} de {P.sel.length} feitas{P.sel.length ? ` · ${P.sel.length * 10} min` : ''}</span></h2>
-      {vagas.length > 0 && <p className="small muted" style={{ margin: '-4px 0 10px' }}>{vagas.length} intervalos entre os pomodoros deste dia{livresN ? ` · ${livresN} livre${livresN > 1 ? 's' : ''}. O que você escolher entra no próximo intervalo livre.` : ' · todos preenchidos. Novas escolhas ficam como extra.'}</p>}
       {doDia.length ? (
         <ul className="log">
-          {doDia.map((x, i) => { const f = P.feitas.includes(x.id); const h = horaDe(x.id); return (
+          {doDia.map((x) => { const f = P.feitas.includes(x.id); return (
             <li key={x.id}>
-              <span className="small muted num" style={{ minWidth: 40 }}>{h != null ? hhmm(h) : vagas.length ? 'extra' : i + 1 + 'º'}</span>
               <span className="n" style={{ textDecoration: f ? 'line-through' : 'none', color: f ? 'var(--ink-3)' : undefined }}>{x.nome}</span>
               <button className="iconbtn" onClick={() => tirarDoDia(x.id)} aria-label={'Tirar ' + x.nome + ' do dia'}><Ico n="trash" s={15} /></button>
               <button className={`rchk ${f ? 'v2' : ''}`} onClick={() => P.alternar(x.id)} aria-label={'Feito: ' + x.nome}>{f && <Ico n="check" s={11} />}</button>
@@ -115,7 +107,7 @@ export default function Pausas({ onMapa }) {
           </ul>}
         </div>
       )}
-      <p className="small muted" style={{ marginTop: 22 }}>Seu ritmo: 30 minutos de trabalho e 10 minutos de casa. As tarefas escolhidas aparecem também em Hoje e entram nos intervalos dos pomodoros.</p>
+      <p className="small muted" style={{ marginTop: 22 }}>Seu ritmo: 30 minutos de trabalho e 10 minutos de casa. As tarefas escolhidas aparecem também em Hoje; no intervalo do foco você escolhe qual fazer.</p>
     </>
   )
 }
