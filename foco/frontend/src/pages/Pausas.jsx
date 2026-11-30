@@ -23,7 +23,7 @@ export function usePausasDoDia(data) {
 }
 
 export default function Pausas({ onMapa }) {
-  const { criar, mudar, lista, toast } = useStore()
+  const { criar, mudar, lista, toast, um } = useStore()
   const [data, setData] = useState(hoje())
   const [nova, setNova] = useState('')
   const [gerenciar, setGerenciar] = useState(false)
@@ -31,7 +31,13 @@ export default function Pausas({ onMapa }) {
   const livres = P.itens.filter((x) => !P.sel.some((s) => s.id === x.id))
   const feitasN = P.sel.filter((x) => P.feitas.includes(x.id)).length
   const nomes = new Set(lista('pausa').map((x) => (x.nome || '').toLowerCase()))
-  const ideias = SUGESTOES.filter((n) => !nomes.has(n.toLowerCase()))
+  // Ideias: lista editável (guardada em config “ideias10”); começa com as sugestões.
+  const cfgIdeias = um('config', 'ideias10')
+  const todasIdeias = cfgIdeias && Array.isArray(cfgIdeias.lista) ? cfgIdeias.lista : SUGESTOES
+  const salvarIdeias = (l) => (cfgIdeias ? mudar('config', 'ideias10', { lista: l }) : criar('config', { id: 'ideias10', lista: l }))
+  const [edIdeias, setEdIdeias] = useState(false)
+  const [novaIdeia, setNovaIdeia] = useState('')
+  const ideias = todasIdeias.filter((n) => !nomes.has(n.toLowerCase()))
 
   // Pausas de 10 min dos pomodoros do dia (blocos do DRD), em ordem de horário.
   const vagas = []
@@ -92,11 +98,25 @@ export default function Pausas({ onMapa }) {
         <button className="btn pri" type="submit"><Ico n="plus" /> Adicionar</button>
       </form>
 
-      {ideias.length > 0 && <>
-        <h2>Ideias <span className="aux">toque para pôr no dia</span></h2>
+      <h2>Ideias <span className="aux">{edIdeias
+        ? <button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setEdIdeias(false)}>Pronto</button>
+        : <>toque para pôr no dia <button className="iconbtn lapis-sec" style={{ verticalAlign: 'middle' }} onClick={() => setEdIdeias(true)} aria-label="Editar ideias" title="Editar ideias"><Ico n="pen" s={13} /></button></>}</span></h2>
+      {edIdeias ? (
+        <div className="card" style={{ padding: 12 }}>
+          <ul className="plain">{todasIdeias.map((n, i) => (
+            <li key={n + i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <input type="text" defaultValue={n} aria-label="Ideia" style={{ flex: 1 }} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== n) salvarIdeias(todasIdeias.map((x, j) => (j === i ? v : x))) }} />
+              <button className="iconbtn" onClick={() => salvarIdeias(todasIdeias.filter((_, j) => j !== i))} aria-label={'Apagar ' + n}><Ico n="trash" s={14} /></button>
+            </li>))}</ul>
+          <form style={{ display: 'flex', gap: 8, marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); const v = novaIdeia.trim(); if (v && !todasIdeias.some((x) => x.toLowerCase() === v.toLowerCase())) salvarIdeias([...todasIdeias, v]); setNovaIdeia('') }}>
+            <input type="text" value={novaIdeia} onChange={(e) => setNovaIdeia(e.target.value)} placeholder="Nova ideia de 10 min" aria-label="Nova ideia" />
+            <button className="btn sm" type="submit"><Ico n="plus" /> Pôr</button>
+          </form>
+        </div>
+      ) : ideias.length > 0 ? <>
         <div className="chips">{ideias.map((n) => <button key={n} className="chip ideia" onClick={() => adicionar(n, true)}><Ico n="plus" s={13} /> {n}</button>)}</div>
         <p className="small muted" style={{ margin: '8px 0 0' }}>Ao tocar, a ideia entra no dia e fica guardada na sua lista para os próximos dias.</p>
-      </>}
+      </> : <p className="small muted">{todasIdeias.length ? 'Todas as ideias já estão na sua lista.' : 'Sem ideias. Toque no lápis para escrever algumas.'}</p>}
 
       {P.itens.length > 0 && (
         <div style={{ marginTop: 22 }}>
