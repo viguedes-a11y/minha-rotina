@@ -5,7 +5,7 @@ import { useStore } from '../store'
 import { acoes, pausaPreferida } from '../timer'
 import { usePausasDoDia } from './Pausas'
 import { EditarRecado, LinhaRecado, recadosDoDia } from '../recados'
-import { Confirmar, EditarTarefa, Ico, Seg, Sheet, TaskRow, corBloco, corVars, nomeCurto, useTarefa } from '../ui'
+import { Confirmar, EditarTarefa, Ico, OpcoesProjeto, Seg, Sheet, TaskRow, corBloco, corVars, nomeCurto, useTarefa } from '../ui'
 import { DSEM, DSEM3, RITMO, addD, curto, feitaEm, fmtMin, hhmm, hoje, idsDoProjeto, minutosAgora, novoId, pomodorosDoBloco, porPrio, segunda, somaEstimativa, tarefaNoProjeto, tarefasDoDia } from '../util'
 
 const inicioSessao = (s) => { if (!s.criadoEm) return null; const d = new Date(s.criadoEm); return d.getHours() * 60 + d.getMinutes() - (+s.min || 0) }
@@ -168,75 +168,63 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
   )
 }
 
-/** Escolher a tarefa e a pausa de um pomodoro. */
+/** Escolher (ou criar) a tarefa de um pomodoro. Escolher ou criar já fecha a janela. */
 export function EditarPomodoro({ s, onFechar }) {
-  const { lista, um, lote, criar, toast } = useStore()
+  const { lista, um, lote, toast } = useStore()
   const b = um('bloco', s.b.id) || s.b
   const i = s.slot.i
   const pm = (b.pomos || {})[i] || {}
   const tarefas = lista('tarefa')
   const projetos = lista('projeto')
-  const P = usePausasDoDia(b.data)
   const [nova, setNova] = useState('')
+  const [proj, setProj] = useState(b.projetoId || '')
   const ehHoje = b.data === hoje()
   const aberta = (t) => t && !t.feita && !t.recorrencia && !t.entrada
-  const doBloco = (b.tarefas || []).map((id) => tarefas.find((t) => t.id === id)).filter(aberta)
-  const ids = b.projetoId ? idsDoProjeto(projetos, b.projetoId) : null
-  const doProjeto = ids ? tarefas.filter((t) => aberta(t) && tarefaNoProjeto(t, ids) && !doBloco.includes(t)).sort(porPrio).slice(0, 15) : []
-  const doDia = tarefasDoDia(tarefas, b.data).filter((t) => aberta(t) && !doBloco.includes(t) && !doProjeto.includes(t))
   const atual = pm.tarefaId ? tarefas.find((t) => t.id === pm.tarefaId) : null
+  const doBloco = (b.tarefas || []).map((id) => tarefas.find((t) => t.id === id)).filter((t) => aberta(t) && (!atual || t.id !== atual.id))
+  const ids = b.projetoId ? idsDoProjeto(projetos, b.projetoId) : null
+  const doProjeto = ids ? tarefas.filter((t) => aberta(t) && tarefaNoProjeto(t, ids) && !doBloco.includes(t) && (!atual || t.id !== atual.id)).sort(porPrio).slice(0, 15) : []
+  const doDia = tarefasDoDia(tarefas, b.data).filter((t) => aberta(t) && !doBloco.includes(t) && !doProjeto.includes(t) && (!atual || t.id !== atual.id))
   const projeto = b.projetoId ? um('projeto', b.projetoId) : null
 
-  function gravar(patch, t) {
-    const dados = { pomos: { ...(b.pomos || {}), [i]: { ...pm, ...patch } } }
+  function usar(t, nova = false) {
     const ops = []
-    if (t && !(b.tarefas || []).includes(t.id)) dados.tarefas = [...(b.tarefas || []), t.id]
-    ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados })
-    if (t && !t.recorrencia && t.data !== b.data) ops.push({ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { data: b.data, semana: null, entrada: false } })
+    if (nova) ops.push({ op: 'criar', tipo: 'tarefa', id: t.id, dados: t })
+    else if (!t.recorrencia && t.data !== b.data) ops.push({ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { data: b.data, semana: null, entrada: false } })
+    ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []).filter((x) => x !== t.id), t.id], pomos: { ...(b.pomos || {}), [i]: { ...pm, tarefaId: t.id } } } })
     lote(ops)
+    toast('“' + t.titulo + '” às ' + hhmm(s.slot.inicio))
+    onFechar()
   }
-  const escolher = (t) => gravar({ tarefaId: t && pm.tarefaId !== t.id ? t.id : '' }, t && pm.tarefaId !== t.id ? t : null)
   function criarTarefa(e) {
     e.preventDefault()
     const titulo = nova.trim()
     if (!titulo) return
-    const id = novoId()
-    const t = { id, titulo, projetoId: b.projetoId || '', area: (projeto && projeto.area) || 'vida', estimativa: RITMO.trab, data: b.data, semana: null, feita: false, prioridade: false, criadoEm: new Date().toISOString() }
-    lote([{ op: 'criar', tipo: 'tarefa', id, dados: t }, { op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []), id], pomos: { ...(b.pomos || {}), [i]: { ...pm, tarefaId: id } } } }])
-    setNova('')
-    toast('Tarefa criada neste pomodoro')
+    const pj = proj ? um('projeto', proj) : null
+    usar({ id: novoId(), titulo, projetoId: proj || '', area: (pj && pj.area) || 'vida', estimativa: RITMO.trab, data: b.data, semana: null, feita: false, prioridade: false, criadoEm: new Date().toISOString() }, true)
   }
-  function escolherPausa(id) {
-    gravar({ pausaId: pm.pausaId === id ? '' : id })
-    if (id && pm.pausaId !== id) P.escolher(id)
-  }
+  const tirar = () => { lote([{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { pomos: { ...(b.pomos || {}), [i]: { ...pm, tarefaId: '' } } } }]); onFechar() }
   const opcao = (t) => (
-    <button key={t.id} type="button" className="pm-opt" aria-pressed={pm.tarefaId === t.id} onClick={() => escolher(t)}>
-      <span>{t.prioridade ? '★ ' : ''}{t.titulo}</span>{t.estimativa > 0 && <span className="small muted">{fmtMin(t.estimativa)}</span>}
+    <button key={t.id} type="button" className="pm-opt" onClick={() => usar(t)}>
+      <span>{t.prio ? 'P' + t.prio + ' · ' : ''}{t.titulo}</span>{t.estimativa > 0 && <span className="small muted">{fmtMin(t.estimativa)}</span>}
     </button>
   )
   return (
-    <Sheet titulo={`Pomodoro ${i + 1} · ${hhmm(s.slot.inicio)}–${hhmm(s.slot.fim)}`} onFechar={onFechar}>
-      <p className="small muted" style={{ marginTop: -6 }}>{b.nome} · {DSEM3[new Date(b.data + 'T12:00').getDay()]} {curto(b.data)}{s.slot.pausaFim > s.slot.fim ? ` · pausa até ${hhmm(s.slot.pausaFim)}` : ''}</p>
-      <h2 style={{ marginTop: 14 }}>O que vou fazer</h2>
+    <Sheet titulo={`${hhmm(s.slot.inicio)}–${hhmm(s.slot.fim)} · ${b.nome}`} onFechar={onFechar}>
+      {atual && <div className="pm-atual"><span className="small muted">Neste horário</span><b>{atual.titulo}</b><button className="tlink small" style={{ textDecoration: 'underline' }} onClick={tirar}>tirar</button></div>}
+      <form className="pm-nova" onSubmit={criarTarefa}>
+        <label className="small" style={{ fontWeight: 600 }} htmlFor="pm-nova">Nova tarefa</label>
+        <input type="text" id="pm-nova" value={nova} onChange={(e) => setNova(e.target.value)} placeholder="O que vai fazer neste horário?" aria-label="Nova tarefa para este pomodoro" />
+        <div className="pm-nova-l"><OpcoesProjeto valor={proj} onChange={setProj} /><button className="btn pri" type="submit"><Ico n="plus" /> Criar</button></div>
+      </form>
+      {(doBloco.length > 0 || doProjeto.length > 0 || doDia.length > 0) && <h2>Ou escolher</h2>}
       <div className="pm-opts">
-        {doBloco.length > 0 && <><span className="sub">Tarefas deste bloco</span>{doBloco.map(opcao)}</>}
+        {doBloco.length > 0 && <><span className="sub">Deste bloco</span>{doBloco.map(opcao)}</>}
         {doProjeto.length > 0 && <><span className="sub">Do projeto {nomeCurto(projeto)}</span>{doProjeto.map(opcao)}</>}
         {doDia.length > 0 && <><span className="sub">Outras tarefas do dia</span>{doDia.map(opcao)}</>}
-        {atual && !doBloco.includes(atual) && !doProjeto.includes(atual) && !doDia.includes(atual) && opcao(atual)}
-        {!doBloco.length && !doProjeto.length && !doDia.length && !atual && <span className="small muted">Nenhuma tarefa aberta. Escreva uma abaixo.</span>}
       </div>
-      <form className="inline" style={{ display: 'flex', gap: 8, marginTop: 8 }} onSubmit={criarTarefa}>
-        <input type="text" value={nova} onChange={(e) => setNova(e.target.value)} placeholder={'Nova tarefa' + (projeto ? ' em ' + nomeCurto(projeto) : '')} aria-label="Nova tarefa para este pomodoro" />
-        <button className="btn sm" type="submit"><Ico n="plus" /> Criar</button>
-      </form>
-      {s.slot.pausaFim > s.slot.fim && <>
-        <h2>Tarefa de {s.slot.pausaFim - s.slot.fim} min depois</h2>
-        {P.itens.length ? <div className="chips">{P.itens.map((x) => <button key={x.id} type="button" className="chip" aria-pressed={pm.pausaId === x.id} onClick={() => escolherPausa(x.id)}>{x.nome}</button>)}</div>
-          : <p className="small muted">Sua lista de tarefas de 10 min está vazia. <a href="#pausas">Montar a lista</a>.</p>}
-      </>}
       <div className="navrow">
-        <button className="btn" onClick={() => { gravar({ feito: !pm.feito }); onFechar() }}><Ico n="check" s={13} /> {pm.feito ? 'Desmarcar feito' : 'Marcar como feito'}</button>
+        <button className="btn" onClick={() => { lote([{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { pomos: { ...(b.pomos || {}), [i]: { ...pm, feito: !pm.feito } } } }]); onFechar() }}><Ico n="check" s={13} /> {pm.feito ? 'Desmarcar feito' : 'Marcar como feito'}</button>
         {ehHoje && !pm.feito && <button className="btn pri" onClick={() => { acoes.focar(atual && !atual.feita ? atual : null, RITMO.trab, pausaPreferida(), { blocoId: b.id, i }); onFechar(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><Ico n="play" /> Começar agora</button>}
       </div>
     </Sheet>
