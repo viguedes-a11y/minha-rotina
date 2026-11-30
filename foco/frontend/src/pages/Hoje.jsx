@@ -49,11 +49,11 @@ export default function Hoje({ onMapa, ir }) {
     <>
       <div className="data-topo"><Head titulo={longo(data)} onMapa={onMapa} /></div>
       <div className="hello" style={{ marginBottom: 30 }}>
-        <div className="foto"><Img src={(visao && visao.fotoPainel) || '/fotos/valencia.jpg'} />
-          <span className="fotoswap"><FotoBotao icone onFoto={(u) => (visao ? mudar('visao', 'principal', { fotoPainel: u }) : criar('visao', { id: 'principal', fotoPainel: u }))} /></span></div>
+        {c.ciclo ? <MetasCiclo ciclo={c.ciclo} /> : (
+          <div className="foto"><Img src={(visao && visao.fotoPainel) || '/fotos/valencia.jpg'} />
+            <span className="fotoswap"><FotoBotao icone onFoto={(u) => (visao ? mudar('visao', 'principal', { fotoPainel: u }) : criar('visao', { id: 'principal', fotoPainel: u }))} /></span></div>)}
         <div className="txt">
           <div className="oi">{saudacao()} <span style={{ fontSize: 20, color: 'var(--ink-2)' }}>♡</span></div>
-          <blockquote>“{(visao && visao.frase) || 'Escolho com calma e levo até o fim o que começo.'}”</blockquote>
           <div className="dchips">
             <a className="dchip link" href="#ciclo" title="Abrir o ciclo">
               <span className="dl">Ciclo atual</span>
@@ -463,6 +463,39 @@ function Ciclos({ slots }) {
           {grupos.map((g) => <li key={g.k} style={corBloco(g.b, um)}><i /><span className="n">{g.nome}</span><span className="num small muted">{g.feitos} de {g.total}</span></li>)}
           <li className="small muted" style={{ display: 'block' }}>Cada pontinho é um pomodoro de 30 + 10 min; fica cheio quando é feito.</li>
         </ul>
+      )}
+    </>
+  )
+}
+
+/** As 3 metas do ciclo atual, cada uma com a sua foto (no lugar da foto única do “Bom dia”). */
+function MetasCiclo({ ciclo }) {
+  const { mudar } = useStore()
+  const [ed, setEd] = useState(null)
+  const metas = ciclo.metas || []
+  const salvar = (lst) => mudar('ciclo', ciclo.id, { metas: lst })
+  return (
+    <>
+      <div className="metas3">
+        {[0, 1, 2].map((i) => { const m = metas[i]; return m ? (
+          <button key={i} className="m3" onClick={() => setEd({ ...m, i })} aria-label={'Meta do ciclo: ' + m.nome}>
+            {m.foto ? <Img src={m.foto} /> : <span className="m3-vazio" />}
+            <span className="m3-n">{(m.nome || '').replace(/-/g, '\u2011')}</span>
+          </button>
+        ) : (
+          <button key={i} className="m3 add" onClick={() => setEd({ nome: '', area: 'vida', progresso: 0, foto: '', i: -1 })} aria-label="Escrever uma meta do ciclo"><Ico n="plus" /><span className="small">meta {i + 1}</span></button>
+        ) })}
+      </div>
+      {ed && (
+        <Sheet titulo={ed.i < 0 ? 'Meta do ciclo' : 'Meta do ciclo'} onFechar={() => setEd(null)}>
+          <div className="field"><label htmlFor="m3-n">Meta</label><input type="text" id="m3-n" value={ed.nome} onChange={(e) => setEd({ ...ed, nome: e.target.value })} placeholder="Ex.: Lançar o e-book" autoFocus /></div>
+          <div className="field"><label>Foto que representa</label><div className="inline">{ed.foto && <Img src={ed.foto} style={{ width: 72, height: 72, borderRadius: 14, objectFit: 'cover' }} />}
+            <FotoBotao onFoto={(u) => setEd({ ...ed, foto: u })} rotulo={ed.foto ? 'Trocar foto' : 'Escolher foto'} estilo={{ border: '1px solid var(--line)' }} /></div></div>
+          <div className="navrow">
+            {ed.i >= 0 ? <button className="btn danger" onClick={() => { salvar(metas.filter((_, j) => j !== ed.i)); setEd(null) }}><Ico n="trash" /> Remover</button> : <span />}
+            <button className="btn pri" onClick={() => { if (!ed.nome.trim()) return; const { i, ...m } = ed; m.nome = m.nome.trim(); salvar(i < 0 ? [...metas, m] : metas.map((x, j) => (j === i ? m : x))); setEd(null) }}>Salvar</button>
+          </div>
+        </Sheet>
       )}
     </>
   )
