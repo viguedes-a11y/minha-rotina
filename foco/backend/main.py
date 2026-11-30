@@ -21,6 +21,7 @@ from sqlalchemy import Column, DateTime, LargeBinary, String, Text, create_engin
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 from .seed import dados_iniciais
+from . import push
 
 load_dotenv()
 
@@ -275,6 +276,8 @@ def confere_tipo(tipo: str):
 def tudo(db: Session = Depends(get_db)):
     saida = {t: [] for t in TIPOS}
     for r in db.execute(select(Registro)).scalars():
+        if r.tipo in OCULTOS:
+            continue
         saida.setdefault(r.tipo, []).append(para_json(r))
     return saida
 
@@ -376,7 +379,7 @@ def ver_foto(fid: str, db: Session = Depends(get_db)):
 # ---------------------------------------------------------------- cópia de segurança
 @app.get("/api/exportar", dependencies=[Depends(exige_login)])
 def exportar(db: Session = Depends(get_db)):
-    registros = [{"id": r.id, "tipo": r.tipo, "dados": json.loads(r.dados)} for r in db.execute(select(Registro)).scalars()]
+    registros = [{"id": r.id, "tipo": r.tipo, "dados": json.loads(r.dados)} for r in db.execute(select(Registro)).scalars() if r.tipo not in OCULTOS]
     fotos = [{"id": f.id, "mime": f.mime, "base64": base64.b64encode(f.dados).decode()} for f in db.execute(select(Foto)).scalars()]
     corpo = json.dumps({"app": "foco", "versao": 1, "exportado": agora().isoformat(), "registros": registros, "fotos": fotos}, ensure_ascii=False)
     nome = f"foco-backup-{agora().strftime('%Y-%m-%d')}.json"
@@ -389,7 +392,7 @@ async def importar(request: Request, db: Session = Depends(get_db)):
     corpo = await request.json()
     if corpo.get("app") != "foco" or not isinstance(corpo.get("registros"), list):
         raise HTTPException(status_code=400, detail="Este arquivo não é uma cópia de segurança do Foco.")
-    db.query(Registro).delete()
+    db.query(Registro).filter(Registro.tipo.notin_(OCULTOS)).delete(synchronize_session=False)
     for r in corpo["registros"]:
         if r.get("tipo") in TIPOS:
             db.add(Registro(id=str(r["id"]), tipo=r["tipo"], dados=json.dumps(r.get("dados") or {}, ensure_ascii=False)))
@@ -398,6 +401,115 @@ async def importar(request: Request, db: Session = Depends(get_db)):
             db.add(Foto(id=f["id"], mime=f.get("mime", "image/jpeg"), dados=base64.b64decode(f["base64"])))
     db.commit()
     return {"ok": True, "registros": len(corpo["registros"])}
+
+
+# ---------------------------------------------------------------- avisos (Web Push)
+# Registros internos que não aparecem em /api/tudo nem na cópia de segurança.
+OCULTOS = {"segredo", "push", "push_agenda"}
+
+
+def _chaves_vapid(db: Session) -> dict:
+    r = db.get(Registro, "vapid")
+    if r:
+        return json.loads(r.dados)
+    k = push.novas_chaves()
+    db.add(Registro(id="vapid", tipo="segredo", dados=json.dumps(k)))
+    db.commit()
+    return k
+
+
+@app.get("/api/push/chave", dependencies=[Depends(exige_login)])
+def push_chave(db: Session = Depends(get_db)):
+    return {"chave": _chaves_vapid(db)["publico"]}
+
+
+@app.post("/api/push/assinar", dependencies=[Depends(exige_login)])
+async def push_assinar(request: Request, db: Session = Depends(get_db)):
+    corpo = await request.json()
+    sub = corpo.get("assinatura") or {}
+    if not sub.get("endpoint") or not (sub.get("keys") or {}).get("p256dh"):
+        raise HTTPException(status_code=400, detail="Assinatura inválida.")
+    rid = "push-" + hashlib.sha256(sub["endpoint"].encode()).hexdigest()[:24]
+    origem = f"{request.headers.get('x-forwarded-proto', request.url.scheme)}://{request.headers.get('host', request.url.netloc)}"
+    dados = json.dumps({"assinatura": sub, "origem": origem, "criadoEm": agora().isoformat()})
+    r = db.get(Registro, rid)
+    if r:
+        r.dados = dados
+    else:
+        db.add(Registro(id=rid, tipo="push", dados=dados))
+    db.commit()
+    _chaves_vapid(db)
+    return {"ok": True}
+
+
+@app.post("/api/push/agendar", dependencies=[Depends(exige_login)])
+async def push_agendar(request: Request, db: Session = Depends(get_db)):
+    corpo = await request.json()
+    rid = "agenda-" + str(corpo.get("id") or "timer")[:40]
+    dados = json.dumps({"quando": int(corpo.get("quando") or 0), "titulo": str(corpo.get("titulo") or "Foco")[:120], "texto": str(corpo.get("texto") or "")[:300]}, ensure_ascii=False)
+    r = db.get(Registro, rid)
+    if r:
+        r.dados = dados
+    else:
+        db.add(Registro(id=rid, tipo="push_agenda", dados=dados))
+    db.commit()
+    return {"ok": True}
+
+
+@app.delete("/api/push/agendar/{aid}", dependencies=[Depends(exige_login)])
+def push_cancelar(aid: str, db: Session = Depends(get_db)):
+    r = db.get(Registro, "agenda-" + aid[:40])
+    if r:
+        db.delete(r)
+        db.commit()
+    return {"ok": True}
+
+
+def _enviar_a_todos(db: Session, dados: dict) -> int:
+    chaves = _chaves_vapid(db)
+    enviados = 0
+    for r in db.execute(select(Registro).where(Registro.tipo == "push")).scalars().all():
+        d = json.loads(r.dados)
+        st = push.enviar(d["assinatura"], dados, chaves, d.get("origem") or "https://foco.app")
+        if st in (404, 410):
+            db.delete(r)  # aparelho desinstalou ou desativou os avisos
+        elif 200 <= st < 300:
+            enviados += 1
+    db.commit()
+    return enviados
+
+
+@app.post("/api/push/teste", dependencies=[Depends(exige_login)])
+def push_teste(db: Session = Depends(get_db)):
+    n = _enviar_a_todos(db, {"titulo": "Foco", "texto": "Avisos ligados ✓"})
+    return {"enviados": n}
+
+
+def _despachar():
+    """Envia os avisos agendados que já venceram."""
+    agora_ms = int(time.time() * 1000)
+    with SessionLocal() as db:
+        vencidos = [r for r in db.execute(select(Registro).where(Registro.tipo == "push_agenda")).scalars().all() if json.loads(r.dados).get("quando", 0) <= agora_ms]
+        for r in vencidos:
+            d = json.loads(r.dados)
+            db.delete(r)
+            db.commit()
+            _enviar_a_todos(db, {"titulo": d.get("titulo") or "Foco", "texto": d.get("texto") or ""})
+
+
+@app.on_event("startup")
+async def _laco_avisos():
+    import asyncio
+
+    async def laco():
+        while True:
+            try:
+                await asyncio.get_running_loop().run_in_executor(None, _despachar)
+            except Exception as e:  # nunca derruba o servidor por causa de um aviso
+                print("aviso falhou:", e)
+            await asyncio.sleep(5)
+
+    asyncio.get_running_loop().create_task(laco())
 
 
 # ---------------------------------------------------------------- app compilado

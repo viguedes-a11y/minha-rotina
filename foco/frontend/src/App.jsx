@@ -154,7 +154,19 @@ function PilulaTimer({ oculta }) {
   const t = useTimer('', true)
   const crono = t.modo === 'cronometro'
   const tempo = crono ? hms(t.corrido) : mmss(t.resta)
-  useEffect(() => { document.title = t.rodando ? `${tempo} · ${t.fase === 'trabalho' ? (t.tarefaTitulo || 'Foco') : 'Pausa'}` : 'Foco' })
-  if (!t.rodando || oculta) return null
-  return <a className={'tpill ' + (t.fase === 'casa' ? 'casa' : '')} href="#hoje">⏱ <b className="num">{tempo}</b> {t.fase === 'trabalho' ? (t.tarefaTitulo || 'foco') : 'tarefa de 10 min'}{t.pausadoEm ? ' · pausado' : ''}</a>
+  const nomeFase = t.fase === 'trabalho' ? (t.tarefaTitulo || 'foco') : t.fase === 'casa' ? 'tarefa de casa' : 'pausa'
+  useEffect(() => { document.title = t.rodando ? `${tempo} · ${nomeFase}` : t.terminou ? '✓ Terminou · Foco' : 'Foco' })
+  // Mantém a tela acesa enquanto o timer corre (assim o alarme toca na hora).
+  useEffect(() => {
+    if (!t.rodando || t.pausadoEm || !('wakeLock' in navigator)) return undefined
+    let trava = null
+    const pedir = () => { if (document.visibilityState === 'visible') navigator.wakeLock.request('screen').then((w) => { trava = w }).catch(() => {}) }
+    pedir()
+    document.addEventListener('visibilitychange', pedir)
+    return () => { document.removeEventListener('visibilitychange', pedir); try { trava && trava.release() } catch { /* já solta */ } }
+  }, [t.rodando, t.pausadoEm])
+  if (oculta) return null
+  if (!t.rodando && t.terminou) return <a className="tpill fim" href="#hoje">✓ <b>{t.terminou === 'trabalho' ? 'Foco concluído' : t.terminou === 'casa' ? 'Tarefa de casa feita' : 'Pausa terminou'}</b> · escolher o próximo</a>
+  if (!t.rodando) return null
+  return <a className={'tpill ' + (t.fase !== 'trabalho' ? 'casa' : '')} href="#hoje">⏱ <b className="num">{tempo}</b> {nomeFase}{t.pausadoEm ? ' · pausado' : ''}</a>
 }

@@ -981,3 +981,18 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 @media (min-width:560px){.metas3{min-height:100%}.m3-n{font-size:17px}}
 .pm-cab.feito b{text-decoration:line-through;color:var(--ink-3)}
 .pm-cab .pm-chk{margin-top:0}
+
+/* Fim de período e avisos */
+.anel-card.descanso .anel-prog{stroke:var(--fin)}
+.anel-card.fim .anel-prog{stroke:var(--brand)}
+.anel-card.fim{box-shadow:0 0 0 2px var(--brand),var(--shadow)}
+.fim-periodo{display:flex;flex-direction:column;gap:10px;width:100%;align-items:stretch}
+.fim-t{font-family:var(--serif);font-size:22px;font-weight:500;text-align:center}
+.fim-periodo>.small{text-align:center;margin-top:-6px}
+.fim-op{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.fim-l{display:flex;flex-direction:column}
+.fim-l b{font-weight:600;font-size:14.5px}
+.fim-op .chips .chip{min-width:62px;justify-content:center}
+.casa-lista{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.aviso-link{color:var(--ink-3);text-decoration:underline;text-align:center}
+.tpill.fim{background:var(--brand);color:var(--brand-ink)}
