@@ -1035,3 +1035,8 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .pm-t .pm-t1+.pm-t1{margin-top:2px}
 .pm-t .pm-t1.feita{text-decoration:line-through;color:var(--ink-3)}
 .pm-main .pm-t{white-space:normal}
+.cd-ref2{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed var(--line)}
+.cd-ref2-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left;cursor:pointer}
+.cd-ref2 .cd-l{font-size:11.5px;letter-spacing:.02em}
+.cd-est{flex:none;font-size:11.5px;padding:4px 9px;border-radius:99px;border:1px solid var(--vida);color:var(--vida-d);background:transparent;cursor:pointer}
+.cd-est.pronto{border-color:var(--fin);background:var(--fin-t);color:var(--fin-d)}

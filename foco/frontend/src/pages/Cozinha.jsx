@@ -288,35 +288,71 @@ function Compras() {
 }
 
 /* ---------------- cardápio da semana ---------------- */
-const REFEICOES = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar']]
+// Cada dia tem uma lista de refeições: { id, tipo, quem: [pessoas], itens: [{receitaId}|{texto}], pronto }.
+// Formato antigo (dias[d][tipo] = itens) é lido como refeições sem pessoa.
+const REFEICOES = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['outro', 'Outra']]
+const ORDEM_REF = { cafe: 0, almoco: 1, lanche: 2, jantar: 3, outro: 4 }
 const CAT_REF = { cafe: ['Café da manhã'], lanche: ['Lanche'], almoco: ['Proteína', 'Carboidrato', 'Legumes', 'Outro'], jantar: ['Jantar', 'Proteína', 'Legumes', 'Outro'] }
+const PESSOAS_INICIAIS = ['Eu', 'Marido', 'Mel', 'Família']
+const nomeRef = (k) => (REFEICOES.find(([x]) => x === k) || [])[1] || 'Refeição'
+
+function refeicoesDoDia(reg, d) {
+  const dia = ((reg && reg.dias) || {})[d] || {}
+  if (Array.isArray(dia.refeicoes)) return dia.refeicoes
+  return REFEICOES.filter(([k]) => Array.isArray(dia[k]) && dia[k].length).map(([k]) => ({ id: d + '-' + k, tipo: k, quem: [], itens: dia[k], pronto: false }))
+}
+
+function usePessoas() {
+  const { um, criar, mudar } = useStore()
+  const cfg = um('config', 'pessoas')
+  const lista = cfg && Array.isArray(cfg.lista) && cfg.lista.length ? cfg.lista : PESSOAS_INICIAIS
+  const salvar = (l) => (cfg ? mudar('config', 'pessoas', { lista: l }) : criar('config', { id: 'pessoas', lista: l }))
+  return [lista, salvar]
+}
 
 function Cardapio({ irCompras }) {
   const { um, lista, criar, mudar, lote, toast } = useStore()
   const [seg, setSeg] = useState(segunda(hoje()))
-  const [escolher, setEscolher] = useState(null)
+  const [editar, setEditar] = useState(null)
+  const [quemVer, setQuemVer] = useState('todos')
+  const [pessoas] = usePessoas()
   const reg = um('cardapio', seg)
   const dias = Array.from({ length: 7 }, (_, i) => addD(seg, i))
-  const pratos = (d, k) => (((reg && reg.dias) || {})[d] || {})[k] || []
   const nomePrato = (x) => (x.receitaId ? ((um('receita', x.receitaId) || {}).nome || 'receita apagada') : x.texto)
-  function salvar(diasSel, k, novos) {
+  function gravarDias(mapa) {
     const ds = { ...((reg && reg.dias) || {}) }
-    for (const d of diasSel) { ds[d] = { ...(ds[d] || {}), [k]: novos }; if (!novos.length) delete ds[d][k] }
+    for (const [d, refs] of Object.entries(mapa)) ds[d] = { refeicoes: refs }
     reg ? mudar('cardapio', seg, { dias: ds }) : criar('cardapio', { id: seg, dias: ds })
   }
+  /** Salva a refeição (nova ou editada) nos dias escolhidos. */
+  function salvar(r, diasSel, original) {
+    const mapa = {}
+    for (const d of dias) {
+      let refs = refeicoesDoDia(reg, d)
+      if (original && original.d === d) refs = refs.filter((x) => x.id !== original.id)
+      if (diasSel.includes(d)) refs = [...refs, { ...r, id: original && original.d === d ? original.id : novoId() }]
+      if (diasSel.includes(d) || (original && original.d === d)) mapa[d] = refs
+    }
+    gravarDias(mapa)
+  }
+  const remover = (d, id) => gravarDias({ [d]: refeicoesDoDia(reg, d).filter((x) => x.id !== id) })
+  const alternarPronto = (d, r) => gravarDias({ [d]: refeicoesDoDia(reg, d).map((x) => (x.id === r.id ? { ...x, pronto: !x.pronto } : x)) })
+  const todas = dias.flatMap((d) => refeicoesDoDia(reg, d).map((r) => ({ d, r })))
+  const aPreparar = todas.filter(({ d, r }) => !r.pronto && d >= hoje()).length
+  const filtra = (r) => quemVer === 'todos' || !(r.quem || []).length || r.quem.includes(quemVer)
   function paraCompras() {
-    // Cada receita conta uma vez na semana (uma receita de marmita já rende para vários dias).
+    // Cada receita conta uma vez na semana; só as que ainda precisam ser preparadas.
     const soma = {}
     const usadas = new Set()
-    for (const d of dias) for (const [k] of REFEICOES) for (const x of pratos(d, k)) if (x.receitaId) usadas.add(x.receitaId)
+    for (const { r } of todas) if (!r.pronto) for (const x of r.itens || []) if (x.receitaId) usadas.add(x.receitaId)
     for (const rid of usadas) {
-      const r = um('receita', rid)
-      if (!r) continue
-      for (const i of r.ingredientes || []) { const c = (i.nome || '').toLowerCase() + '|' + (i.un || ''); soma[c] = soma[c] || { nome: i.nome, un: i.un, qtd: 0 }; soma[c].qtd += +i.qtd || 0 }
+      const rc = um('receita', rid)
+      if (!rc) continue
+      for (const i of rc.ingredientes || []) { const c = (i.nome || '').toLowerCase() + '|' + (i.un || ''); soma[c] = soma[c] || { nome: i.nome, un: i.un, qtd: 0 }; soma[c].qtd += +i.qtd || 0 }
     }
     const ja = new Set(lista('compra').filter((c) => !c.comprado).map((c) => (c.nome || '').toLowerCase()))
     const ops = Object.values(soma).filter((i) => !ja.has((i.nome || '').toLowerCase())).map((i) => ({ op: 'criar', tipo: 'compra', id: novoId(), dados: { nome: i.nome, qtd: fmtQtd(i.qtd, i.un), local: '', comprado: false, receita: 'Cardápio de ' + curto(seg), criadoEm: new Date().toISOString() } }))
-    if (!ops.length) { toast(Object.keys(soma).length ? 'Esses ingredientes já estão na lista' : 'Escolha receitas no cardápio primeiro'); return }
+    if (!ops.length) { toast(Object.keys(soma).length ? 'Esses ingredientes já estão na lista' : 'Escolha receitas (a preparar) no cardápio primeiro'); return }
     lote(ops); toast(ops.length + ' ingredientes na lista de compras'); irCompras()
   }
   return (
@@ -326,55 +362,119 @@ function Cardapio({ irCompras }) {
         <span className="small muted">{curto(seg)} a {curto(addD(seg, 6))}{seg === segunda(hoje()) ? ' · esta semana' : ''}</span>
         <button className="btn sm" onClick={() => setSeg(addD(seg, 7))} aria-label="Próxima semana"><Ico n="right" /></button>
       </div>
+      <div className="chips" style={{ marginBottom: 10 }}>
+        <button className="chip" aria-pressed={quemVer === 'todos'} onClick={() => setQuemVer('todos')}>Todos</button>
+        {pessoas.map((x) => <button key={x} className="chip" aria-pressed={quemVer === x} onClick={() => setQuemVer(x)}>{x}</button>)}
+        {aPreparar > 0 && <span className="small muted" style={{ marginLeft: 'auto', alignSelf: 'center' }}>{aPreparar} para preparar</span>}
+      </div>
       <div className="cardapio">
-        {dias.map((d) => (
+        {dias.map((d) => { const refs = refeicoesDoDia(reg, d).filter(filtra).sort((a, b) => (ORDEM_REF[a.tipo] ?? 9) - (ORDEM_REF[b.tipo] ?? 9)); return (
           <div key={d} className={'card cd-dia' + (d === hoje() ? ' hoje' : '')}>
             <div className="cd-cab"><b>{DSEM3[new Date(d + 'T12:00').getDay()]}</b> <span className="num small muted">{curto(d)}</span>{d === hoje() && <span className="cd-hoje">hoje</span>}</div>
-            {REFEICOES.map(([k, l]) => { const ps = pratos(d, k); return (
-              <button key={k} className="cd-ref" onClick={() => setEscolher({ d, k })}>
-                <span className="cd-l">{l}</span>
-                <span className={'cd-v' + (ps.length ? '' : ' cd-nada')}>{ps.length ? ps.map(nomePrato).join(' + ') : '—'}</span>
-              </button>) })}
+            {refs.map((r) => (
+              <div key={r.id} className="cd-ref2">
+                <button className="cd-ref2-m" onClick={() => setEditar({ d, r })}>
+                  <span className="cd-l">{nomeRef(r.tipo)}{(r.quem || []).length ? ' · ' + r.quem.join(', ') : ''}</span>
+                  <span className="cd-v">{(r.itens || []).length ? r.itens.map(nomePrato).join(' + ') : '—'}</span>
+                </button>
+                <button className={'cd-est' + (r.pronto ? ' pronto' : '')} onClick={() => alternarPronto(d, r)} title="Tocar para trocar">{r.pronto ? '✓ pronto' : 'preparar'}</button>
+              </div>
+            ))}
+            <button className="ag-add" onClick={() => setEditar({ d, r: null })}><Ico n="plus" s={13} /> refeição</button>
           </div>
-        ))}
+        ) })}
       </div>
       <div className="row-actions" style={{ marginTop: 14 }}>
-        <button className="btn sm pri" onClick={paraCompras}><Ico n="compras" /> Ingredientes da semana para a lista</button>
+        <button className="btn sm pri" onClick={paraCompras}><Ico n="compras" /> Ingredientes do que falta preparar</button>
       </div>
-      <p className="small muted" style={{ marginTop: 10 }}>Toque numa refeição para escolher uma receita ou escrever. Dá para repetir o mesmo prato em vários dias, bom para as marmitas.</p>
-      {escolher && <EscolherPrato dias={dias} d={escolher.d} k={escolher.k} atuais={pratos(escolher.d, escolher.k)} nomePrato={nomePrato}
-        onSalvar={(sel, novos) => { salvar(sel, escolher.k, novos); setEscolher(null) }} onFechar={() => setEscolher(null)} />}
+      <p className="small muted" style={{ marginTop: 10 }}>Em cada dia, “+ refeição”: escolha qual refeição, de quem, e o que vai ser feito. Toque em “preparar / pronto” para marcar o que já está feito.</p>
+      {editar && <EditarRefeicao dias={dias} d={editar.d} r={editar.r} nomePrato={nomePrato}
+        onSalvar={(r, sel) => { salvar(r, sel, editar.r ? { d: editar.d, id: editar.r.id } : null); setEditar(null) }}
+        onRemover={editar.r ? () => { remover(editar.d, editar.r.id); setEditar(null) } : null}
+        onFechar={() => setEditar(null)} />}
     </>
   )
 }
 
-function EscolherPrato({ dias, d, k, atuais, nomePrato, onSalvar, onFechar }) {
+function EditarRefeicao({ dias, d, r, nomePrato, onSalvar, onRemover, onFechar }) {
   const { lista } = useStore()
+  const [pessoas, salvarPessoas] = usePessoas()
+  const [tipo, setTipo] = useState(r ? r.tipo : (new Date().getHours() < 10 ? 'cafe' : new Date().getHours() < 15 ? 'almoco' : 'jantar'))
+  const [quem, setQuem] = useState(r ? r.quem || [] : [pessoas[0]])
+  const [itens, setItens] = useState(r ? r.itens || [] : [])
+  const [pronto, setPronto] = useState(r ? !!r.pronto : false)
   const [sel, setSel] = useState([d])
-  const [itens, setItens] = useState(atuais)
   const [busca, setBusca] = useState('')
   const [texto, setTexto] = useState('')
+  const [edPessoas, setEdPessoas] = useState(false)
+  const [novaPessoa, setNovaPessoa] = useState('')
   const q = busca.trim().toLowerCase()
-  const receitas = lista('receita').filter((r) => !q || (r.nome || '').toLowerCase().includes(q))
-    .sort((a, b) => Number(!(CAT_REF[k] || []).includes(a.categoria)) - Number(!(CAT_REF[k] || []).includes(b.categoria)) || (a.nome || '').localeCompare(b.nome || '', 'pt-BR'))
-  const tem = (r) => itens.some((x) => x.receitaId === r.id)
-  const alterna = (r) => setItens(tem(r) ? itens.filter((x) => x.receitaId !== r.id) : [...itens, { receitaId: r.id }])
-  const nomeK = (REFEICOES.find(([x]) => x === k) || [])[1]
+  const receitas = lista('receita').filter((x) => !q || (x.nome || '').toLowerCase().includes(q))
+    .sort((a, b) => Number(!(CAT_REF[tipo] || []).includes(a.categoria)) - Number(!(CAT_REF[tipo] || []).includes(b.categoria)) || (a.nome || '').localeCompare(b.nome || '', 'pt-BR'))
+  const tem = (x) => itens.some((y) => y.receitaId === x.id)
+  const alterna = (x) => setItens(tem(x) ? itens.filter((y) => y.receitaId !== x.id) : [...itens, { receitaId: x.id }])
+  const alternaQuem = (x) => setQuem(quem.includes(x) ? quem.filter((y) => y !== x) : [...quem, x])
+  const juntarTexto = () => { const t = texto.trim(); if (t) { setItens([...itens, { texto: t }]); setTexto('') } }
   return (
-    <Sheet titulo={nomeK} onFechar={onFechar} alto>
-      <div className="field"><label>Em quais dias?</label>
-        <div className="chips">{dias.map((x) => <button key={x} type="button" className="chip" aria-pressed={sel.includes(x)} onClick={() => setSel(sel.includes(x) ? sel.filter((y) => y !== x) : [...sel, x])}>{DSEM3[new Date(x + 'T12:00').getDay()]}</button>)}</div></div>
-      {itens.length > 0 && <div className="chips" style={{ marginBottom: 10 }}>{itens.map((x, i) => <span key={i} className="chip on-x">{nomePrato(x)}<button type="button" onClick={() => setItens(itens.filter((_, j) => j !== i))} aria-label="Tirar">×</button></span>)}</div>}
-      <form style={{ display: 'flex', gap: 8, marginBottom: 10 }} onSubmit={(e) => { e.preventDefault(); const t = texto.trim(); if (t) { setItens([...itens, { texto: t }]); setTexto('') } }}>
-        <input type="text" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escrever (ex.: ovos mexidos, comer fora)" aria-label="Escrever o prato" />
-        <button className="btn sm" type="submit">Pôr</button>
-      </form>
-      <input type="text" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar receita" aria-label="Buscar receita" style={{ marginBottom: 8 }} />
-      <div className="cd-receitas">{receitas.map((r) => (
-        <button key={r.id} type="button" className="pm-opt" aria-pressed={tem(r)} onClick={() => alterna(r)}><span>{r.nome}</span><span className="small muted">{r.categoria || ''}</span></button>))}
-        {!receitas.length && <span className="small muted">Nenhuma receita{q ? ' com esse nome' : ''}.</span>}
+    <Sheet titulo={r ? 'Refeição' : 'Nova refeição'} onFechar={onFechar} alto>
+      <div className="field"><label>Qual refeição?</label>
+        <div className="chips">{REFEICOES.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{l}</button>)}</div></div>
+      <div className="field"><label>De quem? <button type="button" className="tlink small" style={{ textDecoration: 'underline', fontWeight: 400, marginLeft: 6 }} onClick={() => setEdPessoas(!edPessoas)}>{edPessoas ? 'pronto' : 'editar nomes'}</button></label>
+        {edPessoas ? (
+          <div className="card" style={{ padding: 10 }}>
+            {pessoas.map((x, i) => <div key={x + i} style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
+              <input type="text" defaultValue={x} aria-label="Nome" onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== x) { salvarPessoas(pessoas.map((y, j) => (j === i ? v : y))); setQuem(quem.map((y) => (y === x ? v : y))) } }} />
+              <button type="button" className="iconbtn" onClick={() => salvarPessoas(pessoas.filter((_, j) => j !== i))} aria-label={'Tirar ' + x}><Ico n="trash" s={14} /></button></div>)}
+            <div style={{ display: 'flex', gap: 6 }}><input type="text" value={novaPessoa} onChange={(e) => setNovaPessoa(e.target.value)} placeholder="Nova pessoa ou grupo" aria-label="Nova pessoa" />
+              <button type="button" className="btn sm" onClick={() => { const v = novaPessoa.trim(); if (v && !pessoas.includes(v)) salvarPessoas([...pessoas, v]); setNovaPessoa('') }}>Pôr</button></div>
+          </div>
+        ) : <div className="chips">{pessoas.map((x) => <button key={x} type="button" className="chip" aria-pressed={quem.includes(x)} onClick={() => alternaQuem(x)}>{x}</button>)}</div>}</div>
+      <div className="field"><label>O que vai ser feito?</label>
+        {itens.length > 0 && <div className="chips" style={{ marginBottom: 8 }}>{itens.map((x, i) => <span key={i} className="chip on-x">{nomePrato(x)}<button type="button" onClick={() => setItens(itens.filter((_, j) => j !== i))} aria-label="Tirar">×</button></span>)}</div>}
+        <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+          <input type="text" value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); juntarTexto() } }} placeholder="Escrever (ex.: omelete, sobra do fricassê)" aria-label="Escrever o prato" />
+          <button type="button" className="btn sm" onClick={juntarTexto}>Pôr</button>
+        </div>
+        <input type="text" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Ou buscar uma receita" aria-label="Buscar receita" style={{ marginBottom: 6 }} />
+        <div className="cd-receitas">{receitas.map((x) => (
+          <button key={x.id} type="button" className="pm-opt" aria-pressed={tem(x)} onClick={() => alterna(x)}><span>{x.nome}</span><span className="small muted">{x.categoria || ''}</span></button>))}
+          {!receitas.length && <span className="small muted">Nenhuma receita{q ? ' com esse nome' : ''}.</span>}</div></div>
+      <div className="field"><label>Situação</label>
+        <div className="chips"><button type="button" className="chip" aria-pressed={!pronto} onClick={() => setPronto(false)}>Precisa preparar</button><button type="button" className="chip" aria-pressed={pronto} onClick={() => setPronto(true)}>Já está pronto</button></div></div>
+      {!r && <div className="field"><label>Em quais dias?</label>
+        <div className="chips">{dias.map((x) => <button key={x} type="button" className="chip" aria-pressed={sel.includes(x)} onClick={() => setSel(sel.includes(x) ? sel.filter((y) => y !== x) : [...sel, x])}>{DSEM3[new Date(x + 'T12:00').getDay()]}</button>)}</div></div>}
+      <div className="navrow">
+        {onRemover ? <button className="btn danger" onClick={onRemover}><Ico n="trash" /> Tirar</button> : <span />}
+        <button className="btn pri" onClick={() => onSalvar({ tipo, quem, itens, pronto }, r ? [d] : (sel.length ? sel : [d]))}>Salvar</button>
       </div>
-      <div className="navrow"><button className="btn" onClick={() => onSalvar(sel, [])}>Deixar vazio</button><button className="btn pri" onClick={() => onSalvar(sel.length ? sel : [d], itens)}>Salvar</button></div>
     </Sheet>
+  )
+}
+
+/** Quadro de Hoje: as refeições do cardápio para o dia, com o “pronto / preparar”. */
+export function RefeicoesHoje({ data }) {
+  const { um, mudar, criar } = useStore()
+  const seg = segunda(data)
+  const reg = um('cardapio', seg)
+  const refs = refeicoesDoDia(reg, data).sort((a, b) => (ORDEM_REF[a.tipo] ?? 9) - (ORDEM_REF[b.tipo] ?? 9))
+  const nomePrato = (x) => (x.receitaId ? ((um('receita', x.receitaId) || {}).nome || 'receita apagada') : x.texto)
+  function alternar(r) {
+    const ds = { ...((reg && reg.dias) || {}), [data]: { refeicoes: refs.map((x) => (x.id === r.id ? { ...x, pronto: !x.pronto } : x)) } }
+    reg ? mudar('cardapio', seg, { dias: ds }) : criar('cardapio', { id: seg, dias: ds })
+  }
+  return (
+    <>
+      <h2>Refeições do dia <span className="aux"><a href="#refeicoes">cardápio ›</a></span></h2>
+      {refs.length ? (
+        <div className="listcard">{refs.map((r) => (
+          <div key={r.id} className="cd-ref2">
+            <a className="cd-ref2-m" href="#refeicoes" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <span className="cd-l">{nomeRef(r.tipo)}{(r.quem || []).length ? ' · ' + r.quem.join(', ') : ''}</span>
+              <span className="cd-v">{(r.itens || []).length ? r.itens.map(nomePrato).join(' + ') : '—'}</span>
+            </a>
+            <button className={'cd-est' + (r.pronto ? ' pronto' : '')} onClick={() => alternar(r)}>{r.pronto ? '✓ pronto' : 'preparar'}</button>
+          </div>))}</div>
+      ) : <div className="vazio" style={{ padding: 12 }}>Nada no cardápio para este dia. <a className="btn sm" href="#refeicoes"><Ico n="plus" /> Planejar refeições</a></div>}
+    </>
   )
 }

@@ -6,6 +6,7 @@ import { usePausasDoDia } from './Pausas'
 import { CartaoRecados } from '../recados'
 import { Bolhas } from '../bolhas'
 import { RevisaoDoDia } from './Insights'
+import { RefeicoesHoje } from './Cozinha'
 import { Copos, ehContagem, planejadoEm } from './Habitos'
 import { useStore } from '../store'
 import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
@@ -118,6 +119,7 @@ export default function Hoje({ onMapa, ir }) {
           <div className="md-recados"><CartaoRecados data={data} /></div>
           <Cuidados data={data} recorrentes={doDia.filter((t) => t.recorrencia)} />
           <PausasHoje data={data} />
+          <RefeicoesHoje data={data} />
           <div className="so-celular"><UltimasSessoes data={data} /></div>
           <OndeFoi data={data} />
           <SemanaFoco data={data} />
