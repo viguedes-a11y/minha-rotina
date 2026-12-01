@@ -19,7 +19,7 @@ import Listas from './pages/Listas'
 import Insights from './pages/Insights'
 import Cozinha, { MelhoriasCasa } from './pages/Cozinha'
 import { hms, mmss, registrarPomodoro, registrarTempo, useTimer } from './timer'
-import { pomodorosDoBloco } from './util'
+import { novoId, pomodorosDoBloco } from './util'
 
 const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'DRD', pausas: 'Tarefas de 10 min', refeicoes: 'Refeições', casa: 'Melhorias casa', diaadia: 'Melhorias casa', marmitas: 'Refeições', compras: 'Lista de compras', recados: 'Recados', listas: 'Listas', insights: 'Insights' }
 const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada, padroes: Padroes, pausas: Pausas, refeicoes: Cozinha, casa: MelhoriasCasa, diaadia: MelhoriasCasa, marmitas: Cozinha, compras: (props) => <Cozinha aba="compras" {...props} />, recados: Recados, listas: Listas, insights: Insights }
@@ -129,15 +129,33 @@ function Casca({ onSair }) {
 }
 
 function PilulaTimer({ oculta }) {
-  const { lista, mudar, criar } = useStore()
+  const { lista, mudar, criar, lote } = useStore()
   const tarefas = lista('tarefa')
   useEffect(() => {
     registrarTempo((id, min, pomoRef) => {
       const t = tarefas.find((x) => x.id === id)
       if (!t) return
-      mudar('tarefa', id, { tempoGasto: (t.tempoGasto || 0) + min })
       const d = new Date()
-      criar('sessao', { projetoId: t.projetoId || '', tarefaId: id, data: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), min, origem: 'foco', pomoRef: pomoRef || '', nota: '', criadoEm: d.toISOString() })
+      const data = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+      // Põe o que foi feito no horário da Agenda em que aconteceu (pomodoro vazio vira esta tarefa, feito).
+      const ini = d.getHours() * 60 + d.getMinutes() - min
+      const ops = [{ op: 'mudar', tipo: 'tarefa', id, dados: { tempoGasto: (t.tempoGasto || 0) + min } }]
+      let ref = pomoRef || ''
+      if (!ref) {
+        const b = lista('bloco').filter((x) => x.data === data && x.inicio <= ini + 5 && ini < x.fim).sort((x, y) => y.inicio - x.inicio)[0]
+        if (b) {
+          const slot = pomodorosDoBloco(b).find((x) => x.inicio <= ini + 5 && ini < x.pausaFim)
+          const pm = slot ? (b.pomos || {})[slot.i] || {} : null
+          if (slot && !pm.tarefaId) {
+            ref = b.id + ':' + slot.i
+            ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []).filter((x) => x !== id), id], pomos: { ...(b.pomos || {}), [slot.i]: { ...pm, tarefaId: id, feito: true } } } })
+          } else if (!slot && !(b.tarefas || []).includes(id)) {
+            ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []), id] } })
+          }
+        }
+      }
+      ops.push({ op: 'criar', tipo: 'sessao', id: novoId(), dados: { projetoId: t.projetoId || '', tarefaId: id, data, min, inicio: Math.max(0, ini), origem: 'foco', pomoRef: ref, nota: '', criadoEm: d.toISOString() } })
+      lote(ops)
     })
     // Pomodoro do DRD terminado: marca como feito e passa para o próximo do mesmo bloco.
     registrarPomodoro(({ blocoId, i }) => {

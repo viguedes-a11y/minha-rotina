@@ -127,6 +127,14 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
   const emBloco = new Set(blocos.flatMap((b) => b.tarefas || []))
   const soltas = doDia.filter((t) => !emBloco.has(t.id))
   // Tarefas do bloco que não estão num pomodoro.
+  // O que foi registrado (timer/cronômetro) dentro do horário de cada bloco.
+  const sessoesDia = lista('sessao').filter((x) => x.data === data && x.origem === 'foco').map((x) => {
+    const c = x.criadoEm ? new Date(x.criadoEm) : null
+    const ini = x.inicio ?? (c ? c.getHours() * 60 + c.getMinutes() - (+x.min || 0) : null)
+    const t = tarefas.find((y) => y.id === x.tarefaId); const pj = x.projetoId ? um('projeto', x.projetoId) : null
+    return { id: x.id, ini, min: +x.min || 0, titulo: t ? t.titulo : 'Foco', proj: pj ? nomeCurto(pj) : '' }
+  }).filter((x) => x.ini != null)
+  const feitoNoBloco = (b) => sessoesDia.filter((x) => x.ini >= b.inicio - 5 && x.ini < b.fim).sort((x, y) => x.ini - y.ini)
   const tarefasDe = (b, ps) => { const nosPomos = new Set(ps.flatMap((x) => (x.todas || []).map((t) => t.id))); return (b.tarefas || []).map((id) => tarefas.find((t) => t.id === id)).filter((t) => t && !nosPomos.has(t.id)) }
   function refazerPeloDRD(p) {
     const novos = ((p.dias || {})[String(new Date(data + 'T12:00').getDay())] || []).map((x) => ({ id: novoId(), nome: x.nome, area: x.area ?? null, projetoId: x.projetoId || '', ...(x.pomodoro != null ? { pomodoro: x.pomodoro } : {}), inicio: x.inicio, fim: x.fim, data, tarefas: [], feito: false }))
@@ -169,6 +177,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
               <button className="iconbtn" style={{ width: 26, height: 26, marginLeft: ps.length ? 0 : 'auto' }} onClick={() => onEditarBloco(b.id)} aria-label={'Editar bloco ' + b.nome}><Ico n="pen" s={12} /></button>
             </div>
             {b.area === 'recados' && <RecadosNoBloco data={data} />}
+            {feitoNoBloco(b).map((x) => <div key={x.id} className="ag-feito">⏱ <span className="num">{hhmm(x.ini)}</span> {x.titulo}{x.proj ? <span className="muted"> · {x.proj}</span> : null} · {fmtMin(x.min)}</div>)}
             {tarefasDe(b, ps).map((t) => <LinhaAgenda key={t.id} t={t} data={data} onAbrir={onAbrirTarefa} onMover={() => setMover(t)} />)}
             <button className="ag-add" onClick={() => setPor(b)}><Ico n="plus" s={13} /> tarefa{ps.length ? ' (fora dos pomodoros)' : ''}</button>
             {ps.map((s) => {
