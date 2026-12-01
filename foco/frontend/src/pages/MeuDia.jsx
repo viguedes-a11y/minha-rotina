@@ -185,10 +185,17 @@ export function EditarPomodoro({ s, onFechar }) {
   // Um horário pode ter mais de uma tarefa (ex.: levar a devolução e os pedidos no mesmo lugar).
   const noHorario = [pm.tarefaId, ...(pm.outras || [])].filter(Boolean)
   const atuais = noHorario.map((id) => tarefas.find((t) => t.id === id)).filter(Boolean)
-  const ja = (t) => noHorario.includes(t.id)
-  const doBloco = (b.tarefas || []).map((id) => tarefas.find((t) => t.id === id)).filter((t) => aberta(t) && !ja(t))
+  // Já têm horário neste dia (em qualquer bloco ou pomodoro): não aparecem para escolher.
+  const alocadas = new Set()
+  for (const x of lista('bloco').filter((y) => y.data === b.data)) {
+    for (const id of x.tarefas || []) alocadas.add(id)
+    for (const v of Object.values(x.pomos || {})) for (const id of [v.tarefaId, ...(v.outras || [])]) if (id) alocadas.add(id)
+  }
+  const ja = (t) => noHorario.includes(t.id) || alocadas.has(t.id)
+  const emPomos = new Set(Object.values(b.pomos || {}).flatMap((v) => [v.tarefaId, ...(v.outras || [])]).filter(Boolean))
+  const doBloco = (b.tarefas || []).map((id) => tarefas.find((t) => t.id === id)).filter((t) => aberta(t) && !emPomos.has(t.id) && !noHorario.includes(t.id))
   const ids = b.projetoId ? idsDoProjeto(projetos, b.projetoId) : null
-  const doProjeto = ids ? tarefas.filter((t) => aberta(t) && tarefaNoProjeto(t, ids) && !doBloco.includes(t) && !ja(t)).sort(porPrio).slice(0, 15) : []
+  const doProjeto = ids ? tarefas.filter((t) => aberta(t) && (!t.data || t.data === b.data) && tarefaNoProjeto(t, ids) && !doBloco.includes(t) && !ja(t)).sort(porPrio).slice(0, 15) : []
   const doDia = tarefasDoDia(tarefas, b.data).filter((t) => aberta(t) && !doBloco.includes(t) && !doProjeto.includes(t) && !ja(t))
   const projeto = b.projetoId ? um('projeto', b.projetoId) : null
 
@@ -441,7 +448,8 @@ function PorNoBloco({ b, data, onFechar }) {
   const tarefas = lista('tarefa')
   const blocos = lista('bloco').filter((x) => x.data === data)
   const emBloco = new Set(blocos.flatMap((x) => x.tarefas || []))
-  const doDia = tarefasDoDia(tarefas, data).filter((t) => !t.recorrencia && !t.feita && !(b.tarefas || []).includes(t.id))
+  const alocadas = new Set(blocos.flatMap((x) => [...(x.tarefas || []), ...Object.values(x.pomos || {}).flatMap((v) => [v.tarefaId, ...(v.outras || [])])]).filter(Boolean))
+  const doDia = tarefasDoDia(tarefas, data).filter((t) => !t.recorrencia && !t.feita && !alocadas.has(t.id))
   const semDia = tarefas.filter((t) => !t.recorrencia && !t.feita && !t.entrada && !t.data).sort(porPrio).slice(0, 20)
   function colocar(t) {
     const ops = []
