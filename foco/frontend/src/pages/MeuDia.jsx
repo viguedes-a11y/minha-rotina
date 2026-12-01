@@ -5,7 +5,7 @@ import { useStore } from '../store'
 import { acoes, pausaPreferida } from '../timer'
 import { usePausasDoDia } from './Pausas'
 import { EditarRecado, LinhaRecado, recadosDoDia } from '../recados'
-import { Confirmar, EditarTarefa, Ico, OpcoesProjeto, Seg, Sheet, TaskRow, corBloco, corVars, nomeCurto, useTarefa } from '../ui'
+import { Confirmar, EditarTarefa, FotoRapida, Ico, OpcoesProjeto, Seg, Sheet, TaskRow, corBloco, corVars, nomeCurto, useTarefa } from '../ui'
 import { DSEM, DSEM3, RITMO, addD, curto, feitaEm, fmtMin, hhmm, hoje, idsDoProjeto, minutosAgora, novoId, pomodorosDoBloco, porPrio, segunda, somaEstimativa, tarefaNoProjeto, tarefasDoDia } from '../util'
 
 const inicioSessao = (s) => { if (!s.criadoEm) return null; const d = new Date(s.criadoEm); return d.getHours() * 60 + d.getMinutes() - (+s.min || 0) }
@@ -164,12 +164,16 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
               return (
                 <div key={s.slot.i} className={'pm-slot' + (s.feito ? ' feito' : '') + (agora && !ag.proximo ? ' agora' : '')}>
                   <button className={'pm-chk' + (s.feito ? ' on' : '')} onClick={() => marcar(s)} aria-label={`Pomodoro ${s.slot.i + 1} ${s.feito ? 'feito' : 'não feito'}`}>{s.feito && <Ico n="check" s={11} />}</button>
-                  <button className="pm-main" onClick={() => onAbrir(s)} aria-label={`Pomodoro ${s.slot.i + 1}, ${hhmm(s.slot.inicio)}: ${s.tarefa ? s.tarefa.titulo : 'escolher tarefa'}`}>
-                    <span className="num pm-h">{hhmm(s.slot.inicio)}</span>
-                    <span className="pm-t">{s.todas && s.todas.length ? s.todas.map((t, k) => <span key={t.id} className={'pm-t1' + (t.feita ? ' feita' : '')}>{t.titulo}</span>) : <i>escolher tarefa</i>}</span>
-                    {agora && <span className="pm-agora">{ag.pausaAgora ? 'pausa' : ag.proximo ? 'próximo' : 'agora'}</span>}
-                    <span className="pm-p">{s.slot.pausaFim > s.slot.fim ? `${hhmm(s.slot.fim)} · ${s.pausa ? s.pausa.nome : `pausa ${s.slot.pausaFim - s.slot.fim} min`}` : 'fim do bloco'}</span>
-                  </button>
+                  <div className="pm-main">
+                    <button className="num pm-h" onClick={() => onAbrir(s)} aria-label={`Escolher tarefas do pomodoro das ${hhmm(s.slot.inicio)}`}>{hhmm(s.slot.inicio)}</button>
+                    <span className="pm-t">{s.todas && s.todas.length ? s.todas.map((t) => (
+                      <span key={t.id} className={'pm-t1' + (t.feita ? ' feita' : '')}>
+                        <button className="pm-t1-b" onClick={() => onAbrirTarefa && onAbrirTarefa(t)} aria-label={'Abrir ' + t.titulo}>{t.titulo}</button>
+                        {(t.fotos || []).length > 0 && <FotoRapida src={t.fotos[0]} n={t.fotos.length} />}
+                      </span>)) : <button className="pm-t1-b" onClick={() => onAbrir(s)}><i>escolher tarefa</i></button>}</span>
+                    <button className="iconbtn pm-ed" onClick={() => onAbrir(s)} aria-label={`Trocar ou juntar tarefas às ${hhmm(s.slot.inicio)}`} title="Trocar ou juntar tarefas"><Ico n="pen" s={12} /></button>
+                    <span className="pm-p">{s.slot.pausaFim > s.slot.fim ? `${hhmm(s.slot.fim)} · ${s.pausa ? s.pausa.nome : `pausa ${s.slot.pausaFim - s.slot.fim} min`}` : 'fim do bloco'}{agora && <b className="pm-agora"> · {ag.pausaAgora ? 'pausa' : ag.proximo ? 'próximo' : 'agora'}</b>}</span>
+                  </div>
                 </div>
               )
             })}

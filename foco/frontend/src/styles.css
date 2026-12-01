@@ -1057,3 +1057,12 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .fim-op .chips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 .fim-op .chips .chip{min-width:0;justify-content:center;padding:7px 4px}
 .fim-t{font-size:20px}
+.pm-main{cursor:default}
+.pm-main .pm-h{text-align:left;cursor:pointer;padding:0}
+.pm-t1{display:flex!important;align-items:center;gap:8px}
+.pm-t1-b{flex:1;min-width:0;text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;padding:2px 0;color:inherit}
+.pm-t1.feita .pm-t1-b{text-decoration:line-through;color:var(--ink-3)}
+.pm-t1 .foto-rapida{width:28px;height:28px}
+.pm-ed{width:26px;height:26px;color:var(--ink-3)}
+.pm-t1-b{white-space:normal;overflow:visible}
+.pm-p .pm-agora{font-size:10.5px}

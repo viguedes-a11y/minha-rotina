@@ -592,7 +592,7 @@ export function Mapa({ onFechar, ir }) {
 }
 
 /** Atalho na linha da tarefa: abre a primeira foto em tela cheia. */
-function FotoRapida({ src, n }) {
+export function FotoRapida({ src, n }) {
   const [ver, setVer] = useState(false)
   return <>
     <button type="button" className="foto-rapida" onClick={(e) => { e.stopPropagation(); setVer(true) }} aria-label="Ver a foto da tarefa"><Img src={src} />{n > 1 && <b>{n}</b>}</button>
