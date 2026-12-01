@@ -36,6 +36,19 @@ export default function Pausas({ onMapa }) {
   const salvarIdeias = (l) => (cfgIdeias ? mudar('config', 'ideias10', { lista: l }) : criar('config', { id: 'ideias10', lista: l }))
   const [edIdeias, setEdIdeias] = useState(false)
   const ideias = todasIdeias.filter((n) => !nomes.has(n.toLowerCase()))
+  // Ordem da lista (tarefas + ideias juntas), escolhida pela usuária: config “ideias10”.ordem.
+  const ordem = (cfgIdeias && cfgIdeias.ordem) || []
+  const pos = (k) => { const i = ordem.indexOf(k); return i < 0 ? 1e6 : i }
+  // Uma ideia que vira tarefa troca de chave; ela mantém o lugar que tinha como ideia.
+  const posDe = (x) => Math.min(pos(x.k), x.item ? pos('i:' + x.nome) : 1e6)
+  const todos = [...P.itens.map((x) => ({ k: 'p:' + x.id, nome: x.nome, item: x })), ...ideias.map((n) => ({ k: 'i:' + n, nome: n }))]
+    .map((x, i) => ({ ...x, i })).sort((a, b) => posDe(a) - posDe(b) || a.i - b.i)
+  const mover = (k, d) => {
+    const ks = todos.map((x) => x.k); const i = ks.indexOf(k); const j = i + d
+    if (j < 0 || j >= ks.length) return
+    ;[ks[i], ks[j]] = [ks[j], ks[i]]
+    cfgIdeias ? mudar('config', 'ideias10', { ordem: ks }) : criar('config', { id: 'ideias10', lista: todasIdeias, ordem: ks })
+  }
 
   // Pausas de 10 min dos pomodoros do dia (blocos do DRD), em ordem de horário.
   const vagas = []
@@ -90,32 +103,30 @@ export default function Pausas({ onMapa }) {
       <h2>Minha lista <span className="aux">{edIdeias
         ? <button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setEdIdeias(false)}>Pronto</button>
         : <>toque para pôr no dia <button className="iconbtn lapis-sec" style={{ verticalAlign: 'middle' }} onClick={() => setEdIdeias(true)} aria-label="Editar a lista" title="Editar a lista"><Ico n="pen" s={13} /></button></>}</span></h2>
+      <form className="captura" style={{ marginBottom: 12 }} onSubmit={(e) => { e.preventDefault(); adicionar(nova) }}>
+        <input type="text" value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Nova tarefa de 10 min (ex.: limpar o espelho)" aria-label="Nova tarefa de 10 minutos" />
+        <button className="btn pri" type="submit"><Ico n="plus" /> Adicionar</button>
+      </form>
       {edIdeias ? (
         <div className="card" style={{ padding: 12 }}>
           <ul className="plain">
-            {P.itens.map((x) => (
-              <li key={x.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input type="text" defaultValue={x.nome} aria-label="Tarefa" style={{ flex: 1 }} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== x.nome) mudar('pausa', x.id, { nome: v }) }} />
-                <button className="iconbtn" onClick={() => { mudar('pausa', x.id, { ativo: false }); salvarIdeias(todasIdeias.filter((n) => n.toLowerCase() !== (x.nome || '').toLowerCase())) }} aria-label={'Apagar ' + x.nome}><Ico n="trash" s={14} /></button>
+            {todos.map((x, n) => (
+              <li key={x.k} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                <span className="ordem-bt">
+                  <button className="iconbtn" disabled={n === 0} onClick={() => mover(x.k, -1)} aria-label={'Subir ' + x.nome}>↑</button>
+                  <button className="iconbtn" disabled={n === todos.length - 1} onClick={() => mover(x.k, 1)} aria-label={'Descer ' + x.nome}>↓</button>
+                </span>
+                <input type="text" defaultValue={x.nome} aria-label="Tarefa" style={{ flex: 1, minWidth: 0 }} onBlur={(e) => { const v = e.target.value.trim(); if (!v || v === x.nome) return; if (x.item) mudar('pausa', x.item.id, { nome: v }); else { const i = todasIdeias.indexOf(x.nome); salvarIdeias(todasIdeias.map((y, j) => (j === i ? v : y))) } }} />
+                <button className="iconbtn" onClick={() => { if (x.item) mudar('pausa', x.item.id, { ativo: false }); salvarIdeias(todasIdeias.filter((y) => y.toLowerCase() !== (x.nome || '').toLowerCase())) }} aria-label={'Apagar ' + x.nome}><Ico n="trash" s={14} /></button>
               </li>))}
-            {ideias.map((n) => { const i = todasIdeias.indexOf(n); return (
-              <li key={'i' + n} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input type="text" defaultValue={n} aria-label="Tarefa" style={{ flex: 1 }} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== n) salvarIdeias(todasIdeias.map((x, j) => (j === i ? v : x))) }} />
-                <button className="iconbtn" onClick={() => salvarIdeias(todasIdeias.filter((_, j) => j !== i))} aria-label={'Apagar ' + n}><Ico n="trash" s={14} /></button>
-              </li>) })}
           </ul>
         </div>
       ) : (
         <div className="chips">
-          {livres.map((x) => <button key={x.id} className="chip" onClick={() => porNoDia(x.id, x.nome)}><Ico n="plus" s={13} /> {x.nome}</button>)}
-          {ideias.map((n) => <button key={'i' + n} className="chip" onClick={() => adicionar(n, true)}><Ico n="plus" s={13} /> {n}</button>)}
-          {!livres.length && !ideias.length && <span className="small muted">{P.itens.length ? 'Tudo da sua lista já está no dia.' : 'Lista vazia. Escreva abaixo.'}</span>}
+          {todos.filter((x) => !x.item || livres.some((l) => l.id === x.item.id)).map((x) => <button key={x.k} className="chip" onClick={() => (x.item ? porNoDia(x.item.id, x.nome) : adicionar(x.nome, true))}><Ico n="plus" s={13} /> {x.nome}</button>)}
+          {!livres.length && !ideias.length && <span className="small muted">{P.itens.length ? 'Tudo da sua lista já está no dia.' : 'Lista vazia. Escreva acima.'}</span>}
         </div>
       )}
-      <form className="captura" style={{ marginTop: 12 }} onSubmit={(e) => { e.preventDefault(); adicionar(nova) }}>
-        <input type="text" value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Nova tarefa de 10 min (ex.: limpar o espelho)" aria-label="Nova tarefa de 10 minutos" />
-        <button className="btn pri" type="submit"><Ico n="plus" /> Adicionar</button>
-      </form>
 
       <p className="small muted" style={{ marginTop: 22 }}>Seu ritmo: 30 minutos de trabalho e 10 minutos de casa. As tarefas escolhidas aparecem também em Hoje; no intervalo do foco você escolhe qual fazer.</p>
     </>

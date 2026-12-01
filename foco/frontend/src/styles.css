@@ -1269,3 +1269,4 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .conta-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;background:none;border:0;padding:0;font:inherit;color:var(--ink);cursor:pointer}
 .conta-n{font-size:15px}.conta-n b{font-weight:500}
 .contas li.atrasada .small{color:#a0573f}
+.ordem-bt{display:flex;flex-direction:column}.ordem-bt .iconbtn{width:24px;height:20px;font-size:13px;line-height:1}.ordem-bt .iconbtn:disabled{opacity:.25}
