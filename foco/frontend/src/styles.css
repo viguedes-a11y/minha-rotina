@@ -1031,3 +1031,7 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .voltar-hoje .tlink{color:var(--brand);font-weight:600;text-decoration:underline}
 .pm-atual-t{display:flex;align-items:baseline;gap:8px;width:100%}
 .pm-atual-t b{flex:1;font-weight:600}
+.pm-t .pm-t1{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-t .pm-t1+.pm-t1{margin-top:2px}
+.pm-t .pm-t1.feita{text-decoration:line-through;color:var(--ink-3)}
+.pm-main .pm-t{white-space:normal}

@@ -139,7 +139,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
                   <button className={'pm-chk' + (s.feito ? ' on' : '')} onClick={() => marcar(s)} aria-label={`Pomodoro ${s.slot.i + 1} ${s.feito ? 'feito' : 'não feito'}`}>{s.feito && <Ico n="check" s={11} />}</button>
                   <button className="pm-main" onClick={() => onAbrir(s)} aria-label={`Pomodoro ${s.slot.i + 1}, ${hhmm(s.slot.inicio)}: ${s.tarefa ? s.tarefa.titulo : 'escolher tarefa'}`}>
                     <span className="num pm-h">{hhmm(s.slot.inicio)}</span>
-                    <span className="pm-t">{s.todas && s.todas.length ? s.todas.map((t) => t.titulo).join(' + ') : <i>escolher tarefa</i>}</span>
+                    <span className="pm-t">{s.todas && s.todas.length ? s.todas.map((t, k) => <span key={t.id} className={'pm-t1' + (t.feita ? ' feita' : '')}>{t.titulo}</span>) : <i>escolher tarefa</i>}</span>
                     {agora && <span className="pm-agora">{ag.pausaAgora ? 'pausa' : ag.proximo ? 'próximo' : 'agora'}</span>}
                     <span className="pm-p">{s.slot.pausaFim > s.slot.fim ? `${hhmm(s.slot.fim)} · ${s.pausa ? s.pausa.nome : `pausa ${s.slot.pausaFim - s.slot.fim} min`}` : 'fim do bloco'}</span>
                   </button>
