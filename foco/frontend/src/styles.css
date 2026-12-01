@@ -1040,3 +1040,12 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .cd-ref2 .cd-l{font-size:11.5px;letter-spacing:.02em}
 .cd-est{flex:none;font-size:11.5px;padding:4px 9px;border-radius:99px;border:1px solid var(--vida);color:var(--vida-d);background:transparent;cursor:pointer}
 .cd-est.pronto{border-color:var(--fin);background:var(--fin-t);color:var(--fin-d)}
+
+/* Datas lado a lado e repetição */
+.datas2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.datas2 input{width:100%;min-width:0}
+.rep-lista{display:flex;flex-direction:column}
+.rep-op{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:16px;cursor:pointer;color:var(--ink)}
+.rep-op[aria-pressed="true"]{color:var(--brand);font-weight:600}
+.rep-freq{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rep-freq b{font-family:var(--serif);font-size:24px;min-width:24px;text-align:center}

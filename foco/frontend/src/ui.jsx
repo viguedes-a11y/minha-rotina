@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store'
 import { fotoUrl } from './api'
 import { FormRecado } from './recados'
-import { AREAS, DSEM3, MESES, addD, curto, hoje, segunda, reduzirImagem, feitaEm, porOrdem, fmtMin, somaEstimativa, tarefasDoDia, hhmm, novoId, arvoreProjetos } from './util'
+import { AREAS, DSEM3, MESES, addD, curto, hoje, segunda, reduzirImagem, feitaEm, porOrdem, fmtMin, somaEstimativa, tarefasDoDia, hhmm, novoId, arvoreProjetos, textoRepeticao, nomeDiaSemana } from './util'
 
 export const I = {
   lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/></svg>',
@@ -352,14 +352,14 @@ export function OutrosProjetos({ principal, valor = [], onChange }) {
 }
 
 /** Prioridade (1 = mais alta … 5 = mais baixa) e data limite. */
-export function PrioPrazo({ prio, prazo, onPrio, onPrazo }) {
+export function PrioPrazo({ prio, prazo, onPrio, onPrazo, semPrazo }) {
   return (
     <div className="prio-prazo">
       <div className="field" style={{ marginBottom: 0 }}><label>Prioridade <span className="small muted" style={{ fontWeight: 400 }}>1 = mais alta</span></label>
         <div className="chips">{[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className={'chip prio-chip p' + n} aria-pressed={prio === n} onClick={() => onPrio(prio === n ? 0 : n)}>{n}</button>)}</div></div>
-      <div className="field" style={{ marginBottom: 0 }}><label htmlFor="pp-z">Data limite</label>
+      {!semPrazo && <div className="field" style={{ marginBottom: 0 }}><label htmlFor="pp-z">Data limite</label>
         <div className="inline"><input type="date" id="pp-z" value={prazo || ''} onChange={(e) => onPrazo(e.target.value)} style={{ maxWidth: 170 }} />
-          {prazo && <button type="button" className="btn sm" onClick={() => onPrazo('')}>Sem prazo</button>}</div></div>
+          {prazo && <button type="button" className="btn sm" onClick={() => onPrazo('')}>Sem prazo</button>}</div></div>}
     </div>
   )
 }
@@ -435,18 +435,19 @@ export function EditarTarefa({ t, onFechar }) {
     titulo: t.titulo || '', projetoId: t.projetoId || '', data: t.data || '', descricao: t.descricao ?? t.notas ?? '',
     prioridade: !!t.prioridade, subtarefas: t.subtarefas || [], estimativa: t.estimativa || 0, fotos: t.fotos || [],
     outrosProjetos: t.outrosProjetos || [], prio: t.prio || 0, prazo: t.prazo || '',
-    rec: t.recorrencia ? t.recorrencia.tipo : 'nao', dias: (t.recorrencia && t.recorrencia.dias) || [],
+    rec: t.recorrencia || null,
   }))
+  const [repetir, setRepetir] = useState(false)
   const [conf, setConf] = useState(false)
   const [colocar, setColocar] = useState(false)
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
   function patch() {
     const p = { titulo: f.titulo.trim() || t.titulo, projetoId: f.projetoId, outrosProjetos: f.projetoId ? f.outrosProjetos.filter((x) => x !== f.projetoId) : [], prio: f.prio || 0, prazo: f.prazo || '', descricao: f.descricao, prioridade: f.prioridade, subtarefas: f.subtarefas, estimativa: f.estimativa || 0, fotos: f.fotos }
-    if (f.rec === 'nao') {
+    if (!f.rec) {
       Object.assign(p, { recorrencia: null, data: f.data || null })
       if (f.data) Object.assign(p, { semana: null, entrada: false })
     } else {
-      Object.assign(p, { recorrencia: { tipo: f.rec, dias: f.rec === 'semanal' ? f.dias : [] }, inicio: t.inicio || f.data || hoje(), data: null, semana: null, entrada: false })
+      Object.assign(p, { recorrencia: f.rec, inicio: f.data || t.inicio || hoje(), data: null, semana: null, entrada: false })
     }
     return p
   }
@@ -456,22 +457,24 @@ export function EditarTarefa({ t, onFechar }) {
   return (
     <Sheet titulo="Tarefa" onFechar={onFechar}>
       <div className="field"><label htmlFor="et-t">Nome</label><input type="text" id="et-t" value={f.titulo} onChange={(e) => set('titulo', e.target.value)} /></div>
+      <div className="datas2">
+        <div className="field"><label htmlFor="et-dia">{f.rec ? 'Começa em' : 'Dia'}</label><input type="date" id="et-dia" value={f.data || (f.rec ? t.inicio || hoje() : '')} onChange={(e) => set('data', e.target.value)} /></div>
+        <div className="field"><label htmlFor="et-z">Data limite</label><input type="date" id="et-z" value={f.prazo || ''} onChange={(e) => set('prazo', e.target.value)} /></div>
+      </div>
+      <div className="row-actions" style={{ marginTop: -6, marginBottom: 12 }}>
+        {!f.rec && <button type="button" className="btn sm" onClick={() => setColocar(true)}><Ico n="cal" /> Colocar num dia ou bloco</button>}
+        {!f.rec && f.data && <button type="button" className="btn sm" onClick={() => set('data', '')}>Tirar do dia</button>}
+        {f.prazo && <button type="button" className="btn sm" onClick={() => set('prazo', '')}>Sem prazo</button>}
+      </div>
+      <div className="field"><label>Repetir</label>
+        <button type="button" className="quando-btn" onClick={() => setRepetir(true)}><Ico n="repeat" s={15} /><span>{textoRepeticao(f.rec, f.data || t.inicio || hoje())}</span><Ico n="down" s={13} /></button></div>
+      {repetir && <EscolherRepeticao valor={f.rec} base={f.data || t.inicio || hoje()} onChange={(r) => set('rec', r)} onFechar={() => setRepetir(false)} />}
       <div className="field"><label htmlFor="et-d">Descrição</label><textarea id="et-d" value={f.descricao} onChange={(e) => set('descricao', e.target.value)} placeholder="Detalhes, links, o que for útil" /></div>
       <div className="field"><label>Lista de tópicos</label><Topicos lista={f.subtarefas} onChange={(v) => set('subtarefas', v)} /></div>
       <div className="field"><label>Quanto tempo vai levar?</label><Estimativa valor={f.estimativa} onChange={(v) => set('estimativa', v)} /></div>
       <div className="field"><label htmlFor="et-p">Projeto</label><OpcoesProjeto id="et-p" valor={f.projetoId} onChange={(v) => set('projetoId', v)} /><OutrosProjetos principal={f.projetoId} valor={f.outrosProjetos} onChange={(v) => set('outrosProjetos', v)} /></div>
-      <PrioPrazo prio={f.prio} prazo={f.prazo} onPrio={(v) => set('prio', v)} onPrazo={(v) => set('prazo', v)} />
-      <div className="field"><label>Repetir</label>
-        <div className="chips">{[['nao', 'Não repete'], ['diaria', 'Todo dia'], ['semanal', 'Dias da semana'], ['mensal', 'Todo mês']].map(([k, l]) => <button type="button" key={k} className="chip" aria-pressed={f.rec === k} onClick={() => set('rec', k)}>{l}</button>)}</div>
-        {f.rec === 'semanal' && <div className="chips" style={{ marginTop: 8 }}>{DSEM3.map((d, i) => <button type="button" key={i} className="chip" aria-pressed={f.dias.includes(i)} onClick={() => set('dias', f.dias.includes(i) ? f.dias.filter((x) => x !== i) : [...f.dias, i])}>{d}</button>)}</div>}
-      </div>
-      {f.rec === 'nao' ? (
-        <div className="field"><label htmlFor="et-dia">Dia</label>
-          <div className="inline"><input type="date" id="et-dia" value={f.data || ''} onChange={(e) => set('data', e.target.value)} style={{ maxWidth: 200 }} />
-            {f.data && <button type="button" className="btn sm" onClick={() => set('data', '')}>Tirar do dia</button>}
-            <button type="button" className="btn sm" onClick={() => setColocar(true)}><Ico n="cal" /> Colocar num dia ou bloco</button></div></div>
-      ) : <div className="field"><label htmlFor="et-dia">Começa em</label><input type="date" id="et-dia" value={f.data || t.inicio || hoje()} onChange={(e) => set('data', e.target.value)} /></div>}
-      {f.rec === 'nao' && <label className="chk-sm" style={{ marginBottom: 14 }}><input type="checkbox" checked={f.prioridade} onChange={(e) => set('prioridade', e.target.checked)} /> Prioridade do dia</label>}
+      <PrioPrazo prio={f.prio} prazo={f.prazo} onPrio={(v) => set('prio', v)} onPrazo={(v) => set('prazo', v)} semPrazo />
+      {!f.rec && <label className="chk-sm" style={{ marginBottom: 14 }}><input type="checkbox" checked={f.prioridade} onChange={(e) => set('prioridade', e.target.checked)} /> Prioridade do dia</label>}
       <div className="field"><label>Fotos</label><Fotos lista={f.fotos} onChange={(v) => set('fotos', v)} /></div>
       <div className="navrow"><button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Excluir</button><button className="btn pri" onClick={salvar}>Salvar</button></div>
     </Sheet>
@@ -595,4 +598,49 @@ function FotoRapida({ src, n }) {
     <button type="button" className="foto-rapida" onClick={(e) => { e.stopPropagation(); setVer(true) }} aria-label="Ver a foto da tarefa"><Img src={src} />{n > 1 && <b>{n}</b>}</button>
     {ver && <VerFoto src={src} onFechar={() => setVer(false)} />}
   </>
+}
+
+/** Escolher a repetição: Nenhuma, Diariamente, Semanal, Mensal, Anualmente, Dias úteis ou Personalizado. */
+export function EscolherRepeticao({ valor, base, onChange, onFechar }) {
+  const [pers, setPers] = useState(valor && valor.tipo === 'personalizado')
+  const [n, setN] = useState((valor && valor.intervalo) || 1)
+  const [uni, setUni] = useState((valor && valor.unidade) || 'semana')
+  const [dias, setDias] = useState((valor && valor.dias && valor.dias.length) ? valor.dias : [new Date(base + 'T12:00').getDay()])
+  const dia = new Date(base + 'T12:00')
+  const opcoes = [
+    [null, 'Nenhuma', ''],
+    [{ tipo: 'diaria' }, 'Diariamente', ''],
+    [{ tipo: 'semanal', dias: [dia.getDay()] }, 'Semanal', nomeDiaSemana(base)],
+    [{ tipo: 'mensal' }, 'Mensal', 'dia ' + dia.getDate()],
+    [{ tipo: 'anual' }, 'Anualmente', curto(base)],
+    [{ tipo: 'uteis' }, 'Todos os dias úteis', 'seg a sex'],
+  ]
+  const igual = (a, b) => (!a && !b) || (a && b && a.tipo === b.tipo)
+  const escolher = (r) => { onChange(r); onFechar() }
+  const personalizada = { tipo: 'personalizado', intervalo: n, unidade: uni, dias: uni === 'semana' ? [...dias].sort() : [] }
+  return (
+    <Sheet titulo={pers ? 'Repetição personalizada' : 'Repetir'} onFechar={onFechar}>
+      {!pers ? (
+        <div className="rep-lista">
+          {opcoes.map(([r, l, extra]) => (
+            <button key={l} type="button" className="rep-op" aria-pressed={igual(valor, r) && (!valor || valor.tipo !== 'personalizado')} onClick={() => escolher(r)}>
+              <span>{l} {extra && <span className="small muted">({extra})</span>}</span>{igual(valor, r) && <Ico n="check" s={14} />}
+            </button>))}
+          <button type="button" className="rep-op" aria-pressed={!!valor && valor.tipo === 'personalizado'} onClick={() => setPers(true)}><span>Personalizado {valor && valor.tipo === 'personalizado' && <span className="small muted">({textoRepeticao(valor, base)})</span>}</span><Ico n="right" s={14} /></button>
+        </div>
+      ) : (
+        <>
+          <div className="field"><label>Frequência</label>
+            <div className="rep-freq"><span>A cada</span>
+              <button type="button" className="iconbtn" onClick={() => setN(Math.max(1, n - 1))} aria-label="Menos">−</button><b className="num">{n}</b><button type="button" className="iconbtn" onClick={() => setN(Math.min(30, n + 1))} aria-label="Mais">+</button>
+              <div className="chips">{[['dia', n > 1 ? 'dias' : 'dia'], ['semana', n > 1 ? 'semanas' : 'semana'], ['mes', n > 1 ? 'meses' : 'mês'], ['ano', n > 1 ? 'anos' : 'ano']].map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={uni === k} onClick={() => setUni(k)}>{l}</button>)}</div>
+            </div></div>
+          {uni === 'semana' && <div className="field"><label>Em quais dias</label>
+            <div className="chips">{DSEM3.map((d, i) => <button key={i} type="button" className="chip" aria-pressed={dias.includes(i)} onClick={() => setDias(dias.includes(i) ? (dias.length > 1 ? dias.filter((x) => x !== i) : dias) : [...dias, i])}>{d.toLowerCase()}</button>)}</div></div>}
+          <p className="small muted">{textoRepeticao(personalizada, base)}</p>
+          <div className="navrow"><button type="button" className="btn" onClick={() => setPers(false)}>Voltar</button><button type="button" className="btn pri" onClick={() => escolher(personalizada)}>Pronto</button></div>
+        </>
+      )}
+    </Sheet>
+  )
 }

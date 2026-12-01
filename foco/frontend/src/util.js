@@ -38,8 +38,43 @@ export function recorreEm(t, data) {
   if (r.tipo === 'diaria') return true
   if (r.tipo === 'semanal') return (r.dias || []).includes(dia)
   if (r.tipo === 'mensal') return dt(data).getDate() === dt(t.inicio || data).getDate()
+  if (r.tipo === 'uteis') return dia >= 1 && dia <= 5
+  const base = t.inicio || data
+  if (r.tipo === 'anual') return data.slice(5) === base.slice(5)
+  if (r.tipo === 'personalizado') {
+    const n = Math.max(1, +r.intervalo || 1)
+    if (r.unidade === 'dia') return diffD(base, data) % n === 0
+    if (r.unidade === 'semana') { const sem = Math.round(diffD(segunda(base), segunda(data)) / 7); return sem % n === 0 && ((r.dias || []).length ? r.dias.includes(dia) : dia === dt(base).getDay()) }
+    const meses = (dt(data).getFullYear() - dt(base).getFullYear()) * 12 + dt(data).getMonth() - dt(base).getMonth()
+    if (r.unidade === 'mes') return meses % n === 0 && dt(data).getDate() === dt(base).getDate()
+    if (r.unidade === 'ano') return meses % (12 * n) === 0 && data.slice(5) === base.slice(5)
+  }
   return false
 }
+
+const DSEM_L = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+/** Resumo da repetição: “Toda semana na ter.”, “A cada 2 meses no dia 24”… */
+export function textoRepeticao(r, base) {
+  if (!r) return 'Não repete'
+  const b = base || hoje()
+  const dd = (ds) => ds.map((d) => DSEM3[d].toLowerCase()).join(', ')
+  if (r.tipo === 'diaria') return 'Todo dia'
+  if (r.tipo === 'uteis') return 'Dias úteis (seg a sex)'
+  if (r.tipo === 'semanal') return 'Toda semana ' + ((r.dias || []).length ? 'na ' + dd(r.dias) : '')
+  if (r.tipo === 'mensal') return 'Todo mês no dia ' + dt(b).getDate()
+  if (r.tipo === 'anual') return 'Todo ano em ' + curto(b)
+  if (r.tipo === 'personalizado') {
+    const n = Math.max(1, +r.intervalo || 1)
+    const u = { dia: ['dia', 'dias'], semana: ['semana', 'semanas'], mes: ['mês', 'meses'], ano: ['ano', 'anos'] }[r.unidade || 'semana']
+    const cada = n === 1 ? (r.unidade === 'semana' || r.unidade === 'dia' ? 'Toda ' : 'Todo ') + u[0] : `A cada ${n} ${u[1]}`
+    if (r.unidade === 'semana') return cada + ' na ' + dd((r.dias || []).length ? r.dias : [dt(b).getDay()])
+    if (r.unidade === 'mes') return cada + ' no dia ' + dt(b).getDate()
+    if (r.unidade === 'ano') return cada + ' em ' + curto(b)
+    return cada
+  }
+  return 'Repete'
+}
+export const nomeDiaSemana = (d) => DSEM_L[dt(d).getDay()]
 export const feitaEm = (t, data) => (t.recorrencia ? (t.concluidas || []).includes(data) : !!t.feita)
 
 export function tarefasDoDia(tarefas, data) {
