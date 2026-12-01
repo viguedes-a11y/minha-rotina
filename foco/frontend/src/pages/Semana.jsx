@@ -62,10 +62,10 @@ export default function Semana({ onMapa }) {
         <Seg itens={[['semana', 'Metas'], ['blocos', 'Blocos'], ['mes', 'Mês']]} valor={modo} onChange={setModo} />
         {modo !== 'mes' && <div className="daynav">
           <button className="btn sm" onClick={() => setSeg(addD(seg, -7))} aria-label="Semana anterior"><Ico n="left" /></button>
-          {seg !== segunda(hoje()) && <button className="btn sm" onClick={() => setSeg(segunda(hoje()))}>Esta semana</button>}
           <button className="btn sm" onClick={() => setSeg(addD(seg, 7))} aria-label="Próxima semana"><Ico n="right" /></button>
         </div>}
       </div>
+      {modo !== 'mes' && seg !== segunda(hoje()) && <div className="voltar-hoje"><span className="small muted">Você está vendo {seg > segunda(hoje()) ? 'uma semana à frente' : 'uma semana que passou'}.</span> <button className="tlink small" onClick={() => setSeg(segunda(hoje()))}>voltar a esta semana ›</button></div>}
       {modo === 'semana' ? (
         <>
           <div className="days">
