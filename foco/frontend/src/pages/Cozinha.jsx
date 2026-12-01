@@ -31,11 +31,11 @@ export default function Refeicoes({ onMapa, aba: abaInicial = 'cardapio' }) {
   )
 }
 
-/** Melhorias casa: cuidados, pequenas reformas e organização por cômodo. */
+/** Casa: rotina, cuidados, pequenas reformas e organização por cômodo. */
 export function MelhoriasCasa({ onMapa }) {
   return (
     <>
-      <Head eyebrow="Dia a dia" titulo="Melhorias casa" q="Cuidados, pequenas reformas e organização" onMapa={onMapa} foto="casa" />
+      <Head eyebrow="Dia a dia" titulo="Casa" q="Rotina, cuidados, pequenas reformas e organização" onMapa={onMapa} foto="casa" />
       <Casa />
     </>
   )

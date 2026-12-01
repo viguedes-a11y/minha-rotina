@@ -1258,3 +1258,7 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .top-mais{width:26px;height:26px}
 .top-nova{width:100%;font-size:16px;margin-top:6px;border:0;border-bottom:1px dashed var(--line);border-radius:0;background:transparent;padding:6px 2px}
 .top-nova:focus{outline:none;border-bottom-color:var(--brand)}
+.rotina-casa{list-style:none;margin:0;padding:0}
+.rotina-casa li+li{border-top:1px solid var(--line)}
+.rotina-casa button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;background:none;border:0;padding:10px 0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.rc-nome{font-size:15px}

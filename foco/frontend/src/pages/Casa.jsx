@@ -2,8 +2,8 @@
 // Cada item é uma tarefa (com cômodo e tipo), então dá para planejar, focar e repetir.
 import { useState } from 'react'
 import { useStore } from '../store'
-import { addD, fmtMin, hoje, segunda } from '../util'
-import { EditarTarefa, Estimativa, Ico, Sheet, TaskRow } from '../ui'
+import { addD, fmtMin, hoje, segunda, textoRepeticao } from '../util'
+import { EditarTarefa, EscolherRepeticao, Estimativa, Ico, Sheet, TaskRow } from '../ui'
 
 // Cômodos que a usuária listou.
 export const COMODOS_INICIAIS = ['Garagem', 'Hall de entrada', 'Lavanderia', 'Cozinha', 'Sala', 'Banheiro', 'Quarto casal', 'Quarto Mel', 'Banheiro casal', 'Cobertura']
@@ -38,6 +38,8 @@ export default function Casa() {
 
   return (
     <>
+      <RotinaCasa onAbrir={setEditando} />
+      <h2>Por cômodo</h2>
       <div className="chips comodos">
         <button className="chip" aria-pressed={comodo === 'Todos'} onClick={() => setComodo('Todos')}>Todos <span className="small muted">{abertos.length}</span></button>
         {comodos.map((c) => <button key={c} className="chip" aria-pressed={comodo === c} onClick={() => setComodo(c)}>{c} {conta(c) > 0 && <span className="small muted">{conta(c)}</span>}</button>)}
@@ -84,6 +86,53 @@ export default function Casa() {
       {novo && <NovoItem padrao={novo} comodos={comodos} onFechar={() => setNovo(null)} />}
       {editando && <EditarTarefa t={editando} onFechar={() => setEditando(null)} />}
     </>
+  )
+}
+
+/** Rotina da casa: atividades que se repetem (regar as plantas, trocar roupa de cama…).
+ *  Cada uma é uma tarefa recorrente: aparece sozinha na lista de tarefas dos dias escolhidos. */
+function RotinaCasa({ onAbrir }) {
+  const { lista } = useStore()
+  const [nova, setNova] = useState(false)
+  const its = lista('tarefa').filter((t) => t.rotinaCasa).sort((a, b) => (a.titulo || '').localeCompare(b.titulo || ''))
+  return (
+    <>
+      <h2>Rotina da casa <span className="aux"><button className="iconbtn" style={{ width: 26, height: 26 }} onClick={() => setNova(true)} aria-label="Nova atividade da rotina" title="Nova atividade"><Ico n="plus" s={14} /></button></span></h2>
+      {its.length ? (
+        <div className="listcard"><ul className="rotina-casa">{its.map((t) => (
+          <li key={t.id}><button onClick={() => onAbrir(t)}>
+            <span className="rc-nome">{t.titulo}</span>
+            <span className="small muted">{t.recorrencia ? textoRepeticao(t.recorrencia, t.data || hoje()) : 'sem repetição'}</span>
+          </button></li>))}</ul></div>
+      ) : <p className="small muted">Atividades que se repetem, como regar as plantas. Toque no + e escolha os dias: elas entram sozinhas na lista de tarefas desses dias.</p>}
+      {nova && <NovaRotina onFechar={() => setNova(false)} />}
+    </>
+  )
+}
+
+function NovaRotina({ onFechar }) {
+  const { criar, toast } = useStore()
+  const h = hoje()
+  const [nome, setNome] = useState('')
+  const [rep, setRep] = useState({ tipo: 'semanal', dias: [new Date(h + 'T12:00').getDay()] })
+  const [escolher, setEscolher] = useState(false)
+  if (escolher) return <EscolherRepeticao valor={rep} base={h} onChange={(r) => r && setRep(r)} onFechar={() => setEscolher(false)} />
+  function salvar(e) {
+    e.preventDefault()
+    const t = nome.trim()
+    if (!t) { toast('Escreva a atividade.'); return }
+    criar('tarefa', { titulo: t, rotinaCasa: true, area: 'vida', projetoId: '', data: h, semana: null, recorrencia: rep, feita: false, prioridade: false, estimativa: 0, criadoEm: new Date().toISOString() })
+    toast('“' + t + '” · ' + textoRepeticao(rep, h))
+    onFechar()
+  }
+  return (
+    <Sheet titulo="Atividade da casa" onFechar={onFechar}>
+      <form onSubmit={salvar}>
+        <div className="field"><label htmlFor="rc-n">O quê?</label><input type="text" id="rc-n" autoFocus value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: regar as plantas" /></div>
+        <div className="field"><label>Repetir</label><button type="button" className="btn" onClick={() => setEscolher(true)}><Ico n="cal" s={14} /> {textoRepeticao(rep, h)}</button></div>
+        <div className="navrow"><button type="button" className="btn" onClick={onFechar}>Cancelar</button><button type="submit" className="btn pri">Salvar</button></div>
+      </form>
+    </Sheet>
   )
 }
 

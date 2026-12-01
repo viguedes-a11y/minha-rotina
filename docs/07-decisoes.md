@@ -69,6 +69,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-12-02 | Ciclo: “Metas do ciclo” (as 3 fotos) no lugar do cartão “Resultado esperado” (continua editável no lápis do ciclo); “Execução por semana” saiu e entrou “Evolução do peso”: peso do dia (config `peso`), meta do ciclo (`ciclo.pesoMeta`), quanto falta e gráfico de linha do ciclo com a linha da meta | Pedido da usuária |
 | 2026-12-02 | “Mercado” passa a se chamar “Comprar”; os lugares de compra não vêm mais prontos (Mercado/Feira/Açougue): a usuária cria os seus com “+ lugar” (ex.: o nome de cada mercado); lugares já usados em itens continuam aparecendo | Pedido da usuária |
 | 2026-12-02 | Insights: lista enxuta (título, descrição em 2 linhas, foto pequena, checklist n/m), sem botões; tocar abre o insight com título, descrição, checklist e fotos, e ali ficam Virar tarefa (leva descrição, checklist e fotos), Virar ideia de projeto (leva descrição e foto), Arquivar e Excluir | Pedido da usuária |
+| 2026-12-02 | “Melhorias casa” passa a se chamar “Casa”; no alto, “Rotina da casa”: atividades que se repetem (ex.: regar as plantas), criadas com + e Repetir (dias da semana, mensal, personalizado…); cada uma é uma tarefa recorrente (`rotinaCasa`) e entra sozinha na lista de tarefas dos dias escolhidos | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

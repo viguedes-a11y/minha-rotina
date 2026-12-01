@@ -48,7 +48,7 @@ export default function Projetos({ onMapa }) {
         </a>
         <a className="especial" href="#casa">
           <Img src="/fotos/casa.jpg" />
-          <div className="t"><span className="eyebrow">Dia a dia</span><b>Melhorias casa</b><span className="small muted">Cuidados, reformas e organização</span></div>
+          <div className="t"><span className="eyebrow">Dia a dia</span><b>Casa</b><span className="small muted">Cuidados, reformas e organização</span></div>
           <Ico n="right" />
         </a>
       </div>
