@@ -6,6 +6,7 @@ import { acoes, pausaPreferida } from '../timer'
 import { usePausasDoDia } from './Pausas'
 import { EditarRecado, LinhaRecado, recadosDoDia } from '../recados'
 import { CompromissosDoDia } from '../compromissos'
+import { ContasDoDia } from '../contas'
 import { ColocarNoDia, Confirmar, EditarTarefa, opsTirarDosBlocos, FotoRapida, Ico, OpcoesProjeto, Seg, Sheet, TaskRow, corBloco, corVars, nomeCurto, useTarefa } from '../ui'
 import { DSEM, DSEM3, RITMO, addD, curto, feitaEm, fmtMin, hhmm, hoje, idsDoProjeto, minutosAgora, novoId, pomodorosDoBloco, porPrio, segunda, somaEstimativa, tarefaNoProjeto, tarefasDoDia } from '../util'
 
@@ -161,6 +162,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
   if (!blocos.length) return (
     <>
     <CompromissosDoDia data={data} />
+      <ContasDoDia data={data} />
     <Atrasadas data={data} blocos={blocos} onAbrirTarefa={onAbrirTarefa} />
     <div className="vazio">
       Nenhum bloco neste dia. Aplique um DRD para ter os pomodoros {RITMO.trab}/{RITMO.pausa}.
@@ -174,6 +176,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
   return (
     <div className="pm-lista">
       <CompromissosDoDia data={data} />
+      <ContasDoDia data={data} />
       <Atrasadas data={data} blocos={blocos} onAbrirTarefa={onAbrirTarefa} />
       {blocos.map((b, bi) => {
         const ps = slots.filter((s) => s.b.id === b.id)

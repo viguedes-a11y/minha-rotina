@@ -63,6 +63,12 @@ function EditarConta({ conta, p, onFechar }) {
   const [rep, setRep] = useState(false)
   const [conf, setConf] = useState(false)
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
+  // Trocar a data acompanha a repetição semanal de um dia só (ex.: escolheu “semanal” antes de mudar a data).
+  const mudarVenc = (d) => setF((x) => {
+    const r = x.rec
+    const umDia = r && (r.tipo === 'semanal' || (r.tipo === 'personalizado' && r.unidade === 'semana')) && (r.dias || []).length <= 1
+    return { ...x, venc: d, rec: umDia && d ? { ...r, dias: [new Date(d + 'T12:00').getDay()] } : r }
+  })
   if (rep) return <EscolherRepeticao valor={f.rec} base={f.venc} onChange={(r) => set('rec', r)} onFechar={() => setRep(false)} />
   if (conf) return <Confirmar texto={`Excluir a conta “${conta.titulo}”?`} onSim={() => { remover('tarefa', conta.id); onFechar() }} onNao={() => setConf(false)} />
   function salvar(e) {
@@ -81,7 +87,7 @@ function EditarConta({ conta, p, onFechar }) {
         <div className="field"><label htmlFor="ct-n">Conta</label><input type="text" id="ct-n" autoFocus={!conta} value={f.titulo} onChange={(e) => set('titulo', e.target.value)} placeholder="Ex.: luz, internet, escola" /></div>
         <div className="datas2">
           <div className="field"><label htmlFor="ct-v">Valor (R$)</label><input type="text" id="ct-v" inputMode="decimal" value={f.valor} onChange={(e) => set('valor', e.target.value)} placeholder="0,00" /></div>
-          <div className="field"><label htmlFor="ct-d">{f.rec ? '1º vencimento' : 'Vencimento'}</label><input type="date" id="ct-d" value={f.venc} onChange={(e) => set('venc', e.target.value)} /></div>
+          <div className="field"><label htmlFor="ct-d">{f.rec ? '1º vencimento' : 'Vencimento'}</label><input type="date" id="ct-d" value={f.venc} onChange={(e) => mudarVenc(e.target.value)} /></div>
         </div>
         <div className="field"><label>Repetir</label><button type="button" className="quando-btn" onClick={() => setRep(true)}><Ico n="repeat" s={15} /><span>{f.rec ? textoRepeticao(f.rec, f.venc) : 'Não repete (só uma vez)'}</span><Ico n="down" s={13} /></button></div>
         <div className="field"><label htmlFor="ct-o">Notas <span className="small muted" style={{ fontWeight: 400 }}>(código de barras, como pagar…)</span></label><textarea id="ct-o" value={f.notas} onChange={(e) => set('notas', e.target.value)} /></div>
@@ -91,5 +97,38 @@ function EditarConta({ conta, p, onFechar }) {
         </div>
       </form>
     </Sheet>
+  )
+}
+
+/** Contas do dia (e, em hoje, as atrasadas ainda não pagas), no alto da Agenda e das Tarefas. */
+export function ContasDoDia({ data }) {
+  const { lista, um } = useStore()
+  const { alternar } = useTarefa()
+  const ehHoje = data === hoje()
+  const contas = lista('tarefa').filter((t) => t.conta)
+  const linhas = []
+  for (const t of contas) {
+    if (t.recorrencia) {
+      if (recorreEm(t, data) && !feitaEm(t, data)) linhas.push({ t, d: data })
+      else if (ehHoje) { const p = proximoVencimento(t); if (p && p < data) linhas.push({ t, d: p }) }
+    } else if (!t.feita && ((t.inicio || t.data) === data || (ehHoje && (t.inicio || t.data) < data))) linhas.push({ t, d: t.inicio || t.data })
+  }
+  if (!linhas.length) return null
+  linhas.sort((a, b) => a.d.localeCompare(b.d))
+  return (
+    <div className="contas-dia">
+      {linhas.map(({ t, d }) => {
+        const pj = t.projetoId ? um('projeto', t.projetoId) : null
+        return (
+          <div key={t.id + d} className={'conta-dia' + (d < hoje() ? ' atrasada' : '')}>
+            <button className="pm-chk" onClick={() => alternar(t, d)} aria-label={`Paguei ${t.titulo} (${curto(d)})`} title="Marcar como paga" />
+            <a className="conta-c" href={pj ? '#p-' + pj.id : '#projetos'}>
+              <span className="conta-n">💳 {t.titulo}{t.valor ? <b className="num"> · {reais(t.valor)}</b> : null}</span>
+              <span className="small muted">{quando(d)}</span>
+            </a>
+          </div>
+        )
+      })}
+    </div>
   )
 }

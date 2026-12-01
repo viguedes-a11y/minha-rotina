@@ -1270,3 +1270,7 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .conta-n{font-size:15px}.conta-n b{font-weight:500}
 .contas li.atrasada .small{color:#a0573f}
 .ordem-bt{display:flex;flex-direction:column}.ordem-bt .iconbtn{width:24px;height:20px;font-size:13px;line-height:1}.ordem-bt .iconbtn:disabled{opacity:.25}
+.contas-dia{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.conta-dia{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:12px;padding:10px 12px}
+.conta-dia .conta-c{text-decoration:none}
+.conta-dia.atrasada .small{color:#a0573f}
