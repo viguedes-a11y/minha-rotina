@@ -113,7 +113,7 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   const rotulo = crono ? 'cronômetro · sem pausas' : emCasa || iniCasa ? `tarefa de casa · ${emCasa ? t.casa : minCasa} min` : emDesc || iniDesc ? `descanso · ${emDesc ? t.descanso : minDesc} min` : fim ? 'terminou' : `foco · ${t.rodando ? t.trab : RITMO.trab} min`
   return (
     <div className={'card anel-card ' + (emCasa ? 'casa' : emDesc ? 'descanso' : fim ? 'fim' : '')}>
-      <div className="anel" aria-live="polite">
+      {!fim && <div className="anel" aria-live="polite">
         <svg viewBox="0 0 170 170" aria-hidden="true">
           <circle cx="85" cy="85" r={R} className="anel-fundo" />
           <circle cx="85" cy="85" r={R} className="anel-prog" strokeDasharray={C} strokeDashoffset={fim ? 0 : C * (1 - frac)} transform="rotate(-90 85 85)" />
@@ -122,26 +122,19 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
           <span className="num anel-t">{crono ? hms(t.rodando ? t.corrido : 0) : fim ? '00:00' : mmss(resta)}</span>
           <span className="small muted">{rotulo}{t.pausadoEm ? ' · pausado' : ''}</span>
         </div>
-      </div>
+      </div>}
       {fim ? (
-        <div className="fim-periodo">
-          <b className="fim-t">{t.terminou === 'trabalho' ? `✓ ${t.trab} min de foco` : t.terminou === 'casa' ? '✓ Tarefa de casa feita' : '✓ Pausa feita'}</b>
-          <span className="small muted">O que vem agora?</span>
-          <div className="fim-op">
-            <div className="fim-l"><b>Tarefa de 10 min</b>{casaHoje[0] && <span className="small muted">{casaHoje[0].nome}</span>}</div>
-            <div className="chips">{[10, 15].map((m) => <button key={m} type="button" className="chip" onClick={() => acoes.seguir('casa', m)}>{m} min</button>)}</div>
-          </div>
-          <div className="fim-op">
-            <div className="fim-l"><b>Pausa para descanso</b></div>
-            <div className="chips">{[5, 10, 15, 20].map((m) => <button key={m} type="button" className="chip" onClick={() => acoes.seguir('descanso', m)}>{m} min</button>)}</div>
-          </div>
-          <div className="fim-op">
-            <div className="fim-l"><b>{t.terminou === 'trabalho' ? 'Mais um foco de 30 min' : 'Voltar ao foco (30 min)'}</b></div>
-            {seletor(selFim, setEscolhaFim)}
-            {camposNova}
-            <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={() => { let tk = achar(selFim); if (nova) { tk = criarNova(); if (!tk) return } acoes.seguir('trabalho', undefined, tk) }}><Ico n="play" /> Começar foco</button>
-          </div>
-          <button className="btn sm" onClick={acoes.parar}>Encerrar por agora</button>
+        <div className="fim-periodo fim-compacto" aria-live="polite">
+          <div className="fim-cab"><b className="fim-t">{t.terminou === 'trabalho' ? `✓ ${t.trab} min de foco` : t.terminou === 'casa' ? '✓ Tarefa de casa feita' : '✓ Pausa feita'}</b><span className="small muted">o que vem agora?</span></div>
+          <div className="fim-linha"><span className="fim-r">10 min</span>
+            <div className="fim-ch">{[10, 15].map((m) => <button key={m} type="button" className="chip" onClick={() => acoes.seguir('casa', m)} aria-label={`Tarefa de ${m} min`}>{m}′</button>)}</div></div>
+          <div className="fim-linha"><span className="fim-r">Pausa</span>
+            <div className="fim-ch">{[5, 10, 15, 20].map((m) => <button key={m} type="button" className="chip" onClick={() => acoes.seguir('descanso', m)} aria-label={`Pausa de ${m} min`}>{m}′</button>)}</div></div>
+          <div className="fim-linha fim-foco"><span className="fim-r">Foco</span>
+            <div className="fim-sel">{seletor(selFim, setEscolhaFim)}</div>
+            <button className="btn pri sm" onClick={() => { let tk = achar(selFim); if (nova) { tk = criarNova(); if (!tk) return } acoes.seguir('trabalho', undefined, tk) }} aria-label="Começar mais um foco de 30 min"><Ico n="play" s={13} /> 30′</button></div>
+          {camposNova}
+          <button className="tlink small fim-enc" onClick={acoes.parar}>Encerrar por agora</button>
         </div>
       ) : !t.rodando ? (
         <>
