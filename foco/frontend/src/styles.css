@@ -1117,3 +1117,11 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .fim-sel select{width:100%;padding-top:7px;padding-bottom:7px}
 .fim-foco .btn{flex:none}
 .fim-enc{align-self:center;margin-top:2px}
+.atr-card{border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:16px;background:var(--surface);padding:6px 14px 8px;margin-bottom:12px}
+.atr-cab{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:6px 0;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.atr-n{font-size:12px;background:var(--brand);color:var(--brand-ink);border-radius:99px;padding:1px 8px}
+.atr-t{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line)}
+.atr-t .pm-chk{margin-top:2px}
+.atr-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.atr-m .ag-n{text-align:left;padding:0}
+.atr-b{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}

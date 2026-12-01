@@ -158,6 +158,8 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
   const ag = ehHoje ? pomodoroAgora(slots) : null
   const marcar = (s) => lote(opsPomodoroFeito(s.b, s.slot.i, !s.feito, lista))
   if (!blocos.length) return (
+    <>
+    <Atrasadas data={data} blocos={blocos} onAbrirTarefa={onAbrirTarefa} />
     <div className="vazio">
       Nenhum bloco neste dia. Aplique um DRD para ter os pomodoros {RITMO.trab}/{RITMO.pausa}.
       <div className="row-actions" style={{ justifyContent: 'center' }}>
@@ -165,9 +167,11 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
         <a className="btn sm" href="#padroes">Editar DRD</a>
       </div>
     </div>
+    </>
   )
   return (
     <div className="pm-lista">
+      <Atrasadas data={data} blocos={blocos} onAbrirTarefa={onAbrirTarefa} />
       {blocos.map((b, bi) => {
         const ps = slots.filter((s) => s.b.id === b.id)
         const ant = bi > 0 ? Math.max(...blocos.slice(0, bi).map((x) => x.fim)) : null
@@ -491,6 +495,55 @@ function LinhaAgenda({ t, data, onAbrir, onMover, rotulo, feitoMin }) {
       <button className="ag-n" onClick={() => onAbrir && onAbrir(t)}>{t.prio ? <span className={'prio-tag p' + t.prio}>P{t.prio} </span> : null}{t.titulo}{feitoMin ? <span className="small ag-min"> · ⏱ {fmtMin(feitoMin)}</span> : t.estimativa ? <span className="small muted"> · {fmtMin(t.estimativa)}</span> : null}</button>
       <button className="iconbtn ag-mv" onClick={onMover} aria-label={'Mudar o horário de ' + t.titulo} title={rotulo || 'mudar de horário'}>⇄</button>
     </div>
+  )
+}
+
+/** Atrasadas: tarefas de dias que passaram e não foram feitas. Cada uma ganha um destino. */
+function Atrasadas({ data, blocos, onAbrirTarefa }) {
+  const { lista, lote, um, toast } = useStore()
+  const { alternar } = useTarefa()
+  const [aberto, setAberto] = useState(true)
+  const [mover, setMover] = useState(null)
+  const [outro, setOutro] = useState(null)
+  if (data !== hoje()) return null
+  const ats = lista('tarefa').filter((t) => !t.recorrencia && !t.entrada && t.data && t.data < data && !t.feita)
+    .sort((a, b) => (b.data || '').localeCompare(a.data || '') || porPrio(a, b))
+  const todos = lista('bloco')
+  const pj = (t) => { const p = t.projetoId ? um('projeto', t.projetoId) : null; return p ? nomeCurto(p) : '' }
+  function paraHoje(t) {
+    lote([{ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { data, semana: null } }, ...opsTirarDosBlocos(todos.filter((b) => b.data !== data), t.id)])
+    setMover({ ...t, data })
+  }
+  function semData(t) {
+    lote([{ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { data: '', semana: null } }, ...opsTirarDosBlocos(todos, t.id)])
+    toast('“' + t.titulo + '” sem data · fica ' + (pj(t) ? 'em ' + pj(t) : 'nas tarefas a planejar'))
+  }
+  return (
+    <>
+      {ats.length > 0 && (
+        <div className="atr-card">
+          <button className="atr-cab" onClick={() => setAberto(!aberto)} aria-expanded={aberto}>
+            <b>Atrasadas</b><span className="atr-n">{ats.length}</span><span className="small muted" style={{ marginLeft: 'auto' }}>{aberto ? 'recolher' : 'ver'}</span>
+          </button>
+          {aberto && ats.map((t) => (
+            <div key={t.id} className="atr-t">
+              <button className="pm-chk" onClick={() => alternar(t, t.data)} aria-label={'Concluir: ' + t.titulo} />
+              <div className="atr-m">
+                <button className="ag-n" onClick={() => onAbrirTarefa && onAbrirTarefa(t)}>{t.prio ? <span className={'prio-tag p' + t.prio}>P{t.prio} </span> : null}{t.titulo}</button>
+                <span className="small muted">{[pj(t), 'era de ' + DSEM3[new Date(t.data + 'T12:00').getDay()].toLowerCase() + ' ' + curto(t.data)].filter(Boolean).join(' · ')}</span>
+                <div className="atr-b">
+                  <button className="btn sm" onClick={() => paraHoje(t)}>Hoje</button>
+                  <button className="btn sm" onClick={() => setOutro(t)}>Outro dia</button>
+                  <button className="btn sm" onClick={() => semData(t)}>Tirar a data</button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {mover && <MoverTarefa t={mover} blocos={blocos} onFechar={() => setMover(null)} />}
+      {outro && <ColocarNoDia t={outro} titulo="Mudar de dia" onFechar={() => setOutro(null)} />}
+    </>
   )
 }
 
