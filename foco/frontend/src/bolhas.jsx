@@ -4,13 +4,12 @@ import { useStore } from './store'
 import { CapaPagina, Ico, Img, Sheet, useFotoPagina } from './ui'
 
 const ATALHOS = [
-  ['subir', '/fotos/escada.jpg', 'Subir e descer'],
-  ['#recados', '/fotos/diario.jpg', 'Recados'],
-  ['#listas', '/fotos/livros.jpg', 'Listas'],
-  ['#insights', '/fotos/escrita.jpg', 'Insights'],
-  ['#refeicoes', '/fotos/salada.jpg', 'Refeições'],
-  ['#compras', '/fotos/mesa.jpg', 'Mercado'],
-  ['#pausas', '/fotos/lavanda.jpg', 'Tarefas de 10 min'],
+  ['subir', '/fotos/escada.jpg', 'Subir e descer', 'Subir'],
+  ['#listas', '/fotos/livros.jpg', 'Listas', 'Listas'],
+  ['#insights', '/fotos/escrita.jpg', 'Insights', 'Insights'],
+  ['#refeicoes', '/fotos/salada.jpg', 'Refeições', 'Refeições'],
+  ['#compras', '/fotos/mesa.jpg', 'Mercado', 'Mercado'],
+  ['#pausas', '/fotos/lavanda.jpg', 'Tarefas de 10 min', '10 min'],
 ]
 
 export function Bolhas() {
@@ -22,9 +21,12 @@ export function Bolhas() {
   return (
     <>
       <nav className="bolhas" aria-label="Atalhos">
-        {ATALHOS.map(([r, f, nome]) => r === 'subir'
-          ? <button key={r} className="bolha" onClick={() => setSubir(true)} aria-label={nome + (pend ? ` (${pend})` : '')} title={nome}><Img src={fotoDe(r, f)} />{pend > 0 && <span className="bolha-n">{pend}</span>}</button>
-          : <a key={r} className="bolha" href={r} aria-label={nome} title={nome}><Img src={fotoDe(r, f)} /></a>)}
+        {ATALHOS.map(([r, f, nome, curto]) => {
+          const dentro = <><span className="bolha-c"><Img src={fotoDe(r, f)} />{r === 'subir' && pend > 0 && <span className="bolha-n">{pend}</span>}</span><span className="bolha-l">{curto}</span></>
+          return r === 'subir'
+            ? <button key={r} className="bolha" onClick={() => setSubir(true)} aria-label={nome + (pend ? ` (${pend})` : '')} title={nome}>{dentro}</button>
+            : <a key={r} className="bolha" href={r} aria-label={nome} title={nome}>{dentro}</a>
+        })}
       </nav>
       {subir && <SubirDescer onFechar={() => setSubir(false)} />}
     </>
