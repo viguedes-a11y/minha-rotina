@@ -932,9 +932,6 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .trilha{display:flex;flex-wrap:wrap;gap:4px 6px;margin:-6px 0 10px;color:var(--ink-3)}
 .trilha a{color:var(--ink-2)}
 .trilha a::after{content:'›';margin-left:6px;color:var(--ink-3)}
-.pcard.sub-n{padding:8px}
-.pcard.sub-n img,.pcard.sub-n>div:first-child{width:48px!important;height:48px!important}
-.pcard.sub-n .pn{font-size:17px}
 
 /* Bolinhas de atalho e Subir e descer */
 .bolhas{display:flex;gap:12px;overflow-x:auto;padding:14px 2px 4px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
