@@ -13,10 +13,11 @@ export function useMetasDia() {
 }
 
 /** Lista editável: ticar, tocar no texto para mudar (vazio apaga) e “+ meta do dia”. */
-export function MetasDoDia({ data, titulo, compacto }) {
+export function MetasDoDia({ data, titulo, rotulo, compacto }) {
   const M = useMetasDia()
   const metas = M.de(data)
   const [nova, setNova] = useState('')
+  const [adicionando, setAdicionando] = useState(false)
   const [editando, setEditando] = useState(-1)
   const [texto, setTexto] = useState('')
   const salvar = (l) => M.salvar(data, l)
@@ -27,6 +28,7 @@ export function MetasDoDia({ data, titulo, compacto }) {
     salvar([...metas, { t, f: false }])
     setNova('')
   }
+  const sair = () => { if (!nova.trim()) setAdicionando(false) }
   function fimEdicao(i) {
     const t = texto.trim()
     salvar(t ? metas.map((x, j) => (j === i ? { ...x, t } : x)) : metas.filter((_, j) => j !== i))
@@ -35,7 +37,11 @@ export function MetasDoDia({ data, titulo, compacto }) {
   const feitas = metas.filter((x) => x.f).length
   return (
     <div className={'metas-dia' + (compacto ? ' compacto' : '')}>
-      {titulo && <div className="metas-dia-cab"><span className="eyebrow">{titulo}</span>{metas.length > 0 && <span className="small muted">{feitas} de {metas.length}</span>}</div>}
+      <div className="metas-dia-cab">
+        {rotulo || <span className="eyebrow">{titulo}</span>}
+        {metas.length > 0 && <span className="small muted metas-dia-n">{feitas} de {metas.length}</span>}
+        <button className="iconbtn metas-dia-mais" onClick={() => setAdicionando(true)} aria-label={'Nova meta do dia ' + data} title="Nova meta"><Ico n="plus" s={14} /></button>
+      </div>
       {metas.map((x, i) => (
         <div key={i} className={'metas-dia-l' + (x.f ? ' feita' : '')}>
           <button className={'pm-chk' + (x.f ? ' on' : '')} onClick={() => salvar(metas.map((y, j) => (j === i ? { ...y, f: !y.f } : y)))} aria-label={(x.f ? 'Desmarcar: ' : 'Cumpri: ') + x.t}>{x.f && <Ico n="check" s={11} />}</button>
@@ -44,9 +50,9 @@ export function MetasDoDia({ data, titulo, compacto }) {
             : <button className="metas-dia-t" onClick={() => { setEditando(i); setTexto(x.t) }}>{x.t}</button>}
         </div>
       ))}
-      <form className="metas-dia-nova" onSubmit={add}>
-        <input type="text" value={nova} onChange={(e) => setNova(e.target.value)} placeholder={metas.length ? '+ outra meta' : '+ meta do dia'} aria-label={'Nova meta do dia ' + data} />
-      </form>
+      {adicionando && <form className="metas-dia-nova" onSubmit={add}>
+        <input type="text" autoFocus value={nova} onChange={(e) => setNova(e.target.value)} onBlur={sair} placeholder="Escreva a meta e toque em Enter" aria-label={'Texto da nova meta do dia ' + data} />
+      </form>}
     </div>
   )
 }

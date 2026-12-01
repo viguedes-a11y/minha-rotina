@@ -1202,3 +1202,9 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .cp-corpo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .cp-corpo .cp-t{font-size:15px;line-height:1.3}
 .cp-m{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.metas-dia-cab{align-items:center;gap:8px;justify-content:flex-start}
+.metas-dia-cab .dh{margin:0}
+.metas-dia-n{margin-left:auto}
+.metas-dia-mais{width:26px;height:26px;margin-left:auto}
+.metas-dia-n + .metas-dia-mais{margin-left:0}
+.metas-dia-nova input{font-size:16px;padding:4px 2px}

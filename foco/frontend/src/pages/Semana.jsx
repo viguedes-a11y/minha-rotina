@@ -72,8 +72,7 @@ export default function Semana({ onMapa }) {
             {Array.from({ length: 7 }, (_, i) => addD(seg, i)).map((d) => {
               return (
                 <div key={d} className={`day ${d === hoje() ? 'today' : ''}`}>
-                  <div className="dh"><b className="num">{dt(d).getDate()}</b><span>{DSEM3[dt(d).getDay()]}{d === hoje() ? ' · hoje' : ''}</span></div>
-                  <MetasDoDia data={d} compacto />
+                  <MetasDoDia data={d} compacto rotulo={<div className="dh"><b className="num">{dt(d).getDate()}</b><span>{DSEM3[dt(d).getDay()]}{d === hoje() ? ' · hoje' : ''}</span></div>} />
                 </div>
               )
             })}
