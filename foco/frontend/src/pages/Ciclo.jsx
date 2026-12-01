@@ -80,18 +80,6 @@ export default function Ciclo({ onMapa, ir }) {
         <p className="small muted" style={{ margin: '10px 0 0' }}>Cada coluna é uma semana (de segunda a domingo) e mostra quantas das tarefas planejadas foram feitas.{padrao ? ' A semana 13 é de revisão e celebração.' : ''}</p>
       </div>
 
-      <h2>Metas do ciclo <span className="aux">o que precisa estar pronto até {curto(fim)}</span></h2>
-      <div className="grid1 cols2">
-        {metas.map((m, i) => (
-          <div key={i} className={`card a-${m.area}`} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div className="row-actions" style={{ justifyContent: 'space-between' }}><Tag a={m.area} /><button className="iconbtn" onClick={() => setMeta({ ...m, i })} aria-label="Editar meta"><Ico n="pen" s={15} /></button></div>
-            <span style={{ fontFamily: 'var(--serif)', fontSize: 20 }}>{m.nome}</span>
-            <Bar v={m.progresso} a={m.area} /><span className="ln num">{m.progresso || 0}%</span>
-          </div>
-        ))}
-        <button className="gcard add" onClick={() => setMeta({ nome: '', area: 'vida', progresso: 0, i: -1 })}><Ico n="plus" /> Meta do ciclo</button>
-      </div>
-
       <h2>Semanas do ciclo <span className="aux">as 3 metas de cada semana</span></h2>
       <div className="sem-ciclo">
         {semanas.map((s, i) => {
