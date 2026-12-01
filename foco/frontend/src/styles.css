@@ -1232,3 +1232,14 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .peso-lista li{display:flex;align-items:center;gap:12px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .peso-lista li b{margin-left:auto;font-weight:500}
 .pg-dica{top:0;transform:translate(-50%,calc(-100% - 10px))}
+.peso-eb{display:flex;align-items:center;gap:6px}
+.peso-mais{width:26px;height:26px}
+.peso-hoje input[type=date]{width:auto;flex:1;min-width:0;font-size:16px;padding:6px 8px}
+.peso-hoje .btn{margin-left:0}
+.peso-ritmo{font-size:13px;color:var(--ink)}
+.peso-ritmo .muted{color:var(--ink-3)}
+.pg-ritmo{stroke:var(--brand);stroke-width:1.2;stroke-dasharray:2 4;opacity:.6}
+.peso-ver{align-self:flex-end;background:none;border:0;padding:0;font:inherit;font-size:12px;color:var(--ink-3);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.peso-lista li{font-size:13px;padding:4px 0}
+.peso-cab{flex-direction:column;align-items:flex-start;gap:6px}
+.peso-info{align-items:flex-start;text-align:left}

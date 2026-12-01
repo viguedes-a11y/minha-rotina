@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useStore } from './store'
 import { addD, curto, hoje } from './util'
+import { Ico } from './ui'
 
 const kg = (v) => (v == null ? '' : (Math.round(v * 10) / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
 const lerKg = (s) => { const v = parseFloat(String(s).replace(',', '.')); return Number.isFinite(v) && v > 20 && v < 400 ? Math.round(v * 10) / 10 : null }
@@ -21,7 +22,9 @@ export function PesoCiclo({ ciclo, fim }) {
   const { mudar } = useStore()
   const P = usePeso()
   const h = hoje()
-  const [valor, setValor] = useState(P.reg[h] != null ? kg(P.reg[h]) : '')
+  const [valor, setValor] = useState('')
+  const [dataNova, setDataNova] = useState(h)
+  const [adicionando, setAdicionando] = useState(false)
   const [metaEd, setMetaEd] = useState(false)
   const [metaTxt, setMetaTxt] = useState(ciclo.pesoMeta ? kg(ciclo.pesoMeta) : '')
   const [sel, setSel] = useState(null)
@@ -31,13 +34,16 @@ export function PesoCiclo({ ciclo, fim }) {
   const ult = pts[pts.length - 1], pri = pts[0]
   const variacao = ult && pri && ult.d !== pri.d ? ult.v - pri.v : null
   const falta = ult && meta ? ult.v - meta : null
+  // Ritmo: o que falta dividido pelas semanas que ainda restam no ciclo.
+  const semRestam = Math.max(1, dias(h > ciclo.inicio ? h : ciclo.inicio, fim) / 7)
+  const porSemana = falta != null && falta > 0 ? falta / semRestam : null
 
   function registrar(e) {
     e.preventDefault()
     const v = lerKg(valor)
     if (v == null) return
-    P.registrar(h, v)
-    setValor(kg(v))
+    P.registrar(dataNova || h, v)
+    setValor(''); setDataNova(h); setAdicionando(false)
   }
   function salvarMeta(e) {
     e.preventDefault()
@@ -63,29 +69,33 @@ export function PesoCiclo({ ciclo, fim }) {
   return (
     <div className="card peso">
       <div className="peso-cab">
-        <div><span className="eyebrow">Peso agora</span><b className="num peso-v">{ult ? kg(ult.v) : '—'}<small> kg</small></b></div>
+        <div><span className="eyebrow peso-eb">Peso agora<button className="iconbtn peso-mais" onClick={() => setAdicionando(!adicionando)} aria-label="Registrar um peso" title="Registrar peso"><Ico n="plus" s={14} /></button></span><b className="num peso-v">{ult ? kg(ult.v) : '—'}<small> kg</small></b></div>
         <div className="peso-info">
           {variacao != null && <span>{variacao <= 0 ? '−' : '+'}{kg(Math.abs(variacao))} kg desde {curto(pri.d)}</span>}
           {metaEd
             ? <form className="peso-meta-f" onSubmit={salvarMeta}><input type="text" inputMode="decimal" autoFocus value={metaTxt} onChange={(e) => setMetaTxt(e.target.value)} placeholder="76" aria-label="Meta de peso do ciclo (kg)" /><button className="btn sm pri" type="submit">ok</button></form>
             : <button className="tlink small" onClick={() => setMetaEd(true)}>{meta ? `meta ${kg(meta)} kg${falta != null ? (falta > 0 ? ` · faltam ${kg(falta)}` : ' · alcançada ✓') : ''}` : 'definir a meta do ciclo'}</button>}
+          {porSemana != null && <span className="peso-ritmo">≈ {kg(porSemana)} kg por semana até {curto(fim)}</span>}
         </div>
       </div>
 
-      <form className="peso-hoje" onSubmit={registrar}>
-        <label htmlFor="peso-h" className="small">Peso de hoje</label>
-        <input id="peso-h" type="text" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="80,5" />
-        <span className="small muted">kg</span>
-        <button className="btn sm pri" type="submit">{P.reg[h] != null ? 'Atualizar' : 'Registrar'}</button>
-      </form>
+      {adicionando && (
+        <form className="peso-hoje" onSubmit={registrar}>
+          <input type="date" value={dataNova} max={h} onChange={(e) => setDataNova(e.target.value)} aria-label="Dia do peso" />
+          <input type="text" inputMode="decimal" autoFocus value={valor} onChange={(e) => setValor(e.target.value)} placeholder="80,5" aria-label="Peso em kg" />
+          <span className="small muted">kg</span>
+          <button className="btn sm pri" type="submit">Salvar</button>
+        </form>
+      )}
 
       {pts.length > 0 ? (
         <div className="peso-graf">
           <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Peso no ciclo: de ${kg(pri.v)} kg em ${curto(pri.d)} para ${kg(ult.v)} kg em ${curto(ult.d)}${meta ? `; meta ${kg(meta)} kg` : ''}`} onMouseLeave={() => setSel(null)}>
             {linhasY.map((v) => <g key={v}><line x1={ml} x2={W - mr} y1={y(v)} y2={y(v)} className="pg-grade" /><text x={ml - 6} y={y(v) + 3.5} className="pg-eixo" textAnchor="end">{v}</text></g>)}
             {semanas.map((s, i) => <text key={s} x={x(s)} y={H - 6} className="pg-eixo" textAnchor={i === 0 ? 'start' : 'middle'}>S{i + 1}</text>)}
-            {meta && <g><line x1={ml} x2={W - mr} y1={y(meta)} y2={y(meta)} className="pg-meta" /><text x={W - mr} y={y(meta) - 5} className="pg-eixo" textAnchor="end">meta {kg(meta)}</text></g>}
+            {meta && <g><line x1={ml} x2={W - mr} y1={y(meta)} y2={y(meta)} className="pg-meta" /><text x={ml + 4} y={y(meta) - 5} className="pg-eixo" textAnchor="start">meta {kg(meta)}</text></g>}
             {h >= ciclo.inicio && h <= fim && <line x1={x(h)} x2={x(h)} y1={mt} y2={H - mb} className="pg-hoje" />}
+            {meta && ult && falta > 0 && <line x1={x(ult.d)} y1={y(ult.v)} x2={x(fim)} y2={y(meta)} className="pg-ritmo" />}
             {pts.length > 1 && <path d={caminho} className="pg-linha" />}
             {pts.map((p, i) => <circle key={p.d} cx={x(p.d)} cy={y(p.v)} r={sel === i ? 5.5 : 4} className="pg-ponto" />)}
             {/* Áreas de toque maiores que os pontos */}
@@ -95,7 +105,7 @@ export function PesoCiclo({ ciclo, fim }) {
         </div>
       ) : <p className="small muted" style={{ margin: '4px 0 0' }}>Registre o peso de hoje para começar a linha do ciclo.</p>}
 
-      {pts.length > 0 && <button className="tlink small" onClick={() => setVerLista(!verLista)}>{verLista ? 'esconder os registros' : `ver os registros (${pts.length})`}</button>}
+      {pts.length > 0 && <button className="peso-ver" onClick={() => setVerLista(!verLista)}>{verLista ? 'esconder os registros' : `ver os registros (${pts.length})`}</button>}
       {verLista && (
         <ul className="peso-lista">
           {[...pts].reverse().map((p) => <li key={p.d}><span>{curto(p.d)}</span><b className="num">{kg(p.v)} kg</b><button className="tlink small" onClick={() => P.apagar(p.d)} aria-label={'Apagar o peso de ' + curto(p.d)}>apagar</button></li>)}
