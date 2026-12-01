@@ -23,7 +23,9 @@ export default function Refeicoes({ onMapa, aba: abaInicial = 'cardapio' }) {
   const [aba, setAba] = useState(abaInicial)
   return (
     <>
-      <Head eyebrow="Dia a dia" titulo="Refeições" q="Cardápio da semana, receitas e compras" onMapa={onMapa} foto="refeicoes" />
+      {aba === 'compras'
+        ? <Head eyebrow="Refeições" titulo="Mercado" q="Lista de compras, separada por lugar" onMapa={onMapa} foto="compras" />
+        : <Head eyebrow="Dia a dia" titulo="Refeições" q="Cardápio da semana, receitas e compras" onMapa={onMapa} foto="refeicoes" />}
       <div className="toolbar" style={{ marginTop: -6 }}><Seg itens={[['cardapio', 'Cardápio'], ['receitas', 'Receitas'], ['compras', 'Compras']]} valor={aba} onChange={setAba} /></div>
       {aba === 'cardapio' ? <Cardapio irCompras={() => setAba('compras')} /> : aba === 'receitas' ? <Receitas irCompras={() => setAba('compras')} /> : <Compras />}
     </>

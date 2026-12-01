@@ -1097,3 +1097,5 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .pg-capa-txt .q::before{color:var(--on-photo)}
 .head-foto .pg-capa-l{z-index:2}
 .head-foto .hbtns{position:absolute;top:10px;right:10px;z-index:2}
+/* Bolinhas se ajustam à quantidade: todas na largura da tela */
+.bolha{flex:1 1 0;width:auto;height:auto;max-width:52px;min-width:40px;aspect-ratio:1}
