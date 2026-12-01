@@ -142,7 +142,6 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   const [escolhaFim, setEscolhaFim] = useState(null)
   const selFim = escolhaFim ?? ((t.proxPomo && t.proxPomo.tarefa && t.proxPomo.tarefa.id) || (t.tarefaId && opcoes.some((x) => x.id === t.tarefaId) ? t.tarefaId : sel))
   const pomoAtual = t.rodando && t.pomo && agora && agora.b && t.pomo.blocoId === agora.b.id ? agora : null
-  const rotulo = crono ? 'cronômetro · sem pausas' : emCasa || iniCasa ? `tarefa de casa · ${emCasa ? t.casa : minCasa} min` : emDesc || iniDesc ? `descanso · ${emDesc ? t.descanso : minDesc} min` : fim ? 'terminou' : `foco · ${t.rodando ? t.trab : RITMO.trab} min`
   return (
     <div className={'card anel-card ' + (emCasa ? 'casa' : emDesc ? 'descanso' : fim ? 'fim' : '')}>
       {folhaBusca}
@@ -153,7 +152,7 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
         </svg>
         <div className="anel-txt">
           <span className="num anel-t">{crono ? hms(t.rodando ? t.corrido : 0) : fim ? '00:00' : mmss(resta)}</span>
-          <span className="small muted">{rotulo}{t.pausadoEm ? ' · pausado' : ''}</span>
+          {!!t.pausadoEm && <span className="small muted">pausado</span>}
         </div>
       </div>}
       {fim ? (
