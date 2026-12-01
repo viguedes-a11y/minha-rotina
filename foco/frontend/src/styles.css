@@ -1125,3 +1125,8 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .atr-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .atr-m .ag-n{text-align:left;padding:0}
 .atr-b{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.bt-proj .bt-p{display:flex;align-items:center;gap:10px;min-width:0}
+.bt-p img,.bt-p i{flex:none;width:30px;height:30px;border-radius:9px;object-fit:cover;filter:var(--photo);background:var(--line);display:block}
+.bt-p b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.bt-voltar{align-self:flex-start;padding:2px 0}
+.bt-tit{font-family:var(--serif);font-size:20px;font-weight:500;margin:2px 0 4px}

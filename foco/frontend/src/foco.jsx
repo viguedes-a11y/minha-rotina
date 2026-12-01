@@ -3,32 +3,58 @@ import { useState } from 'react'
 import { useStore } from './store'
 import { acoes, duracao, guardarModo, hms, mmss, modoPreferido, pausaPreferida, testarAlarme, useTimer } from './timer'
 import { estadoAvisos, ligarAvisos, testarAvisos } from './avisos'
-import { RITMO, fmtMin, hhmm, hoje, tarefasDoDia } from './util'
-import { Ico, OpcoesProjeto, Seg, Sheet, nomeCurto } from './ui'
+import { RITMO, fmtMin, hhmm, hoje, idsDoProjeto, porOrdem, tarefasDoDia } from './util'
+import { Ico, Img, OpcoesProjeto, Seg, Sheet, nomeCurto } from './ui'
 import { usePausasDoDia } from './pages/Pausas'
 
-/** Buscar qualquer tarefa aberta (de qualquer dia ou projeto) pelo nome. */
+/** Escolher uma tarefa aberta de qualquer dia: pelos projetos (entra no projeto e escolhe), ou buscando pelo nome. */
 export function BuscarTarefa({ onEscolher, onFechar }) {
   const { lista, um } = useStore()
   const [q, setQ] = useState('')
+  const [pid, setPid] = useState(null) // null = lista de projetos; '' = sem projeto
   const norm = (x) => (x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, '')
   const termos = norm(q).split(/\s+/).filter(Boolean)
+  const projetos = lista('projeto').filter((p) => p.estado !== 'concluido')
   const projNome = (t) => { const p = t.projetoId ? um('projeto', t.projetoId) : null; return p ? nomeCurto(p) : '' }
   const abertas = lista('tarefa').filter((t) => !t.feita && !t.recorrencia)
-  const achadas = abertas.filter((t) => { const txt = norm(t.titulo + ' ' + projNome(t)); return termos.every((w) => txt.includes(w)) })
-    .sort((a, b) => (a.data === hoje() ? -1 : 0) - (b.data === hoje() ? -1 : 0) || (a.prio || 9) - (b.prio || 9) || (a.titulo || '').localeCompare(b.titulo || ''))
-    .slice(0, 40)
+  const ordem = (a, b) => (a.data === hoje() ? -1 : 0) - (b.data === hoje() ? -1 : 0) || (a.prio || 9) - (b.prio || 9) || (a.titulo || '').localeCompare(b.titulo || '')
+  const quando = (t) => (t.data ? (t.data === hoje() ? 'hoje' : t.data.slice(8, 10) + '/' + t.data.slice(5, 7)) : 'sem data')
+  const conta = (id) => { const ids = idsDoProjeto(projetos, id); return abertas.filter((t) => ids.has(t.projetoId)).length }
+  const filhos = (id) => projetos.filter((p) => (p.paiId || '') === id).sort(porOrdem)
+  const linhaTarefa = (t, comProj) => (
+    <button key={t.id} type="button" className="pm-opt" onClick={() => onEscolher(t)}>
+      <span>{t.prio ? 'P' + t.prio + ' · ' : ''}{t.titulo}<span className="small muted pm-opt-x">{[comProj ? projNome(t) : '', quando(t)].filter(Boolean).join(' · ')}</span></span>
+      {t.estimativa > 0 && <span className="small muted">{fmtMin(t.estimativa)}</span>}
+    </button>)
+  const linhaProjeto = (p) => (
+    <button key={p.id} type="button" className="pm-opt bt-proj" onClick={() => setPid(p.id)}>
+      <span className="bt-p">{p.foto ? <Img src={p.foto} /> : <i style={{ background: 'var(--' + (p.area || 'neutro') + ', var(--line))' }} />}<b>{p.nome}</b></span>
+      <span className="small muted">{conta(p.id)} ›</span>
+    </button>)
+  let corpo
+  if (termos.length) {
+    const achadas = abertas.filter((t) => termos.every((w) => norm(t.titulo + ' ' + projNome(t)).includes(w))).sort(ordem).slice(0, 40)
+    corpo = achadas.length ? achadas.map((t) => linhaTarefa(t, true)) : <p className="small muted">Nenhuma tarefa aberta com “{q}”.</p>
+  } else if (pid === null) {
+    const semProj = abertas.filter((t) => !t.projetoId).length
+    corpo = <>{filhos('').filter((p) => conta(p.id) > 0).map(linhaProjeto)}
+      {semProj > 0 && <button type="button" className="pm-opt bt-proj" onClick={() => setPid('')}><span className="bt-p"><i /><b>Sem projeto</b></span><span className="small muted">{semProj} ›</span></button>}</>
+  } else {
+    const p = pid ? um('projeto', pid) : null
+    const subs = pid ? filhos(pid).filter((x) => conta(x.id) > 0) : []
+    const ts = abertas.filter((t) => (t.projetoId || '') === pid).sort(ordem)
+    corpo = <>
+      <button type="button" className="tlink small bt-voltar" onClick={() => setPid(p && p.paiId ? p.paiId : null)}>‹ {p && p.paiId ? nomeCurto(um('projeto', p.paiId)) : 'Projetos'}</button>
+      <b className="bt-tit">{p ? p.nome : 'Sem projeto'}</b>
+      {subs.length > 0 && <><span className="sub">Subprojetos</span>{subs.map(linhaProjeto)}</>}
+      {ts.length > 0 && <>{subs.length > 0 && <span className="sub">Tarefas</span>}{ts.map((t) => linhaTarefa(t, false))}</>}
+      {!subs.length && !ts.length && <p className="small muted">Nenhuma tarefa aberta aqui.</p>}
+    </>
+  }
   return (
-    <Sheet titulo="Buscar tarefa" onFechar={onFechar}>
-      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome da tarefa ou do projeto" aria-label="Buscar tarefa" autoFocus style={{ width: '100%' }} />
-      <div className="pm-opts" style={{ marginTop: 10 }}>
-        {achadas.map((t) => (
-          <button key={t.id} type="button" className="pm-opt" onClick={() => onEscolher(t)}>
-            <span>{t.prio ? 'P' + t.prio + ' · ' : ''}{t.titulo}<span className="small muted pm-opt-x">{[projNome(t), t.data ? (t.data === hoje() ? 'hoje' : t.data.slice(8, 10) + '/' + t.data.slice(5, 7)) : 'sem data'].filter(Boolean).join(' · ')}</span></span>
-            {t.estimativa > 0 && <span className="small muted">{fmtMin(t.estimativa)}</span>}
-          </button>))}
-        {!achadas.length && <p className="small muted">Nenhuma tarefa aberta com “{q}”.</p>}
-      </div>
+    <Sheet titulo="Escolher tarefa" onFechar={onFechar}>
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Ou buscar pelo nome" aria-label="Buscar tarefa" style={{ width: '100%' }} />
+      <div className="pm-opts" style={{ marginTop: 10 }}>{corpo}</div>
     </Sheet>
   )
 }
@@ -101,7 +127,7 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   const seletor = (valor, onChange) => (
     <select value={nova ? '__nova' : valor} onChange={(e) => { const v = e.target.value; if (v === '__busca') setBusca(() => onChange); else if (v === '__nova') setNova(true); else { setNova(false); onChange(v) } }} aria-label="Tarefa em foco">
       {opcoes.map((x) => <option key={x.id} value={x.id}>{x.prioridade ? '★ ' : ''}{x.titulo}{x.estimativa ? ` · ${fmtMin(x.estimativa)}` : ''}</option>)}
-      <option value="__busca">🔍 Buscar outra tarefa…</option>
+      <option value="__busca">📁 Escolher de um projeto…</option>
       <option value="__nova">+ Anotar uma tarefa nova</option>
       <option value="">Sem tarefa específica</option>
     </select>
