@@ -1086,3 +1086,14 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 /* Bolinhas: todas cabem na largura do celular */
 .bolhas{gap:6px;justify-content:space-between;margin:0;padding:14px 2px 4px}
 .bolha{width:52px;height:52px}
+/* Cabeçalho com foto: título sobre a imagem */
+.head.head-foto{display:block;position:relative;padding:0;margin-bottom:16px}
+.head-foto .pg-capa{height:190px;margin:0}
+.head-foto .pg-capa::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(30,26,20,.62),rgba(30,26,20,.18) 55%,transparent 80%);pointer-events:none}
+.pg-capa-txt{position:absolute;left:18px;right:56px;bottom:14px;z-index:1;color:var(--on-photo)}
+.pg-capa-txt .txt h1{color:var(--on-photo);margin:0;font-size:40px;line-height:1}
+.pg-capa-txt .eyebrow{color:var(--on-photo);opacity:.85;margin-bottom:4px}
+.pg-capa-txt .q{color:var(--on-photo);opacity:.92;margin:6px 0 0}
+.pg-capa-txt .q::before{color:var(--on-photo)}
+.head-foto .pg-capa-l{z-index:2}
+.head-foto .hbtns{position:absolute;top:10px;right:10px;z-index:2}

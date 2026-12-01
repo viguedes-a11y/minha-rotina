@@ -98,15 +98,11 @@ export const Tag = ({ a, children }) => <span className={`tag a-${a || 'neutro'}
 export const Bar = ({ v, a }) => <div className={`bar a-${a || 'neutro'}`}><i style={{ width: Math.max(0, Math.min(100, v || 0)) + '%' }} /></div>
 
 export function Head({ eyebrow, titulo, q, botoes, onMapa, foto }) {
-  return (
-    <>
-      <header className="head">
-        <div className="txt">{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{titulo}</h1>{q && <p className="q">{q}</p>}</div>
-        <div className="hbtns">{botoes}<button className="rbtn only-m" onClick={onMapa} aria-label="Abrir mapa e outras telas"><Ico n="map" /></button></div>
-      </header>
-      {foto && <CapaPagina chave={foto} />}
-    </>
-  )
+  const txt = <div className="txt">{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{titulo}</h1>{q && <p className="q">{q}</p>}</div>
+  const btns = <div className="hbtns">{botoes}<button className="rbtn only-m" onClick={onMapa} aria-label="Abrir mapa e outras telas"><Ico n="map" /></button></div>
+  // Com foto: o nome e o subtítulo ficam sobre a imagem, embaixo à esquerda.
+  if (foto) return <header className="head head-foto"><CapaPagina chave={foto}>{txt}</CapaPagina>{btns}</header>
+  return <header className="head">{txt}{btns}</header>
 }
 
 /* ---------- fotos das páginas (as mesmas das bolinhas de Hoje e do menu) ---------- */
@@ -126,11 +122,12 @@ export function useFotoPagina() {
   }
 }
 /** Faixa de foto no alto da página; o lápis troca a foto (e a bolinha de Hoje muda junto). */
-export function CapaPagina({ chave, baixa }) {
+export function CapaPagina({ chave, baixa, children }) {
   const { de, salvar } = useFotoPagina()
   return (
-    <div className={'pg-capa' + (baixa ? ' baixa' : '')}>
+    <div className={'pg-capa' + (baixa ? ' baixa' : '') + (children ? ' com-txt' : '')}>
       <Img src={de(chave)} />
+      {children && <div className="pg-capa-txt">{children}</div>}
       <span className="pg-capa-l"><FotoBotao icone rotulo="Trocar a foto" onFoto={(u) => salvar(chave, u)} /></span>
     </div>
   )
