@@ -1025,3 +1025,7 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .pm-nova{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .pm-nova-l{display:flex;gap:8px;align-items:center}
 .pm-nova-l select{flex:1;min-width:0}
+.dia-atual{min-width:84px;text-align:center;font-size:14px;font-weight:600;color:var(--ink);padding:6px 8px;border-radius:99px;background:var(--brand-soft)}
+.dia-atual.hoje{background:transparent;color:var(--ink-2);font-weight:500}
+.voltar-hoje{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin:-6px 0 10px}
+.voltar-hoje .tlink{color:var(--brand);font-weight:600;text-decoration:underline}

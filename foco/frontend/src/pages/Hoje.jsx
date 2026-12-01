@@ -75,10 +75,11 @@ export default function Hoje({ onMapa, ir }) {
         <span className="script md-titulo">meu dia <em>em foco</em></span>
         <div className="daynav">
           <button className="btn sm" onClick={() => setData(addD(data, -1))} aria-label="Dia anterior"><Ico n="left" /></button>
-          {!ehHoje && <button className="btn sm" onClick={() => setData(hoje())}>Hoje</button>}
+          <span className={'dia-atual' + (ehHoje ? ' hoje' : '')} aria-live="polite">{rotuloDia(data)}</span>
           <button className="btn sm" onClick={() => setData(addD(data, 1))} aria-label="Próximo dia"><Ico n="right" /></button>
         </div>
       </div>
+      {!ehHoje && <div className="voltar-hoje"><span className="small muted">Você está vendo {data > hoje() ? 'um dia à frente' : 'um dia que passou'}.</span> <button className="tlink small" onClick={() => setData(hoje())}>voltar a hoje ›</button></div>}
       <Numeros data={data} />
       <Bolhas />
 
@@ -502,4 +503,13 @@ function MetasCiclo({ ciclo }) {
       )}
     </>
   )
+}
+
+/** Nome curto do dia escolhido: hoje, amanhã, ontem ou “qua, 2 dez”. */
+function rotuloDia(d) {
+  if (d === hoje()) return 'hoje'
+  if (d === addD(hoje(), 1)) return 'amanhã'
+  if (d === addD(hoje(), -1)) return 'ontem'
+  const x = new Date(d + 'T12:00')
+  return ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][x.getDay()] + ', ' + curto(d)
 }
