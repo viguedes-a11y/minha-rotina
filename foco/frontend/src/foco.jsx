@@ -1,7 +1,7 @@
 // Modo foco: timer em anel (foco de 30 min, depois tarefa de casa, pausa ou mais um foco) e o ▶ das tarefas.
 import { useState } from 'react'
 import { useStore } from './store'
-import { acoes, duracao, guardarModo, hms, mmss, modoPreferido, pausaPreferida, useTimer } from './timer'
+import { acoes, duracao, guardarModo, hms, mmss, modoPreferido, pausaPreferida, testarAlarme, useTimer } from './timer'
 import { estadoAvisos, ligarAvisos, testarAvisos } from './avisos'
 import { RITMO, fmtMin, hhmm, hoje, tarefasDoDia } from './util'
 import { Ico, OpcoesProjeto, Seg } from './ui'
@@ -106,6 +106,9 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
     }
     acoes.focar(tk, RITMO.trab, pausaPreferida(), pomo)
   }
+  // Ao fim de um período: tarefa do próximo foco (a do próximo pomodoro, ou a mesma de antes).
+  const [escolhaFim, setEscolhaFim] = useState(null)
+  const selFim = escolhaFim ?? ((t.proxPomo && t.proxPomo.tarefa && t.proxPomo.tarefa.id) || (t.tarefaId && opcoes.some((x) => x.id === t.tarefaId) ? t.tarefaId : sel))
   const pomoAtual = t.rodando && t.pomo && agora && agora.b && t.pomo.blocoId === agora.b.id ? agora : null
   const rotulo = crono ? 'cronômetro · sem pausas' : emCasa || iniCasa ? `tarefa de casa · ${emCasa ? t.casa : minCasa} min` : emDesc || iniDesc ? `descanso · ${emDesc ? t.descanso : minDesc} min` : fim ? 'terminou' : `foco · ${t.rodando ? t.trab : RITMO.trab} min`
   return (
@@ -132,7 +135,12 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
             <div className="fim-l"><b>Pausa para descanso</b></div>
             <div className="chips">{[5, 10, 15, 20].map((m) => <button key={m} type="button" className="chip" onClick={() => acoes.seguir('descanso', m)}>{m} min</button>)}</div>
           </div>
-          <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={() => acoes.seguir('trabalho')}><Ico n="play" /> {t.terminou === 'trabalho' ? 'Mais um foco de 30 min' : 'Voltar ao foco (30 min)'}</button>
+          <div className="fim-op">
+            <div className="fim-l"><b>{t.terminou === 'trabalho' ? 'Mais um foco de 30 min' : 'Voltar ao foco (30 min)'}</b></div>
+            {seletor(selFim, setEscolhaFim)}
+            {camposNova}
+            <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={() => { let tk = achar(selFim); if (nova) { tk = criarNova(); if (!tk) return } acoes.seguir('trabalho', undefined, tk) }}><Ico n="play" /> Começar foco</button>
+          </div>
           <button className="btn sm" onClick={acoes.parar}>Encerrar por agora</button>
         </div>
       ) : !t.rodando ? (
@@ -184,6 +192,7 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
           </div>
         </>
       )}
+      {!t.rodando && !fim && !crono && <button className="tlink small aviso-link" onClick={testarAlarme}>🔈 testar o alarme</button>}
       {!crono && avisos !== 'ligados' && avisos !== 'sem-suporte' && (
         <button className="tlink small aviso-link" onClick={ativarAvisos}>🔔 {avisos === 'instalar' ? 'Para avisar com a tela bloqueada, instale o Foco na tela de início' : avisos === 'bloqueados' ? 'Notificações bloqueadas nos Ajustes do celular' : 'Ativar aviso com a tela bloqueada'}</button>
       )}

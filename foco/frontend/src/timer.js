@@ -56,20 +56,74 @@ function contabilizar(s, fim) {
 }
 
 /* ---------- alarme ---------- */
-function tocar() {
+// Som de alarme gerado no próprio app (um WAV curto) tocado por um elemento <audio>: no iPhone ele toca
+// mesmo com o botão de silencioso, ao contrário do Web Audio. Precisa de um toque na tela para liberar o
+// som (o app libera no primeiro toque de cada vez que abre).
+let somEl = null
+let somUrl = ''
+function wavAlarme() {
+  if (somUrl) return somUrl
+  const taxa = 22050, notas = [784, 988, 1175, 988, 1319], dur = 0.22, cauda = 0.35
+  const total = Math.floor(taxa * (dur * notas.length + cauda))
+  const dados = new Int16Array(total)
+  notas.forEach((f, k) => {
+    const ini = Math.floor(k * dur * taxa), n = Math.floor((dur + cauda) * taxa)
+    for (let i = 0; i < n && ini + i < total; i++) {
+      const t = i / taxa, env = Math.min(1, t / 0.01) * Math.exp(-t * 6)
+      const v = (Math.sin(2 * Math.PI * f * t) + 0.3 * Math.sin(4 * Math.PI * f * t)) * env * 0.45
+      dados[ini + i] = Math.max(-32767, Math.min(32767, dados[ini + i] + v * 32767))
+    }
+  })
+  const buf = new ArrayBuffer(44 + dados.length * 2), dv = new DataView(buf)
+  const str = (o, x) => { for (let i = 0; i < x.length; i++) dv.setUint8(o + i, x.charCodeAt(i)) }
+  str(0, 'RIFF'); dv.setUint32(4, 36 + dados.length * 2, true); str(8, 'WAVE'); str(12, 'fmt ')
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, taxa, true)
+  dv.setUint32(28, taxa * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); str(36, 'data'); dv.setUint32(40, dados.length * 2, true)
+  new Int16Array(buf, 44).set(dados)
+  let bin = ''; const u8 = new Uint8Array(buf)
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000))
+  somUrl = 'data:audio/wav;base64,' + btoa(bin)
+  return somUrl
+}
+/** Libera o som (precisa vir de um toque). Toca em silêncio e para. */
+function liberarSom() {
+  try {
+    if (!somEl) { somEl = new Audio(wavAlarme()); somEl.preload = 'auto' }
+    somEl.muted = true
+    const pr = somEl.play()
+    if (pr && pr.then) pr.then(() => { somEl.pause(); somEl.currentTime = 0; somEl.muted = false }).catch(() => { somEl.muted = false })
+    else { somEl.pause(); somEl.muted = false }
+  } catch { /* sem som */ }
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume() } catch { /* sem Web Audio */ }
+}
+if (typeof document !== 'undefined') {
+  const umaVez = () => { liberarSom(); document.removeEventListener('touchend', umaVez, true); document.removeEventListener('click', umaVez, true) }
+  document.addEventListener('touchend', umaVez, true)
+  document.addEventListener('click', umaVez, true)
+}
+function tocarWebAudio() {
   try {
     if (!audio) return
     audio.resume()
-    const notas = [784, 988, 1175, 988, 784]
-    notas.forEach((f, i) => {
+    ;[784, 988, 1175, 988, 784].forEach((f, i) => {
       const o = audio.createOscillator(), g = audio.createGain()
       o.type = 'triangle'; o.frequency.value = f
-      const t = audio.currentTime + i * 0.22
+      const t = audio.currentTime + 0.05 + i * 0.22
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5)
       o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.52)
     })
   } catch { /* sem som */ }
 }
+function tocar() {
+  try {
+    if (!somEl) somEl = new Audio(wavAlarme())
+    somEl.muted = false; somEl.volume = 1; somEl.currentTime = 0
+    const pr = somEl.play()
+    if (pr && pr.catch) pr.catch(() => tocarWebAudio())
+  } catch { tocarWebAudio() }
+}
+/** Botão “testar o alarme”. */
+export function testarAlarme() { liberarSom(); setTimeout(() => { tocar(); try { if (navigator.vibrate) navigator.vibrate([300, 120, 300]) } catch { /* sem vibração */ } }, 150) }
 /** Toca o alarme algumas vezes (para quando você escolhe o próximo passo ou toca em “ok”). */
 function avisar(titulo, texto) {
   pararAlarme()
@@ -84,7 +138,7 @@ function avisar(titulo, texto) {
 }
 export function pararAlarme() { if (alarmeId) { clearInterval(alarmeId); alarmeId = null } }
 function prepararAviso() {
-  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume() } catch { /* sem som */ }
+  liberarSom()
   // iPhone: toca mesmo com o botão de silencioso (iOS 17+).
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch { /* sem suporte */ }
 }
@@ -132,7 +186,7 @@ export const acoes = {
   /** Começa no modo preferido do aparelho. */
   comecar(tarefa) { if (modoPreferido() === 'cronometro') acoes.cronometro(tarefa); else acoes.focar(tarefa, 30) },
   /** Depois de um período: começa o próximo que você escolheu (“trabalho”, “casa” ou “descanso”). */
-  seguir(fase, min) {
+  seguir(fase, min, tarefa) {
     prepararAviso(); pararAlarme()
     const s = ler()
     const agora = Date.now()
@@ -140,6 +194,7 @@ export const acoes = {
     if (fase === 'trabalho') {
       const px = s.proxPomo
       extra = { ciclo: (s.ciclo || 0) + 1, proxPomo: null, pomo: px ? px.pomo : null, ...(px && px.tarefa ? { tarefaId: px.tarefa.id, tarefaTitulo: px.tarefa.titulo } : {}) }
+      if (tarefa !== undefined) Object.assign(extra, { tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '' })
     }
     if (fase === 'casa') { extra.casa = min || s.casa; guardarPausa(extra.casa) }
     if (fase === 'descanso') extra.descanso = min || s.descanso
