@@ -124,13 +124,17 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   const [nova, setNova] = useState(false)
   const [novoTitulo, setNovoTitulo] = useState('')
   const [novoProj, setNovoProj] = useState('')
+  // Campo da tarefa: o texto aparece pequeno, no estilo do app; o seletor do celular fica por cima, invisível
+  // (com 16 px, para o iPhone não dar zoom).
+  const nomeSel = (valor) => { if (nova) return '+ Anotar uma tarefa nova'; const x = opcoes.find((o) => o.id === valor); return x ? (x.prioridade ? '★ ' : '') + x.titulo : 'Sem tarefa específica' }
   const seletor = (valor, onChange) => (
+    <label className="sel-tarefa"><span className="sel-txt">{nomeSel(valor)}</span><span className="sel-seta" aria-hidden="true">⌄</span>
     <select value={nova ? '__nova' : valor} onChange={(e) => { const v = e.target.value; if (v === '__busca') setBusca(() => onChange); else if (v === '__nova') setNova(true); else { setNova(false); onChange(v) } }} aria-label="Tarefa em foco">
       {opcoes.map((x) => <option key={x.id} value={x.id}>{x.prioridade ? '★ ' : ''}{x.titulo}{x.estimativa ? ` · ${fmtMin(x.estimativa)}` : ''}</option>)}
       <option value="__busca">📁 Escolher de um projeto…</option>
       <option value="__nova">+ Anotar uma tarefa nova</option>
       <option value="">Sem tarefa específica</option>
-    </select>
+    </select></label>
   )
   const folhaBusca = busca && <BuscarTarefa onFechar={() => setBusca(null)} onEscolher={(x) => { setBuscadas((l) => [x.id, ...l.filter((i) => i !== x.id)]); setNova(false); busca(x.id); setBusca(null) }} />
   const camposNova = nova && (
@@ -171,7 +175,7 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   return (
     <div className={'card anel-card ' + (emCasa ? 'casa' : emDesc ? 'descanso' : fim ? 'fim' : '')}>
       {folhaBusca}
-      {!fim && <div className="anel" aria-live="polite">
+      {!fim && <div className={'anel-topo' + (!t.rodando ? ' lado' : '')}><div className="anel" aria-live="polite">
         <svg viewBox="0 0 170 170" aria-hidden="true">
           <circle cx="85" cy="85" r={R} className="anel-fundo" />
           <circle cx="85" cy="85" r={R} className="anel-prog" strokeDasharray={C} strokeDashoffset={fim ? 0 : C * (1 - frac)} transform="rotate(-90 85 85)" />
@@ -180,6 +184,8 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
           <span className="num anel-t">{crono ? hms(t.rodando ? t.corrido : 0) : fim ? '00:00' : mmss(resta)}</span>
           {!!t.pausadoEm && <span className="small muted">pausado</span>}
         </div>
+      </div>
+      {!t.rodando && <div className="modos modos-lado">{[['pomodoro', `Foco ${RITMO.trab} min`], ['casa', 'Tarefa de casa'], ['descanso', 'Descanso'], ['cronometro', 'Cronômetro']].map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={modo === k} onClick={() => setModo(k)}>{l}</button>)}</div>}
       </div>}
       {fim ? (
         <div className="fim-periodo fim-compacto" aria-live="polite">
@@ -196,7 +202,6 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
         </div>
       ) : !t.rodando ? (
         <>
-          <div className="modos">{[['pomodoro', `Foco ${RITMO.trab} min`], ['casa', 'Tarefa de casa'], ['descanso', 'Descanso'], ['cronometro', 'Cronômetro']].map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={modo === k} onClick={() => setModo(k)}>{l}</button>)}</div>
           {iniCasa ? (
             <>
               <div className="chips" style={{ justifyContent: 'center' }}>{[10, 15].map((m) => <button key={m} type="button" className="chip" aria-pressed={minCasa === m} onClick={() => setMinCasa(m)}>{m} min</button>)}</div>
