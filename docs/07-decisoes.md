@@ -61,6 +61,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-12-02 | Páginas do dia a dia (Recados, Listas, Insights, Refeições, Melhorias casa, Tarefas de 10 min, Subir e descer) têm uma foto no alto com lápis; trocar a foto muda também a bolinha de Hoje e o quadro do menu (config `fotos-paginas`). Bolinhas menores e mais juntas para caberem na tela | Pedido da usuária |
 | 2026-12-02 | Tarefas não feitas não passam sozinhas para o dia seguinte: aparecem no alto da Agenda de hoje em “Atrasadas” (recolhível), cada uma com Hoje (escolhe o horário), Outro dia, Tirar a data, ou concluir; o cartão some quando todas têm destino. No timer, “Buscar outra tarefa” acha qualquer tarefa aberta pelo nome ou projeto | Pedido da usuária |
 | 2026-12-02 | Desfazer geral: depois de qualquer mudança aparece “↶ Desfazer” embaixo por 8 s; cada toque volta um passo (até 30), inclusive itens apagados. Mudanças feitas no mesmo toque (menos de 1 s) voltam juntas | Pedido da usuária |
+| 2026-12-02 | Semana com foto de tema: cada semana pode ter sua foto atrás do título (lápis pequeno no canto); semana sem foto usa a da semana anterior mais próxima (config `temas-semana`) | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

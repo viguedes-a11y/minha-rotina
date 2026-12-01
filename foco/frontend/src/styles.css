@@ -1149,3 +1149,6 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .anel-topo.lado{align-items:stretch}
 .modos.modos-lado{height:140px;justify-content:space-between;gap:0;max-width:170px;margin-left:auto}
 .modos-lado .chip{height:31px;min-height:0;padding:0 8px;font-size:12.5px}
+.head-foto .pg-capa-txt .txt h1{font-size:34px;line-height:1.05}
+.head-foto .pg-capa-l .swap.mini{width:24px;height:24px;opacity:.75}
+.head-foto .pg-capa{height:215px}

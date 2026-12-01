@@ -5,7 +5,7 @@ import { EditarBloco } from './Hoje'
 import { tarefaNoProjeto, DSEM, DSEM3, MESES, aPlanejar, addD, cicloAtual, curto, dt, execucao, feitaEm, fmtMin, hhmm, hoje, iso, novoId, porOrdem, rotuloSemana, segunda, somaEstimativa, tarefasDaSemana, tarefasDoDia } from '../util'
 
 export default function Semana({ onMapa }) {
-  const { lista, um } = useStore()
+  const { lista, um, mudar, criar } = useStore()
   const [seg, setSeg] = useState(segunda(hoje()))
   const [modo, setModo] = useState('semana')
   const [mes, setMes] = useState(() => { const d = new Date(); return [d.getFullYear(), d.getMonth()] })
@@ -17,6 +17,11 @@ export default function Semana({ onMapa }) {
   const tarefas = lista('tarefa')
   const e = execucao(tarefas, seg)
   const fimSem = addD(seg, 6)
+  // Tema da semana: uma foto por semana (sem foto, usa a da semana anterior mais próxima).
+  const cfgTema = um('config', 'temas-semana')
+  const temas = (cfgTema && cfgTema.fotos) || {}
+  const fotoSemana = temas[seg] || (Object.keys(temas).filter((k) => k < seg).sort().map((k) => temas[k]).pop()) || ''
+  const salvarFotoSemana = (u) => (cfgTema ? mudar('config', 'temas-semana', { fotos: { ...temas, [seg]: u } }) : criar('config', { id: 'temas-semana', fotos: { [seg]: u } }))
   const c = cicloAtual(lista('ciclo'), seg)
   const titulo = `${dt(seg).getDate()}${dt(seg).getMonth() !== dt(fimSem).getMonth() ? ' de ' + MESES[dt(seg).getMonth()] : ''} a ${dt(fimSem).getDate()} de ${MESES[dt(fimSem).getMonth()]}`
   const semDia = tarefas.filter((t) => !t.entrada && !t.recorrencia && !t.data && t.semana === seg)
@@ -39,7 +44,8 @@ export default function Semana({ onMapa }) {
 
   return (
     <>
-      <Head eyebrow={c.ciclo ? `${c.ciclo.nome} · ${rotuloSemana(c)}` : 'Semana'} titulo={titulo} q="O que preciso executar" onMapa={onMapa} />
+      <Head eyebrow={c.ciclo ? `${c.ciclo.nome} · ${rotuloSemana(c)}` : 'Semana'} titulo={titulo} q="O que preciso executar" onMapa={onMapa}
+        foto={{ chave: 'semana', src: fotoSemana, onFoto: salvarFotoSemana }} />
       <div className="card exec">
         <div className="big num">{e.pct}%</div>
         <div><b style={{ fontWeight: 600 }}>Índice de execução</b> <span className="small muted num">· {e.f} de {e.n} tarefas</span></div>

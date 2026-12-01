@@ -101,7 +101,7 @@ export function Head({ eyebrow, titulo, q, botoes, onMapa, foto }) {
   const txt = <div className="txt">{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{titulo}</h1>{q && <p className="q">{q}</p>}</div>
   const btns = <div className="hbtns">{botoes}<button className="rbtn only-m" onClick={onMapa} aria-label="Abrir mapa e outras telas"><Ico n="map" /></button></div>
   // Com foto: o nome e o subtítulo ficam sobre a imagem, embaixo à esquerda.
-  if (foto) return <header className="head head-foto"><CapaPagina chave={foto}>{txt}</CapaPagina>{btns}</header>
+  if (foto) return <header className="head head-foto"><CapaPagina {...(typeof foto === 'string' ? { chave: foto } : foto)}>{txt}</CapaPagina>{btns}</header>
   return <header className="head">{txt}{btns}</header>
 }
 
@@ -122,13 +122,13 @@ export function useFotoPagina() {
   }
 }
 /** Faixa de foto no alto da página; o lápis troca a foto (e a bolinha de Hoje muda junto). */
-export function CapaPagina({ chave, baixa, children }) {
+export function CapaPagina({ chave, baixa, children, src, onFoto }) {
   const { de, salvar } = useFotoPagina()
   return (
     <div className={'pg-capa' + (baixa ? ' baixa' : '') + (children ? ' com-txt' : '')}>
-      <Img src={de(chave)} />
+      <Img src={src || de(chave)} />
       {children && <div className="pg-capa-txt">{children}</div>}
-      <span className="pg-capa-l"><FotoBotao icone rotulo="Trocar a foto" onFoto={(u) => salvar(chave, u)} /></span>
+      <span className="pg-capa-l"><FotoBotao icone rotulo="Trocar a foto" onFoto={(u) => (onFoto ? onFoto(u) : salvar(chave, u))} /></span>
     </div>
   )
 }
