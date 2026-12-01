@@ -46,7 +46,8 @@ export function StoreProvider({ children, aoSair }) {
     const ver = () => { if (document.visibilityState === 'visible' && pend.current === 0) carregar() }
     document.addEventListener('visibilitychange', ver)
     window.addEventListener('focus', ver)
-    return () => { document.removeEventListener('visibilitychange', ver); window.removeEventListener('focus', ver) }
+    window.addEventListener('hashchange', ver)
+    return () => { document.removeEventListener('visibilitychange', ver); window.removeEventListener('focus', ver); window.removeEventListener('hashchange', ver) }
   }, [carregar])
 
   const enviar = useCallback(async (fn) => {

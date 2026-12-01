@@ -28,7 +28,19 @@ export function opsPomodoroFeito(b, i, feito, lista) {
         ops.push({ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { tempoGasto: (+t.tempoGasto || 0) + cada } })
       }
     }
-  } else {
+  }
+  // A tarefa fica feita quando todos os pomodoros dela neste dia estão feitos (e volta se desmarcar).
+  const ids = [pm.tarefaId, ...(pm.outras || [])].filter(Boolean)
+  const doDia = lista('bloco').filter((x) => x.data === b.data)
+  for (const id of ids) {
+    const t = tarefas.find((y) => y.id === id)
+    if (!t || t.recorrencia) continue
+    let total = 0, feitos = 0
+    for (const x of doDia) for (const [k, v] of Object.entries(x.pomos || {})) if ([v.tarefaId, ...(v.outras || [])].includes(id)) { total++; if (x.id === b.id && +k === +i ? feito : v.feito) feitos++ }
+    if (feito && total && feitos === total && !t.feita) ops.push({ op: 'mudar', tipo: 'tarefa', id, dados: { feita: true, feitaEm: new Date().toISOString(), feitaPor: 'pomodoro' } })
+    if (!feito && t.feita && t.feitaPor === 'pomodoro') ops.push({ op: 'mudar', tipo: 'tarefa', id, dados: { feita: false, feitaEm: null, feitaPor: '' } })
+  }
+  if (!feito) {
     for (const x of sess.filter((y) => y.origem === 'pomodoro')) {
       ops.push({ op: 'remover', tipo: 'sessao', id: x.id })
       const t = tarefas.find((y) => y.id === x.tarefaId)

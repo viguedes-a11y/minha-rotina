@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { ColocarNoDia, Confirmar, EditarTarefa, Head, Ico, NovaTarefa, Seg, Tag, TaskRow, useTarefa, corBloco } from '../ui'
+import { ColocarNoDia, Confirmar, EditarTarefa, Head, Ico, NovaTarefa, Seg, Sheet, Tag, TaskRow, useTarefa, corBloco } from '../ui'
 import { EditarBloco } from './Hoje'
 import { tarefaNoProjeto, DSEM, DSEM3, MESES, aPlanejar, addD, cicloAtual, curto, dt, execucao, feitaEm, fmtMin, hhmm, hoje, iso, novoId, porOrdem, rotuloSemana, segunda, somaEstimativa, tarefasDaSemana, tarefasDoDia } from '../util'
 
@@ -12,6 +12,7 @@ export default function Semana({ onMapa }) {
   const [editando, setEditando] = useState(null)
   const [nova, setNova] = useState(null)
   const [colocar, setColocar] = useState(null)
+  const [locar, setLocar] = useState(null)
   const { alternar } = useTarefa()
   const tarefas = lista('tarefa')
   const e = execucao(tarefas, seg)
@@ -22,13 +23,16 @@ export default function Semana({ onMapa }) {
   const daSemana = tarefasDaSemana(tarefas, seg)
   const projetos = lista('projeto').filter((p) => p.estado === 'ativo').sort(porOrdem)
 
+  const emBloco = (b, id) => (b.tarefas || []).includes(id) || Object.values(b.pomos || {}).some((v) => [v.tarefaId, ...(v.outras || [])].includes(id))
+  const blocosDe = (t, d) => lista('bloco').filter((b) => b.data === d && emBloco(b, t.id)).sort((x, y) => x.inicio - y.inicio)
   const mini = (t, data) => {
     const p = t.projetoId ? um('projeto', t.projetoId) : null
     const a = (p && p.area) || t.area || 'neutro'
     return (
       <div key={t.id + data} className={`mini a-${a} ${feitaEm(t, data) ? 'done' : ''}`}>
         <button className="chk" onClick={() => alternar(t, data)} aria-label={'Concluir: ' + t.titulo}><Ico n="check" /></button>
-        <button className="tlink" style={{ fontSize: 13 }} onClick={() => setEditando(t)}>{t.recorrencia ? '↻ ' : ''}{t.titulo}</button>
+        <button className="tlink mini-t" style={{ fontSize: 13 }} onClick={() => setLocar({ t, d: data })}>{t.recorrencia ? '↻ ' : ''}{t.titulo}
+          {blocosDe(t, data).length > 0 && <span className="mini-b">{blocosDe(t, data).map((b) => hhmm(b.inicio) + ' ' + b.nome).join(' · ')}</span>}</button>
       </div>
     )
   }
@@ -81,6 +85,7 @@ export default function Semana({ onMapa }) {
       {editando && <EditarTarefa t={editando} onFechar={() => setEditando(null)} />}
       {nova && <NovaTarefa onFechar={() => setNova(null)} padrao={{ quando: 'data', data: nova }} />}
       {colocar && <ColocarNoDia t={colocar} semanaInicial={seg} onFechar={() => setColocar(null)} />}
+      {locar && <LocarEmBlocos t={locar.t} d={locar.d} onAbrir={() => { setEditando(locar.t); setLocar(null) }} onMudarDia={() => { setColocar(locar.t); setLocar(null) }} onFechar={() => setLocar(null)} />}
     </>
   )
 }
@@ -222,5 +227,45 @@ function Blocos({ seg, onColocar, onAbrir }) {
       {editar && <EditarBloco b={blocos.find((x) => x.id === editar)} onFechar={() => setEditar(null)} />}
       {trocar && <Confirmar texto={`Trocar os blocos de ${diasTxt(trocar.quais)} pelo DRD “${trocar.p.nome}”?${trocar.quais.every((d) => !blocosDoPadrao(trocar.p, d).length) ? ` Esse DRD não tem blocos ${trocar.quais.length > 1 ? 'nesses dias' : 'nesse dia'}, então ${trocar.quais.length > 1 ? 'eles ficarão' : 'ele ficará'} sem blocos.` : ''} As tarefas continuam nos dias, só saem dos blocos.`} sim="Trocar" onSim={() => usarPadrao(trocar.p, trocar.quais, true)} onNao={() => setTrocar(null)} />}
     </>
+  )
+}
+
+/** Em quais blocos do dia a tarefa vai entrar (pode ser mais de um). */
+function LocarEmBlocos({ t, d, onAbrir, onMudarDia, onFechar }) {
+  const { lista, lote, um, toast } = useStore()
+  const blocos = lista('bloco').filter((b) => b.data === d).sort((a, b) => a.inicio - b.inicio)
+  const emBloco = (b) => (b.tarefas || []).includes(t.id) || Object.values(b.pomos || {}).some((v) => [v.tarefaId, ...(v.outras || [])].includes(t.id))
+  const [sel, setSel] = useState(() => blocos.filter(emBloco).map((b) => b.id))
+  function salvar() {
+    const ops = []
+    for (const b of blocos) {
+      const tem = emBloco(b), quer = sel.includes(b.id)
+      if (quer && !tem) ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []), t.id] } })
+      if (!quer && tem) {
+        const pomos = {}
+        for (const [k, v] of Object.entries(b.pomos || {})) { const ids = [v.tarefaId, ...(v.outras || [])].filter((x) => x && x !== t.id); pomos[k] = { ...v, tarefaId: ids[0] || '', outras: ids.slice(1) } }
+        ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: (b.tarefas || []).filter((x) => x !== t.id), pomos } })
+      }
+    }
+    if (ops.length) lote(ops)
+    toast(sel.length ? `“${t.titulo}” em ${sel.length} bloco${sel.length > 1 ? 's' : ''}` : `“${t.titulo}” sem horário`)
+    onFechar()
+  }
+  return (
+    <Sheet titulo="Em quais blocos?" onFechar={onFechar}>
+      <p className="small muted" style={{ marginTop: -6 }}>{t.titulo} · {DSEM[dt(d).getDay()].toLowerCase()}, {curto(d)}</p>
+      {blocos.length ? (
+        <div className="pm-opts">{blocos.map((b) => (
+          <button key={b.id} type="button" className="pm-opt" aria-pressed={sel.includes(b.id)} style={corBloco(b, um)} onClick={() => setSel(sel.includes(b.id) ? sel.filter((x) => x !== b.id) : [...sel, b.id])}>
+            <span>{sel.includes(b.id) ? '✓ ' : ''}<b className="num" style={{ fontWeight: 600 }}>{hhmm(b.inicio)}</b> {b.nome}</span><span className="small muted">até {hhmm(b.fim)}</span>
+          </button>))}</div>
+      ) : <p className="small muted">Este dia ainda não tem blocos. Aplique o DRD em Semana › Blocos ou use “Mudar de dia ou horário”.</p>}
+      <p className="small muted">Pode marcar mais de um bloco. Para tirar do horário, desmarque.</p>
+      <div className="row-actions" style={{ marginTop: 6 }}>
+        <button className="btn sm" onClick={onAbrir}><Ico n="pen" /> Abrir a tarefa</button>
+        <button className="btn sm" onClick={onMudarDia}><Ico n="cal" /> Mudar de dia ou horário</button>
+      </div>
+      <div className="navrow"><button className="btn" onClick={onFechar}>Cancelar</button><button className="btn pri" onClick={salvar}>Salvar</button></div>
+    </Sheet>
   )
 }

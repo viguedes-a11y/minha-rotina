@@ -192,6 +192,34 @@ def horas_dos_pomodoros_marcados(db):
     db.commit()
 
 
+def tarefas_com_pomodoros_feitos(db):
+    """Tarefas em que todos os pomodoros (no dia delas) já foram marcados como feitos ficam concluídas."""
+    marca = "migracao-tarefas-pomodoros-feitos"
+    if db.get(Registro, marca):
+        return
+    total, feitos = {}, {}
+    for r in db.execute(select(Registro).where(Registro.tipo == "bloco")).scalars():
+        b = json.loads(r.dados)
+        for v in (b.get("pomos") or {}).values():
+            if not isinstance(v, dict):
+                continue
+            for tid in [v.get("tarefaId"), *(v.get("outras") or [])]:
+                if tid:
+                    total[tid] = total.get(tid, 0) + 1
+                    if v.get("feito"):
+                        feitos[tid] = feitos.get(tid, 0) + 1
+    for tid, n in total.items():
+        if feitos.get(tid, 0) == n:
+            r = db.get(Registro, tid)
+            if r and r.tipo == "tarefa":
+                t = json.loads(r.dados)
+                if not t.get("feita") and not t.get("recorrencia"):
+                    t.update({"feita": True, "feitaEm": agora().isoformat(), "feitaPor": "pomodoro"})
+                    r.dados = json.dumps(t, ensure_ascii=False)
+    db.add(Registro(id=marca, tipo="config", dados=json.dumps({"feita": agora().isoformat()})))
+    db.commit()
+
+
 def subprojetos_cor_do_pai(db):
     """Subprojetos passam a usar a cor do projeto principal."""
     marca = "migracao-cor-subprojetos"
@@ -224,6 +252,7 @@ def migrar():
         cores_mais_vivas(db)
         subprojetos_cor_do_pai(db)
         horas_dos_pomodoros_marcados(db)
+        tarefas_com_pomodoros_feitos(db)
         for tipo, rid, dados in padrao_inicial(db):
             db.add(Registro(id=rid, tipo=tipo, dados=json.dumps(dados, ensure_ascii=False)))
         db.commit()
