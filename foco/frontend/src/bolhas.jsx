@@ -1,7 +1,7 @@
 // Bolinhas de atalho em Hoje (só foto, sem texto) e a lista “Subir e descer” da casa.
 import { useState } from 'react'
 import { useStore } from './store'
-import { Ico, Img, Sheet } from './ui'
+import { CapaPagina, Ico, Img, Sheet, useFotoPagina } from './ui'
 
 const ATALHOS = [
   ['subir', '/fotos/escada.jpg', 'Subir e descer'],
@@ -16,12 +16,14 @@ export function Bolhas() {
   const { lista } = useStore()
   const [subir, setSubir] = useState(false)
   const pend = lista('levar').filter((x) => !x.feito).length
+  const { de } = useFotoPagina()
+  const fotoDe = (r, f) => de(r.replace('#', '')) || f
   return (
     <>
       <nav className="bolhas" aria-label="Atalhos">
         {ATALHOS.map(([r, f, nome]) => r === 'subir'
-          ? <button key={r} className="bolha" onClick={() => setSubir(true)} aria-label={nome + (pend ? ` (${pend})` : '')} title={nome}><Img src={f} />{pend > 0 && <span className="bolha-n">{pend}</span>}</button>
-          : <a key={r} className="bolha" href={r} aria-label={nome} title={nome}><Img src={f} /></a>)}
+          ? <button key={r} className="bolha" onClick={() => setSubir(true)} aria-label={nome + (pend ? ` (${pend})` : '')} title={nome}><Img src={fotoDe(r, f)} />{pend > 0 && <span className="bolha-n">{pend}</span>}</button>
+          : <a key={r} className="bolha" href={r} aria-label={nome} title={nome}><Img src={fotoDe(r, f)} /></a>)}
       </nav>
       {subir && <SubirDescer onFechar={() => setSubir(false)} />}
     </>
@@ -58,6 +60,7 @@ export function SubirDescer({ onFechar }) {
   const lugaresComItens = [...LUGARES, ''].filter((l) => itens.some((x) => (x.de || '') === l))
   return (
     <Sheet titulo="Subir e descer" onFechar={onFechar} alto>
+      <CapaPagina chave="subir" baixa />
       <form className="sd-form" onSubmit={add}>
         {chips(de, setDe, 'Onde está')}
         {chips(para, setPara, 'Para onde vai')}

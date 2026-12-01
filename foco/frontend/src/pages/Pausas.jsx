@@ -62,7 +62,7 @@ export default function Pausas({ onMapa }) {
 
   return (
     <>
-      <Head eyebrow="Ritmo 30 + 10" titulo="Tarefas de 10 min" q="Casa em ordem, mente descansada" onMapa={onMapa} />
+      <Head eyebrow="Ritmo 30 + 10" titulo="Tarefas de 10 min" q="Casa em ordem, mente descansada" onMapa={onMapa} foto="pausas" />
       <div className="toolbar" style={{ marginTop: -6, justifyContent: 'space-between' }}>
         <span className="small muted">{data === hoje() ? 'Hoje · ' : ''}{longo(data)}</span>
         <div className="daynav">

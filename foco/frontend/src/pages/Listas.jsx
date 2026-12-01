@@ -24,7 +24,7 @@ export default function Listas({ onMapa }) {
 
   return (
     <>
-      <Head eyebrow="Dia a dia" titulo="Listas" q="O que sempre precisa repor" onMapa={onMapa} />
+      <Head eyebrow="Dia a dia" titulo="Listas" q="O que sempre precisa repor" onMapa={onMapa} foto="listas" />
 
       <h2 style={{ marginTop: 0 }}>Comprar <span className="aux">{total ? `${total} ite${total > 1 ? 'ns' : 'm'}` : 'nada por enquanto'}</span></h2>
       {total ? (

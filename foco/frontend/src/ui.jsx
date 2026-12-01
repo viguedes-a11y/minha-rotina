@@ -97,12 +97,42 @@ export function Seg({ itens, valor, onChange }) {
 export const Tag = ({ a, children }) => <span className={`tag a-${a || 'neutro'}`}>{children || AREAS[a] || 'Avulsa'}</span>
 export const Bar = ({ v, a }) => <div className={`bar a-${a || 'neutro'}`}><i style={{ width: Math.max(0, Math.min(100, v || 0)) + '%' }} /></div>
 
-export function Head({ eyebrow, titulo, q, botoes, onMapa }) {
+export function Head({ eyebrow, titulo, q, botoes, onMapa, foto }) {
   return (
-    <header className="head">
-      <div className="txt">{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{titulo}</h1>{q && <p className="q">{q}</p>}</div>
-      <div className="hbtns">{botoes}<button className="rbtn only-m" onClick={onMapa} aria-label="Abrir mapa e outras telas"><Ico n="map" /></button></div>
-    </header>
+    <>
+      <header className="head">
+        <div className="txt">{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{titulo}</h1>{q && <p className="q">{q}</p>}</div>
+        <div className="hbtns">{botoes}<button className="rbtn only-m" onClick={onMapa} aria-label="Abrir mapa e outras telas"><Ico n="map" /></button></div>
+      </header>
+      {foto && <CapaPagina chave={foto} />}
+    </>
+  )
+}
+
+/* ---------- fotos das páginas (as mesmas das bolinhas de Hoje e do menu) ---------- */
+export const FOTO_PADRAO = {
+  hoje: '/fotos/flores.jpg', semana: '/fotos/cafe.jpg', projetos: '/fotos/notas.jpg', visao: '/fotos/casa.jpg', ciclo: '/fotos/planner.jpg',
+  padroes: '/fotos/vela.jpg', habitos: '/fotos/vasos.jpg', revisao: '/fotos/caneta.jpg', entrada: '/fotos/cha.jpg', recados: '/fotos/diario.jpg',
+  refeicoes: '/fotos/salada.jpg', compras: '/fotos/mesa.jpg', listas: '/fotos/livros.jpg', casa: '/fotos/sala.jpg', pausas: '/fotos/lavanda.jpg',
+  insights: '/fotos/escrita.jpg', subir: '/fotos/escada.jpg',
+}
+export function useFotoPagina() {
+  const { um, mudar, criar } = useStore()
+  const cfg = um('config', 'fotos-paginas')
+  const fotos = (cfg && cfg.fotos) || {}
+  return {
+    de: (k) => fotos[k] || FOTO_PADRAO[k] || '',
+    salvar: (k, url) => (cfg ? mudar('config', 'fotos-paginas', { fotos: { ...fotos, [k]: url } }) : criar('config', { id: 'fotos-paginas', fotos: { [k]: url } })),
+  }
+}
+/** Faixa de foto no alto da página; o lápis troca a foto (e a bolinha de Hoje muda junto). */
+export function CapaPagina({ chave, baixa }) {
+  const { de, salvar } = useFotoPagina()
+  return (
+    <div className={'pg-capa' + (baixa ? ' baixa' : '')}>
+      <Img src={de(chave)} />
+      <span className="pg-capa-l"><FotoBotao icone rotulo="Trocar a foto" onFoto={(u) => salvar(chave, u)} /></span>
+    </div>
   )
 }
 
@@ -585,6 +615,7 @@ export function Mapa({ onFechar, ir }) {
   const { lista } = useStore()
   const entrada = lista('tarefa').filter((t) => t.entrada).length
   const vai = (r) => { ir(r); onFechar() }
+  const { de } = useFotoPagina()
   const grupos = [
     ['Planejar', [['hoje', '/fotos/flores.jpg', 'Hoje'], ['semana', '/fotos/cafe.jpg', 'Semana'], ['projetos', '/fotos/notas.jpg', 'Projetos'], ['visao', '/fotos/casa.jpg', 'Visão e metas'],
       ['ciclo', '/fotos/planner.jpg', 'Ciclo'], ['padroes', '/fotos/vela.jpg', 'DRD'], ['habitos', '/fotos/vasos.jpg', 'Hábitos'], ['revisao', '/fotos/caneta.jpg', 'Revisão']]],
@@ -597,7 +628,7 @@ export function Mapa({ onFechar, ir }) {
         <div key={nome}>
           <span className="eyebrow" style={{ display: 'block', margin: '4px 0 8px' }}>{nome}</span>
           <div className="tiles menu-tiles">
-            {itens.map(([r, f, l]) => <button key={r} className="tile" onClick={() => vai(r)}><Img src={f} /><span>{l}</span></button>)}
+            {itens.map(([r, f, l]) => <button key={r} className="tile" onClick={() => vai(r)}><Img src={de(r) || f} /><span>{l}</span></button>)}
           </div>
         </div>
       ))}

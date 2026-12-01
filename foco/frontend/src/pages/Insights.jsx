@@ -73,7 +73,7 @@ export default function Insights({ onMapa }) {
 
   return (
     <>
-      <Head eyebrow="Dia a dia" titulo="Insights" q="O que aprendi nos dias, para usar depois" onMapa={onMapa} />
+      <Head eyebrow="Dia a dia" titulo="Insights" q="O que aprendi nos dias, para usar depois" onMapa={onMapa} foto="insights" />
       <div className="toolbar" style={{ marginTop: -6 }}><Seg itens={[['insights', 'Insights'], ['diario', 'Revisões dos dias']]} valor={aba} onChange={setAba} /></div>
       {aba === 'insights' ? (
         <>

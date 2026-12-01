@@ -24,7 +24,7 @@ export default function Recados({ onMapa }) {
 
   return (
     <>
-      <Head eyebrow="Dia a dia" titulo="Recados" q="Ligar, agendar, comprar, pagar, resolver" onMapa={onMapa} />
+      <Head eyebrow="Dia a dia" titulo="Recados" q="Ligar, agendar, comprar, pagar, resolver" onMapa={onMapa} foto="recados" />
       <div className="card" style={{ marginBottom: 6 }}><FormRecado autoFocus={false} /></div>
       {R.abertos.length > 0 && (
         <div className="chips" style={{ marginTop: 14 }}>
