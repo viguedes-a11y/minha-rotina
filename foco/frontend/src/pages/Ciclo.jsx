@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
+import { MetasCiclo } from './Hoje'
+import { EditarSemana, MetasSemana, useTemaSemana } from '../semanas'
 import { AREAS, addD, cicloAtual, curto, execucao, fimCiclo, hoje, porOrdem, progressoProjeto, segunda, semanasCiclo } from '../util'
 import { Bar, Confirmar, FotoBotao, Head, Ico, Img, Sheet, Tag, corVars } from '../ui'
 
@@ -8,6 +10,8 @@ export default function Ciclo({ onMapa, ir }) {
   const [form, setForm] = useState(null)
   const [meta, setMeta] = useState(null)
   const [verId, setVerId] = useState(null)
+  const [semEd, setSemEd] = useState(null)
+  const T = useTemaSemana()
   const ciclos = lista('ciclo').sort((a, b) => (a.inicio < b.inicio ? -1 : 1))
   const c = cicloAtual(ciclos, hoje())
   const ciclo = ciclos.find((x) => x.id === verId) || c.ciclo || c.proximo
@@ -52,11 +56,8 @@ export default function Ciclo({ onMapa, ir }) {
         </div>
       )}
 
-      <div className="hero" style={{ minHeight: 210 }}>
-        <Img src={ciclo.foto || '/fotos/planner.jpg'} />
-        <div className="ht"><div className="eyebrow">{ciclo.nome}</div><h1 style={{ fontSize: 34 }}>{curto(ciclo.inicio)} → {curto(fim)}</h1></div>
-        <span style={{ position: 'absolute', top: 12, right: 12, zIndex: 2 }}><FotoBotao icone onFoto={(u) => mudar('ciclo', ciclo.id, { foto: u })} /></span>
-      </div>
+      {/* O ciclo é representado pelas 3 fotos das suas metas (as mesmas do alto de Hoje). */}
+      <MetasCiclo ciclo={ciclo} />
       <div className="card" style={{ marginTop: 12 }}>
         <div className="row-actions" style={{ justifyContent: 'space-between' }}><span className="eyebrow">Resultado esperado</span><button className="btn sm" onClick={() => setForm(ciclo)}><Ico n="pen" /> {ciclo.resultado ? 'Editar' : 'Escrever'}</button></div>
         <p className="statement" style={{ marginTop: 8, fontSize: 20 }}>{ciclo.resultado || <span className="muted" style={{ fontSize: 16 }}>O que precisa estar pronto até {curto(fim)}? Toque em “Escrever”.</span>}</p>
@@ -90,6 +91,24 @@ export default function Ciclo({ onMapa, ir }) {
         ))}
         <button className="gcard add" onClick={() => setMeta({ nome: '', area: 'vida', progresso: 0, i: -1 })}><Ico n="plus" /> Meta do ciclo</button>
       </div>
+
+      <h2>Semanas do ciclo <span className="aux">as 3 metas de cada semana</span></h2>
+      <div className="sem-ciclo">
+        {semanas.map((s, i) => {
+          const cur = emCurso && i + 1 === semAtual
+          const r13 = padrao && i === 12
+          return (
+            <div key={s} className={'card sem-ciclo-c' + (cur ? ' cur' : '')}>
+              <div className="sem-ciclo-cab">
+                <b>Semana {i + 1}{r13 ? ' · revisão' : ''}</b><span className="small muted">{curto(s)} a {curto(addD(s, 6))}{cur ? ' · esta semana' : ''}</span>
+                <button className="iconbtn" style={{ marginLeft: 'auto' }} onClick={() => setSemEd(s)} aria-label={'Editar metas da semana ' + (i + 1)}><Ico n="pen" s={14} /></button>
+              </div>
+              <MetasSemana metas={T.metasDe(s)} onMudar={(l) => T.salvarMetas(s, l)} onEditar={() => setSemEd(s)} semTitulo vazio="✎ Escrever as 3 metas desta semana" />
+            </div>
+          )
+        })}
+      </div>
+      {semEd && <EditarSemana titulo={'Semana de ' + curto(semEd) + ' a ' + curto(addD(semEd, 6))} foto={T.fotoDe(semEd)} metas={T.metasDe(semEd)} onFoto={(u) => T.salvarFoto(semEd, u)} onMetas={(l) => T.salvarMetas(semEd, l)} onFechar={() => setSemEd(null)} />}
 
       <h2>Projetos ativos <span className="aux">em ordem de prioridade</span></h2>
       <div className="plist">

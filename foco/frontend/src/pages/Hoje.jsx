@@ -477,7 +477,7 @@ function Ciclos({ slots }) {
 }
 
 /** As 3 metas do ciclo atual, cada uma com a sua foto (no lugar da foto única do “Bom dia”). */
-function MetasCiclo({ ciclo }) {
+export function MetasCiclo({ ciclo }) {
   const { mudar } = useStore()
   const [ed, setEd] = useState(null)
   const metas = ciclo.metas || []

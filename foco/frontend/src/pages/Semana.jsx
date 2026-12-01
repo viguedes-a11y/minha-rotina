@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { DiaCompromissos, EditarCompromisso, LinhaCompromisso, horaDe, periodo, useCompromissos } from '../compromissos'
 import { useStore } from '../store'
-import { ColocarNoDia, Confirmar, EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, Tag, TaskRow, useTarefa, corBloco } from '../ui'
+import { EditarSemana, MetasSemana, useTemaSemana } from '../semanas'
+import { ColocarNoDia, Confirmar, EditarTarefa, Head, Ico, NovaTarefa, Seg, Sheet, Tag, TaskRow, useTarefa, corBloco } from '../ui'
 import { EditarBloco } from './Hoje'
 import { tarefaNoProjeto, DSEM, DSEM3, MESES, aPlanejar, addD, cicloAtual, curto, dt, execucao, feitaEm, fmtMin, hhmm, hoje, iso, novoId, porOrdem, rotuloSemana, segunda, somaEstimativa, tarefasDaSemana, tarefasDoDia } from '../util'
 
@@ -18,15 +19,12 @@ export default function Semana({ onMapa }) {
   const tarefas = lista('tarefa')
   const e = execucao(tarefas, seg)
   const fimSem = addD(seg, 6)
-  // Tema da semana: uma foto por semana (sem foto, usa a da semana anterior mais próxima).
-  const cfgTema = um('config', 'temas-semana')
-  const temas = (cfgTema && cfgTema.fotos) || {}
-  const fotoSemana = temas[seg] || (Object.keys(temas).filter((k) => k < seg).sort().map((k) => temas[k]).pop()) || ''
-  const salvarTema = (dados) => (cfgTema ? mudar('config', 'temas-semana', dados(cfgTema)) : criar('config', { id: 'temas-semana', fotos: {}, metas: {}, ...dados({ fotos: {}, metas: {} }) }))
-  const salvarFotoSemana = (u) => salvarTema((c) => ({ fotos: { ...(c.fotos || {}), [seg]: u } }))
-  // As 3 metas da semana: o que quero realizar nesta semana.
-  const metasSem = ((cfgTema && cfgTema.metas) || {})[seg] || []
-  const salvarMetas = (l) => salvarTema((c) => ({ metas: { ...(c.metas || {}), [seg]: l } }))
+  // Tema da semana: foto e 3 metas (as mesmas que aparecem no Ciclo).
+  const T = useTemaSemana()
+  const fotoSemana = T.fotoDe(seg)
+  const metasSem = T.metasDe(seg)
+  const salvarFotoSemana = (u) => T.salvarFoto(seg, u)
+  const salvarMetas = (l) => T.salvarMetas(seg, l)
   const [editarSemana, setEditarSemana] = useState(false)
   const c = cicloAtual(lista('ciclo'), seg)
   const titulo = `${dt(seg).getDate()}${dt(seg).getMonth() !== dt(fimSem).getMonth() ? ' de ' + MESES[dt(seg).getMonth()] : ''} a ${dt(fimSem).getDate()} de ${MESES[dt(fimSem).getMonth()]}`
@@ -101,36 +99,6 @@ export default function Semana({ onMapa }) {
       {colocar && <ColocarNoDia t={colocar} semanaInicial={seg} onFechar={() => setColocar(null)} />}
       {locar && <LocarEmBlocos t={locar.t} d={locar.d} onAbrir={() => { setEditando(locar.t); setLocar(null) }} onMudarDia={() => { setColocar(locar.t); setLocar(null) }} onFechar={() => setLocar(null)} />}
     </>
-  )
-}
-
-/** As 3 metas da semana, logo abaixo da foto (tocar no círculo marca como alcançada). */
-function MetasSemana({ metas, onMudar, onEditar }) {
-  const cheias = metas.filter((x) => x && x.t)
-  if (!cheias.length) return <button className="tlink small metas-sem-vazio" onClick={onEditar}>✎ O que quero realizar nesta semana? Escrever 3 metas</button>
-  return (
-    <div className="metas-sem">
-      <span className="eyebrow">Metas da semana</span>
-      {metas.map((x, i) => x && x.t ? (
-        <div key={i} className={'metas-sem-l' + (x.f ? ' feita' : '')}>
-          <button className={'pm-chk' + (x.f ? ' on' : '')} onClick={() => onMudar(metas.map((y, j) => (j === i ? { ...y, f: !y.f } : y)))} aria-label={(x.f ? 'Desmarcar: ' : 'Alcancei: ') + x.t}>{x.f && <Ico n="check" s={11} />}</button>
-          <span>{x.t}</span>
-        </div>) : null)}
-    </div>
-  )
-}
-
-/** Lápis da foto da semana: trocar a foto e escrever as 3 metas. */
-function EditarSemana({ titulo, foto, metas, onFoto, onMetas, onFechar }) {
-  const [l, setL] = useState(() => [0, 1, 2].map((i) => ({ t: (metas[i] && metas[i].t) || '', f: !!(metas[i] && metas[i].f) })))
-  const set = (i, t) => setL((x) => x.map((y, j) => (j === i ? { ...y, t } : y)))
-  return (
-    <Sheet titulo={titulo} onFechar={onFechar}>
-      <div className="field"><label>Foto da semana</label><div className="inline">{foto && <Img src={foto} style={{ width: 64, height: 64, borderRadius: 14, objectFit: 'cover' }} />}<FotoBotao onFoto={onFoto} rotulo="Trocar foto" estilo={{ border: '1px solid var(--line)' }} /></div></div>
-      <div className="field"><label>O que quero realizar nesta semana?</label>
-        {l.map((x, i) => <input key={i} type="text" value={x.t} onChange={(e) => set(i, e.target.value)} placeholder={'Meta ' + (i + 1)} aria-label={'Meta ' + (i + 1) + ' da semana'} style={{ marginBottom: 8 }} />)}</div>
-      <div className="navrow"><button className="btn" onClick={onFechar}>Cancelar</button><button className="btn pri" onClick={() => { onMetas(l.map((x) => ({ ...x, t: x.t.trim() }))); onFechar() }}>Salvar</button></div>
-    </Sheet>
   )
 }
 
