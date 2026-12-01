@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DiaCompromissos, EditarCompromisso, LinhaCompromisso, horaDe, periodo, useCompromissos } from '../compromissos'
 import { useStore } from '../store'
+import { MetasDoDia } from '../metasdia'
 import { EditarSemana, MetasSemana, useTemaSemana } from '../semanas'
 import { ColocarNoDia, Confirmar, EditarTarefa, Head, Ico, NovaTarefa, Seg, Sheet, Tag, TaskRow, useTarefa, corBloco } from '../ui'
 import { EditarBloco } from './Hoje'
@@ -58,7 +59,7 @@ export default function Semana({ onMapa }) {
         <div className="bar" style={{ '--c': 'var(--fin)' }}><i style={{ width: e.pct + '%' }} /><span className="goal" style={{ left: '85%' }} title="Meta: 85%" /></div>
       </div>
       <div className="toolbar" style={{ justifyContent: 'space-between' }}>
-        <Seg itens={[['semana', 'Tarefas'], ['blocos', 'Blocos'], ['mes', 'Mês']]} valor={modo} onChange={setModo} />
+        <Seg itens={[['semana', 'Metas'], ['blocos', 'Blocos'], ['mes', 'Mês']]} valor={modo} onChange={setModo} />
         {modo !== 'mes' && <div className="daynav">
           <button className="btn sm" onClick={() => setSeg(addD(seg, -7))} aria-label="Semana anterior"><Ico n="left" /></button>
           {seg !== segunda(hoje()) && <button className="btn sm" onClick={() => setSeg(segunda(hoje()))}>Esta semana</button>}
@@ -69,12 +70,10 @@ export default function Semana({ onMapa }) {
         <>
           <div className="days">
             {Array.from({ length: 7 }, (_, i) => addD(seg, i)).map((d) => {
-              const ts = tarefasDoDia(tarefas, d)
               return (
                 <div key={d} className={`day ${d === hoje() ? 'today' : ''}`}>
-                  <div className="dh"><b className="num">{dt(d).getDate()}</b><span>{DSEM3[dt(d).getDay()]}{d === hoje() ? ' · hoje' : ''}{somaEstimativa(ts) ? ' · ' + fmtMin(somaEstimativa(ts)) : ''}</span>
-                    <button className="iconbtn" style={{ marginLeft: 'auto', width: 26, height: 26 }} onClick={() => setNova(d)} aria-label={'Adicionar tarefa em ' + curto(d)}><Ico n="plus" s={14} /></button></div>
-                  {ts.length ? ts.map((t) => mini(t, d)) : <div className="small muted">Livre</div>}
+                  <div className="dh"><b className="num">{dt(d).getDate()}</b><span>{DSEM3[dt(d).getDay()]}{d === hoje() ? ' · hoje' : ''}</span></div>
+                  <MetasDoDia data={d} compacto />
                 </div>
               )
             })}

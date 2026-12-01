@@ -1,4 +1,5 @@
 import { CompromissosDoDia } from '../compromissos'
+import { MetasDoDia } from '../metasdia'
 import { useState } from 'react'
 import { BotaoFocar, TimerAnel } from '../foco'
 import { acoes, pausaPreferida } from '../timer'
@@ -82,6 +83,7 @@ export default function Hoje({ onMapa, ir }) {
         </div>
       </div>
       {!ehHoje && <div className="voltar-hoje"><span className="small muted">Você está vendo {data > hoje() ? 'um dia à frente' : 'um dia que passou'}.</span> <button className="tlink small" onClick={() => setData(hoje())}>voltar a hoje ›</button></div>}
+      <div className="card metas-dia-hoje"><MetasDoDia data={data} titulo={ehHoje ? 'Metas de hoje' : 'Metas do dia'} /></div>
       <Numeros data={data} />
       <Bolhas />
 
