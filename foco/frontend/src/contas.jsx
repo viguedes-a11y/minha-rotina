@@ -20,13 +20,31 @@ export function proximoVencimento(t) {
   return null
 }
 
-const quando = (d) => {
+const quando = (d, receber) => {
   const h = hoje()
+  const v = receber ? 'receber' : 'vence'
   if (!d) return ''
-  if (d < h) return 'atrasada · ' + curto(d)
-  if (d === h) return 'vence hoje'
-  if (d === addD(h, 1)) return 'vence amanhã'
-  return 'vence ' + DSEM3[new Date(d + 'T12:00').getDay()].toLowerCase() + ' ' + curto(d)
+  if (d < h) return (receber ? 'não recebida · ' : 'atrasada · ') + curto(d)
+  if (d === h) return v + ' hoje'
+  if (d === addD(h, 1)) return v + ' amanhã'
+  return v + ' ' + DSEM3[new Date(d + 'T12:00').getDay()].toLowerCase() + ' ' + curto(d)
+}
+
+/** Soma de todas as ocorrências de cada conta dentro do mês (semanal conta 4 ou 5 vezes; única, só se cair no mês). */
+export function totalDoMes(contas, ano, mes) {
+  const ini = new Date(ano, mes, 1, 12), n = new Date(ano, mes + 1, 0).getDate()
+  const dias = Array.from({ length: n }, (_, i) => { const d = new Date(ini); d.setDate(i + 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') })
+  let pagar = 0, receber = 0, falta = 0
+  for (const t of contas) {
+    const v = +t.valor || 0
+    if (!v) continue
+    const oc = t.recorrencia ? dias.filter((d) => recorreEm(t, d)) : dias.filter((d) => d === (t.inicio || t.data))
+    for (const d of oc) {
+      if (t.receber) receber += v; else pagar += v
+      if (!t.receber && !feitaEm(t, d)) falta += v
+    }
+  }
+  return { pagar, receber, falta }
 }
 
 export function ContasDoProjeto({ p }) {
@@ -36,19 +54,28 @@ export function ContasDoProjeto({ p }) {
   const contas = lista('tarefa').filter((t) => t.conta && t.projetoId === p.id)
     .map((t) => ({ t, prox: proximoVencimento(t) }))
     .sort((a, b) => (a.prox || '9999').localeCompare(b.prox || '9999'))
-  const doMes = contas.filter(({ t }) => t.recorrencia && t.recorrencia.tipo === 'mensal').reduce((n, { t }) => n + (+t.valor || 0), 0)
+  const agora = new Date()
+  const tot = totalDoMes(contas.map((c) => c.t), agora.getFullYear(), agora.getMonth())
+  const MESES_N = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
   return (
     <>
-      <h2>Contas <span className="aux">{doMes ? reais(doMes) + ' por mês · ' : ''}<button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setAbrir('nova')}>+ conta</button></span></h2>
+      <h2>Contas <span className="aux"><button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setAbrir('nova')}>+ conta</button></span></h2>
+      {(tot.pagar > 0 || tot.receber > 0) && (
+        <div className="contas-tot">
+          <span className="eyebrow">Em {MESES_N[agora.getMonth()]}</span>
+          <div><span className="small muted">a pagar</span><b className="num">{reais(tot.pagar) || 'R$ 0,00'}</b>{tot.falta > 0 && tot.falta < tot.pagar && <span className="small muted">falta {reais(tot.falta)}</span>}</div>
+          <div><span className="small muted">a receber</span><b className="num rec">{reais(tot.receber) || 'R$ 0,00'}</b></div>
+        </div>
+      )}
       {contas.length ? (
         <div className="listcard"><ul className="contas">{contas.map(({ t, prox }) => (
-          <li key={t.id} className={prox && prox < hoje() ? 'atrasada' : ''}>
+          <li key={t.id} className={(prox && prox < hoje() ? 'atrasada' : '') + (t.receber ? ' receber' : '')}>
             {prox
-              ? <button className="pm-chk" onClick={() => alternar(t, prox)} aria-label={`Paguei ${t.titulo} (${curto(prox)})`} title="Marcar como paga" />
+              ? <button className="pm-chk" onClick={() => alternar(t, prox)} aria-label={`${t.receber ? 'Recebi' : 'Paguei'} ${t.titulo} (${curto(prox)})`} title={t.receber ? 'Marcar como recebida' : 'Marcar como paga'} />
               : <span className="pm-chk on" aria-hidden="true"><Ico n="check" s={11} /></span>}
             <button className="conta-c" onClick={() => setAbrir(t)}>
-              <span className="conta-n">{t.titulo}{t.valor ? <b className="num"> · {reais(t.valor)}</b> : null}</span>
-              <span className="small muted">{prox ? quando(prox) : 'paga'}{t.recorrencia ? ' · ' + textoRepeticao(t.recorrencia, t.inicio || hoje()).toLowerCase() : ''}</span>
+              <span className="conta-n">{t.receber && <span className="tag-rec">receber</span>}{t.titulo}{t.valor ? <b className="num"> · {reais(t.valor)}</b> : null}</span>
+              <span className="small muted">{prox ? quando(prox, t.receber) : t.receber ? 'recebida' : 'paga'}{t.recorrencia ? ' · ' + textoRepeticao(t.recorrencia, t.inicio || hoje()).toLowerCase() : ''}</span>
             </button>
           </li>))}</ul></div>
       ) : <p className="small muted">Cadastre as contas com vencimento e repetição: no dia do vencimento elas aparecem nas tarefas, e você marca quando pagar.</p>}
@@ -59,7 +86,7 @@ export function ContasDoProjeto({ p }) {
 
 function EditarConta({ conta, p, onFechar }) {
   const { criar, mudar, remover, toast } = useStore()
-  const [f, setF] = useState({ titulo: conta?.titulo || '', valor: conta?.valor ? String(conta.valor).replace('.', ',') : '', venc: conta?.inicio || conta?.data || hoje(), rec: conta ? conta.recorrencia || null : { tipo: 'mensal' }, notas: conta?.descricao || '' })
+  const [f, setF] = useState({ receber: !!conta?.receber, titulo: conta?.titulo || '', valor: conta?.valor ? String(conta.valor).replace('.', ',') : '', venc: conta?.inicio || conta?.data || hoje(), rec: conta ? conta.recorrencia || null : { tipo: 'mensal' }, notas: conta?.descricao || '' })
   const [rep, setRep] = useState(false)
   const [conf, setConf] = useState(false)
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
@@ -75,19 +102,20 @@ function EditarConta({ conta, p, onFechar }) {
     e.preventDefault()
     const titulo = f.titulo.trim()
     if (!titulo) { toast('Escreva o nome da conta.'); return }
-    const dados = { titulo, valor: lerValor(f.valor), descricao: f.notas.trim(), conta: true, projetoId: p.id, area: p.area || 'fin',
+    const dados = { titulo, receber: f.receber, valor: lerValor(f.valor), descricao: f.notas.trim(), conta: true, projetoId: p.id, area: p.area || 'fin',
       ...(f.rec ? { recorrencia: f.rec, inicio: f.venc, data: null } : { recorrencia: null, data: f.venc, inicio: f.venc }) }
     if (conta) mudar('tarefa', conta.id, dados)
-    else { criar('tarefa', { ...dados, semana: null, feita: false, prioridade: false, estimativa: 0, concluidas: [], criadoEm: new Date().toISOString() }); toast('Conta cadastrada · ' + quando(f.venc)) }
+    else { criar('tarefa', { ...dados, semana: null, feita: false, prioridade: false, estimativa: 0, concluidas: [], criadoEm: new Date().toISOString() }); toast((f.receber ? 'A receber cadastrado · ' : 'Conta cadastrada · ') + quando(f.venc, f.receber)) }
     onFechar()
   }
   return (
-    <Sheet titulo={conta ? 'Conta' : 'Nova conta'} onFechar={onFechar}>
+    <Sheet titulo={conta ? (conta.receber ? 'A receber' : 'Conta') : 'Nova conta'} onFechar={onFechar}>
       <form onSubmit={salvar}>
-        <div className="field"><label htmlFor="ct-n">Conta</label><input type="text" id="ct-n" autoFocus={!conta} value={f.titulo} onChange={(e) => set('titulo', e.target.value)} placeholder="Ex.: luz, internet, escola" /></div>
+        <div className="field"><div className="chips">{[[false, 'A pagar'], [true, 'A receber']].map(([v, l]) => <button key={l} type="button" className="chip" aria-pressed={f.receber === v} onClick={() => set('receber', v)}>{l}</button>)}</div></div>
+        <div className="field"><label htmlFor="ct-n">{f.receber ? 'O que vou receber' : 'Conta'}</label><input type="text" id="ct-n" autoFocus={!conta} value={f.titulo} onChange={(e) => set('titulo', e.target.value)} placeholder="Ex.: luz, internet, escola" /></div>
         <div className="datas2">
           <div className="field"><label htmlFor="ct-v">Valor (R$)</label><input type="text" id="ct-v" inputMode="decimal" value={f.valor} onChange={(e) => set('valor', e.target.value)} placeholder="0,00" /></div>
-          <div className="field"><label htmlFor="ct-d">{f.rec ? '1º vencimento' : 'Vencimento'}</label><input type="date" id="ct-d" value={f.venc} onChange={(e) => mudarVenc(e.target.value)} /></div>
+          <div className="field"><label htmlFor="ct-d">{f.receber ? (f.rec ? '1º dia de receber' : 'Dia de receber') : f.rec ? '1º vencimento' : 'Vencimento'}</label><input type="date" id="ct-d" value={f.venc} onChange={(e) => mudarVenc(e.target.value)} /></div>
         </div>
         <div className="field"><label>Repetir</label><button type="button" className="quando-btn" onClick={() => setRep(true)}><Ico n="repeat" s={15} /><span>{f.rec ? textoRepeticao(f.rec, f.venc) : 'Não repete (só uma vez)'}</span><Ico n="down" s={13} /></button></div>
         <div className="field"><label htmlFor="ct-o">Notas <span className="small muted" style={{ fontWeight: 400 }}>(código de barras, como pagar…)</span></label><textarea id="ct-o" value={f.notas} onChange={(e) => set('notas', e.target.value)} /></div>
@@ -121,10 +149,10 @@ export function ContasDoDia({ data }) {
         const pj = t.projetoId ? um('projeto', t.projetoId) : null
         return (
           <div key={t.id + d} className={'conta-dia' + (d < hoje() ? ' atrasada' : '')}>
-            <button className="pm-chk" onClick={() => alternar(t, d)} aria-label={`Paguei ${t.titulo} (${curto(d)})`} title="Marcar como paga" />
+            <button className="pm-chk" onClick={() => alternar(t, d)} aria-label={`${t.receber ? 'Recebi' : 'Paguei'} ${t.titulo} (${curto(d)})`} title={t.receber ? 'Marcar como recebida' : 'Marcar como paga'} />
             <a className="conta-c" href={pj ? '#p-' + pj.id : '#projetos'}>
-              <span className="conta-n">💳 {t.titulo}{t.valor ? <b className="num"> · {reais(t.valor)}</b> : null}</span>
-              <span className="small muted">{quando(d)}</span>
+              <span className="conta-n">{t.receber ? '📥 ' : '💳 '}{t.titulo}{t.valor ? <b className="num"> · {reais(t.valor)}</b> : null}</span>
+              <span className="small muted">{quando(d, t.receber)}</span>
             </a>
           </div>
         )

@@ -1274,3 +1274,12 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .conta-dia{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:12px;padding:10px 12px}
 .conta-dia .conta-c{text-decoration:none}
 .conta-dia.atrasada .small{color:#a0573f}
+.contas-tot{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;margin:-2px 2px 10px}
+.contas-tot .eyebrow{width:100%;margin-bottom:-8px}
+.contas-tot>div{display:flex;flex-direction:column;gap:1px}
+.contas-tot b{font-family:var(--serif);font-size:24px;font-weight:500}
+.contas-tot b.rec{color:var(--rec)}
+.tag-rec{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--rec);background:color-mix(in srgb,var(--rec) 12%,transparent);border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:2px}
+:root{--rec:#4f6e4e}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--rec:#a3c29f}}
+:root[data-theme="dark"]{--rec:#a3c29f}

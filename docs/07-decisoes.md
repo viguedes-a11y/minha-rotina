@@ -72,6 +72,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-12-02 | “Melhorias casa” passa a se chamar “Casa”; no alto, “Rotina da casa”: atividades que se repetem (ex.: regar as plantas), criadas com + e Repetir (dias da semana, mensal, personalizado…); cada uma é uma tarefa recorrente (`rotinaCasa`) e entra sozinha na lista de tarefas dos dias escolhidos | Pedido da usuária |
 | 2026-12-02 | Projeto “Independência financeira” passa a se chamar “Financeiro” (migração única `migracao-financeiro`). Dentro dele, “Contas”: cada conta tem valor, vencimento, repetição e notas; é uma tarefa (`conta: true`) que entra nas tarefas do dia do vencimento; marcar como paga marca aquele vencimento e a lista mostra o próximo (atrasada em destaque); total mensal no título | Pedido da usuária |
 | 2026-12-02 | Contas aparecem no alto da Agenda e das Tarefas no dia do vencimento (💳, com círculo para marcar paga); em hoje, contas vencidas e não pagas aparecem como atrasadas. Ao mudar o vencimento, a repetição semanal de um dia acompanha o novo dia | Pedido da usuária |
+| 2026-12-02 | Contas: total do mês soma todas as ocorrências do mês (semanal conta cada semana; conta única só se cair no mês) e mostra “a pagar” (com quanto falta) e “a receber”; cada conta pode ser “A pagar” ou “A receber” (`receber: true`), com marcação “recebi” | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto
