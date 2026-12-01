@@ -65,23 +65,66 @@ export function StoreProvider({ children, aoSair }) {
 
   const local = (fn) => setDados((d) => { const n = { ...d }; fn(n); return n })
 
+  // Desfazer: antes de cada mudança, guarda as operações que voltam como estava.
+  // Mudanças feitas em menos de 1 s (um mesmo toque) viram um passo só.
+  const dadosRef = useRef(null)
+  dadosRef.current = dados
+  const historico = useRef([])
+  const [desfazerAte, setDesfazerAte] = useState(0)
+  const tDesf = useRef(null)
+  const mostrarDesfazer = useCallback(() => {
+    const ate = Date.now() + 8000
+    setDesfazerAte(ate)
+    clearTimeout(tDesf.current)
+    tDesf.current = setTimeout(() => setDesfazerAte(0), 8000)
+  }, [])
+  const guardar = useCallback((ops) => {
+    const base = dadosRef.current || {}
+    const sim = {}
+    const pega = (tipo, id) => { const k = tipo + '\u0000' + id; return k in sim ? sim[k] : ((base[tipo] || {})[id]) }
+    const volta = []
+    for (const op of ops) {
+      const antes = pega(op.tipo, op.id)
+      if (op.op === 'remover') { if (antes) volta.push({ op: 'criar', tipo: op.tipo, id: op.id, dados: antes }); sim[op.tipo + '\u0000' + op.id] = undefined }
+      else if (op.op === 'criar' || !antes) { volta.push(antes ? { op: 'criar', tipo: op.tipo, id: op.id, dados: antes } : { op: 'remover', tipo: op.tipo, id: op.id }); sim[op.tipo + '\u0000' + op.id] = { ...op.dados, id: op.id } }
+      else {
+        const prev = {}
+        for (const k of Object.keys(op.dados || {})) prev[k] = k in antes ? antes[k] : null
+        volta.push({ op: 'mudar', tipo: op.tipo, id: op.id, dados: prev })
+        sim[op.tipo + '\u0000' + op.id] = { ...antes, ...op.dados }
+      }
+    }
+    if (!volta.length) return
+    volta.reverse()
+    const h = historico.current
+    const ult = h[h.length - 1]
+    if (ult && Date.now() - ult.em < 1000) { ult.ops = [...volta, ...ult.ops]; ult.em = Date.now() }
+    else h.push({ ops: volta, em: Date.now() })
+    if (h.length > 30) h.shift()
+    mostrarDesfazer()
+  }, [mostrarDesfazer])
+
   const acoes = useMemo(() => ({
     criar(tipo, obj) {
       const id = obj.id || novoId()
       const reg = { ...obj, id }
+      guardar([{ op: 'criar', tipo, id, dados: reg }])
       local((n) => { n[tipo] = { ...(n[tipo] || {}), [id]: reg } })
       enviar(() => api.criar(tipo, reg))
       return id
     },
     mudar(tipo, id, patch) {
+      guardar([{ op: 'mudar', tipo, id, dados: patch }])
       local((n) => { n[tipo] = { ...(n[tipo] || {}), [id]: { ...((n[tipo] || {})[id] || { id }), ...patch } } })
       enviar(() => api.mudar(tipo, id, patch))
     },
     remover(tipo, id) {
+      guardar([{ op: 'remover', tipo, id }])
       local((n) => { const m = { ...(n[tipo] || {}) }; delete m[id]; n[tipo] = m })
       enviar(() => api.remover(tipo, id))
     },
-    lote(ops) {
+    lote(ops, semDesfazer) {
+      if (!semDesfazer) guardar(ops)
       local((n) => {
         for (const op of ops) {
           const m = { ...(n[op.tipo] || {}) }
@@ -93,13 +136,22 @@ export function StoreProvider({ children, aoSair }) {
       enviar(() => api.lote(ops))
     },
     enviarFoto: (blob) => enviar(() => api.foto(blob)),
+    desfazer() {
+      const passo = historico.current.pop()
+      if (!passo) { setDesfazerAte(0); return }
+      acoesRef.current.lote(passo.ops, true)
+      toast('Desfeito')
+      if (historico.current.length) mostrarDesfazer(); else setDesfazerAte(0)
+    },
     carregar,
     toast,
-  }), [enviar, carregar, toast])
+  }), [enviar, carregar, toast, guardar, mostrarDesfazer])
+  const acoesRef = useRef(acoes)
+  acoesRef.current = acoes
 
   const lista = useCallback((tipo) => Object.values((dados && dados[tipo]) || {}), [dados])
   const um = useCallback((tipo, id) => ((dados && dados[tipo]) || {})[id], [dados])
 
-  const valor = { dados, lista, um, pendentes, erroCarga, toastMsg, ...acoes }
+  const valor = { dados, lista, um, pendentes, erroCarga, toastMsg, podeDesfazer: desfazerAte > 0, ...acoes }
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

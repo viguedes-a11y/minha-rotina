@@ -74,7 +74,7 @@ function Login({ onEntrar }) {
 }
 
 function Casca({ onSair }) {
-  const { dados, erroCarga, pendentes, toastMsg, lista, carregar } = useStore()
+  const { dados, erroCarga, pendentes, toastMsg, lista, carregar, podeDesfazer, desfazer } = useStore()
   const [rota, setRota] = useState(rotaAtual())
   const [, setHash] = useState(location.hash)
   const [mapa, setMapa] = useState(false)
@@ -123,7 +123,10 @@ function Casca({ onSair }) {
       <PilulaTimer oculta={rota === 'pausas' || rota === 'hoje'} />
       {mapa && <Mapa onFechar={() => setMapa(false)} ir={ir} />}
       {nova && <NovaTarefa onFechar={() => setNova(false)} />}
-      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+      {(toastMsg || podeDesfazer) && <div className="toast-linha">
+        {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+        {podeDesfazer && <button className="desfazer" onClick={desfazer} aria-label="Desfazer a última mudança">↶ Desfazer</button>}
+      </div>}
     </div>
   )
 }
