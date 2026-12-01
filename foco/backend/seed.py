@@ -35,7 +35,7 @@ def dados_iniciais():
         ("PlanetaZen", "trab", F("mesa")),
         ("Pausa e Escolha — produtos digitais", "trab", F("spa")),
         ("Mudança para Valência", "vida", F("casa")),
-        ("Independência financeira", "fin", F("moedas")),
+        ("Financeiro", "fin", F("moedas")),
         ("Desenvolvimento pessoal", "cresc", F("diario")),
         ("Estudo de idiomas", "cresc", F("livros")),
         ("Saúde e bem-estar", "saude", F("yoga")),

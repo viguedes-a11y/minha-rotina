@@ -102,7 +102,7 @@ function RotinaCasa({ onAbrir }) {
         <div className="listcard"><ul className="rotina-casa">{its.map((t) => (
           <li key={t.id}><button onClick={() => onAbrir(t)}>
             <span className="rc-nome">{t.titulo}</span>
-            <span className="small muted">{t.recorrencia ? textoRepeticao(t.recorrencia, t.data || hoje()) : 'sem repetição'}</span>
+            <span className="small muted">{t.recorrencia ? textoRepeticao(t.recorrencia, t.inicio || t.data || hoje()) : 'sem repetição'}</span>
           </button></li>))}</ul></div>
       ) : <p className="small muted">Atividades que se repetem, como regar as plantas. Toque no + e escolha os dias: elas entram sozinhas na lista de tarefas desses dias.</p>}
       {nova && <NovaRotina onFechar={() => setNova(false)} />}
@@ -121,7 +121,7 @@ function NovaRotina({ onFechar }) {
     e.preventDefault()
     const t = nome.trim()
     if (!t) { toast('Escreva a atividade.'); return }
-    criar('tarefa', { titulo: t, rotinaCasa: true, area: 'vida', projetoId: '', data: h, semana: null, recorrencia: rep, feita: false, prioridade: false, estimativa: 0, criadoEm: new Date().toISOString() })
+    criar('tarefa', { titulo: t, rotinaCasa: true, area: 'vida', projetoId: '', inicio: h, data: null, semana: null, recorrencia: rep, feita: false, prioridade: false, estimativa: 0, criadoEm: new Date().toISOString() })
     toast('“' + t + '” · ' + textoRepeticao(rep, h))
     onFechar()
   }

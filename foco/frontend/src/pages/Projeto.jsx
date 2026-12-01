@@ -5,6 +5,7 @@ import { useStore } from '../store'
 import { AREAS, addD, caminhoProjeto, curto, fmtMin, hoje, horasProjeto, idsDoProjeto, porOrdem, porPrio, progressoProjeto, segunda, tarefaNoProjeto } from '../util'
 import { Bar, Confirmar, EditarTarefa, Estimativa, FotoBotao, Ico, Img, NovaTarefa, Sheet, TaskRow, corVars } from '../ui'
 import { BotaoFocar } from '../foco'
+import { ContasDoProjeto } from '../contas'
 import { FormProjeto } from './Projetos'
 
 const ESTADOS = { ativo: 'Ativo', ideia: 'Ideia', pausado: 'Pausado', concluido: 'Concluído' }
@@ -27,7 +28,7 @@ export default function Projeto({ id, ir }) {
     return <div className="vazio" style={{ marginTop: 30 }}>Projeto não encontrado.<a className="btn sm" href="#projetos">Voltar aos projetos</a></div>
   }
   const todas = lista('tarefa').filter((t) => tarefaNoProjeto(t, id))
-  const abertas = todas.filter((t) => t.recorrencia || !t.feita).sort((a, b) => porPrio(a, b) || ((a.data || '9999') < (b.data || '9999') ? -1 : 1))
+  const abertas = todas.filter((t) => !t.conta && (t.recorrencia || !t.feita)).sort((a, b) => porPrio(a, b) || ((a.data || '9999') < (b.data || '9999') ? -1 : 1))
   const feitas = todas.filter((t) => !t.recorrencia && t.feita)
   const subs = lista('projeto').filter((s) => s.paiId === id).sort(porOrdem)
   // Todos os níveis abaixo deste projeto, em árvore (nível 1 = subprojeto direto).
@@ -79,6 +80,7 @@ export default function Projeto({ id, ir }) {
         <Bar v={pr || 0} a={p.area} />
       </div>
 
+      {(p.contas || /financ/i.test(p.nome || '') || lista('tarefa').some((t) => t.conta && t.projetoId === id)) && <ContasDoProjeto p={p} />}
       <h2>Próximas tarefas <span className="aux">{abertas.length}</span></h2>
       {abertas.length ? (
         <div className="listcard"><ul className="tasks">{abertas.map((t) => (

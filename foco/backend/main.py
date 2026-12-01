@@ -245,8 +245,24 @@ def subprojetos_cor_do_pai(db):
     db.commit()
 
 
+def financeiro_renomeado(db):
+    """“Independência financeira” passa a se chamar “Financeiro” e ganha a lista de contas."""
+    marca = "migracao-financeiro"
+    if db.get(Registro, marca):
+        return
+    for r in db.execute(select(Registro).where(Registro.tipo == "projeto")).scalars():
+        d = json.loads(r.dados)
+        if (d.get("nome") or "").strip().lower() == "independência financeira":
+            d["nome"] = "Financeiro"
+            d["contas"] = True
+            r.dados = json.dumps(d, ensure_ascii=False)
+    db.add(Registro(id=marca, tipo="config", dados=json.dumps({"feita": agora().isoformat()})))
+    db.commit()
+
+
 def migrar():
     with SessionLocal() as db:
+        financeiro_renomeado(db)
         cores_projetos(db)
         sessoes_iniciais(db)
         cores_mais_vivas(db)
