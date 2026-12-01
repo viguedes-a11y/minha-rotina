@@ -8,7 +8,6 @@ import Casa from './Casa'
 
 const CATEGORIAS = ['Proteína', 'Carboidrato', 'Legumes', 'Jantar', 'Café da manhã', 'Lanche', 'Outro']
 const UNIDADES = ['g', 'kg', 'ml', 'l', 'un', 'dente', 'maço', 'colher (sopa)', 'colher (chá)', 'xícara', 'lata', 'caixa', 'pacote', 'a gosto']
-const LOCAIS_INICIAIS = ['Mercado', 'Feira', 'Açougue']
 const PLURAL = { dente: 'dentes', 'maço': 'maços', 'colher (sopa)': 'colheres (sopa)', 'colher (chá)': 'colheres (chá)', 'xícara': 'xícaras', lata: 'latas', caixa: 'caixas', pacote: 'pacotes' }
 const fmtQtd = (q, un) => { if (un === 'a gosto') return 'a gosto'; const n = Number(q || 0); const u = n > 1 && PLURAL[un] ? PLURAL[un] : un || ''; return `${n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ${u}`.trim() }
 
@@ -24,7 +23,7 @@ export default function Refeicoes({ onMapa, aba: abaInicial = 'cardapio' }) {
   return (
     <>
       {aba === 'compras'
-        ? <Head eyebrow="Refeições" titulo="Mercado" q="Lista de compras, separada por lugar" onMapa={onMapa} foto="compras" />
+        ? <Head eyebrow="Refeições" titulo="Comprar" q="Lista de compras, separada por lugar" onMapa={onMapa} foto="compras" />
         : <Head eyebrow="Dia a dia" titulo="Refeições" q="Cardápio da semana, receitas e compras" onMapa={onMapa} foto="refeicoes" />}
       <div className="toolbar" style={{ marginTop: -6 }}><Seg itens={[['cardapio', 'Cardápio'], ['receitas', 'Receitas'], ['compras', 'Compras']]} valor={aba} onChange={setAba} /></div>
       {aba === 'cardapio' ? <Cardapio irCompras={() => setAba('compras')} /> : aba === 'receitas' ? <Receitas irCompras={() => setAba('compras')} /> : <Compras />}
@@ -207,7 +206,11 @@ function EditarReceita({ r, onFechar }) {
 function useLocais() {
   const { um } = useStore()
   const cfg = um('config', 'locais-compra')
-  return cfg && Array.isArray(cfg.lista) ? cfg.lista : LOCAIS_INICIAIS
+  // Lugares que a usuária cadastrou (sem lugares prontos), mais os que já estão em itens da lista.
+  const { lista } = useStore()
+  const salvos = cfg && Array.isArray(cfg.lista) ? cfg.lista : []
+  const emUso = [...new Set(lista('compra').map((i) => i.local).filter(Boolean))]
+  return [...salvos, ...emUso.filter((l) => !salvos.includes(l))]
 }
 
 function Compras() {
@@ -215,7 +218,8 @@ function Compras() {
   const locais = useLocais()
   const [nome, setNome] = useState('')
   const [qtd, setQtd] = useState('')
-  const [local, setLocal] = useState(locais[0] || '')
+  const [local, setLocal] = useState('')
+  const [lugarNovo, setLugarNovo] = useState(null)
   const [gerenciar, setGerenciar] = useState(false)
   const [novoLocal, setNovoLocal] = useState('')
   const [conf, setConf] = useState(false)
@@ -225,6 +229,13 @@ function Compras() {
   const comprados = itens.filter((i) => i.comprado)
   const grupos = [...locais, ...[...new Set(pendentes.map((i) => i.local || ''))].filter((l) => !locais.includes(l))]
   const salvarLocais = (l) => (um('config', 'locais-compra') ? mudar('config', 'locais-compra', { lista: l }) : criar('config', { id: 'locais-compra', lista: l }))
+  function criarLugar(e) {
+    e.preventDefault()
+    const v = (lugarNovo || '').trim()
+    if (v && !locais.includes(v)) salvarLocais([...locais, v])
+    if (v) setLocal(v)
+    setLugarNovo(null)
+  }
 
   function adicionar(e) {
     e.preventDefault()
@@ -234,7 +245,7 @@ function Compras() {
     setNome(''); setQtd('')
   }
   async function copiar() {
-    const txt = grupos.map((g) => { const its = pendentes.filter((i) => (i.local || '') === g); return its.length ? `${g || 'Sem local'}\n` + its.map((i) => `☐ ${i.nome}${i.qtd ? ' — ' + i.qtd : ''}`).join('\n') : '' }).filter(Boolean).join('\n\n')
+    const txt = grupos.map((g) => { const its = pendentes.filter((i) => (i.local || '') === g); return its.length ? `${g || 'Sem lugar'}\n` + its.map((i) => `☐ ${i.nome}${i.qtd ? ' — ' + i.qtd : ''}`).join('\n') : '' }).filter(Boolean).join('\n\n')
     try { await navigator.clipboard.writeText(txt); toast('Lista copiada') } catch { toast('Não consegui copiar neste aparelho') }
   }
 
@@ -247,8 +258,11 @@ function Compras() {
       </form>
       <div className="chips" style={{ marginTop: 8 }}>
         <span className="small muted">Comprar em:</span>
+        <button type="button" className="chip" aria-pressed={local === ''} onClick={() => setLocal('')}>Sem lugar</button>
         {locais.map((l) => <button key={l} type="button" className="chip" aria-pressed={local === l} onClick={() => setLocal(l)}>{l}</button>)}
-        <button type="button" className="chip" aria-pressed={local === ''} onClick={() => setLocal('')}>Sem local</button>
+        {lugarNovo == null
+          ? <button type="button" className="chip chip-mais" onClick={() => setLugarNovo('')}><Ico n="plus" s={12} /> lugar</button>
+          : <form className="lugar-novo" onSubmit={criarLugar}><input type="text" autoFocus value={lugarNovo} onChange={(e) => setLugarNovo(e.target.value)} onBlur={criarLugar} placeholder="Nome do mercado, feira…" aria-label="Novo lugar de compra" /></form>}
       </div>
 
       {grupos.map((g) => {
@@ -256,13 +270,13 @@ function Compras() {
         if (!its.length) return null
         return (
           <div key={g || 'sem'}>
-            <h2>{g || 'Sem local'} <span className="aux">{its.length} · <button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setVirar(tarefaDeCompras(its, g))}>virar tarefa</button></span></h2>
+            <h2>{g || 'Sem lugar'} <span className="aux">{its.length} · <button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setVirar(tarefaDeCompras(its, g))}>virar tarefa</button></span></h2>
             <ul className="log">{its.map((i) => (
               <li key={i.id}>
                 <button className="rchk" onClick={() => mudar('compra', i.id, { comprado: true })} aria-label={'Comprado: ' + i.nome} />
                 <span className="n compra-n"><span>{i.nome}{i.qtd && <span className="small muted"> · {i.qtd}</span>}</span>{i.receita && <span className="sub">{i.receita}</span>}</span>
                 <select value={i.local || ''} onChange={(e) => mudar('compra', i.id, { local: e.target.value })} aria-label="Mudar o local" className="sel-local">
-                  {locais.map((l) => <option key={l} value={l}>{l}</option>)}<option value="">Sem local</option>
+                  <option value="">Sem lugar</option>{locais.map((l) => <option key={l} value={l}>{l}</option>)}
                 </select>
                 <button className="iconbtn" onClick={() => remover('compra', i.id)} aria-label={'Tirar ' + i.nome}><Ico n="trash" s={14} /></button>
               </li>))}</ul>
@@ -275,7 +289,7 @@ function Compras() {
         {pendentes.length > 0 && <button className="btn sm pri" onClick={() => setVirar(tarefaDeCompras(pendentes, ''))}><Ico n="cal" /> Virar tarefa (dia e hora)</button>}
         {pendentes.length > 0 && <button className="btn sm" onClick={copiar}>Copiar lista</button>}
         {comprados.length > 0 && <button className="btn sm" onClick={() => setConf(true)}>Limpar comprados ({comprados.length})</button>}
-        <button className="btn sm" onClick={() => setGerenciar(!gerenciar)}>{gerenciar ? 'Pronto' : 'Editar locais'}</button>
+        <button className="btn sm" onClick={() => setGerenciar(!gerenciar)}>{gerenciar ? 'Pronto' : 'Editar lugares'}</button>
       </div>
       {gerenciar && (
         <div className="card" style={{ marginTop: 10 }}>

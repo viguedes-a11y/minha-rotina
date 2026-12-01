@@ -1243,3 +1243,5 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .peso-lista li{font-size:13px;padding:4px 0}
 .peso-cab{flex-direction:column;align-items:flex-start;gap:6px}
 .peso-info{align-items:flex-start;text-align:left}
+.chip-mais{border-style:dashed;color:var(--ink-2)}
+.lugar-novo input{font-size:16px;padding:6px 12px;border-radius:99px;width:190px}

@@ -8,7 +8,7 @@ const ATALHOS = [
   ['#listas', '/fotos/livros.jpg', 'Listas', 'Listas'],
   ['#insights', '/fotos/escrita.jpg', 'Insights', 'Insights'],
   ['#refeicoes', '/fotos/salada.jpg', 'Refeições', 'Refeições'],
-  ['#compras', '/fotos/mesa.jpg', 'Mercado', 'Mercado'],
+  ['#compras', '/fotos/mesa.jpg', 'Comprar', 'Comprar'],
   ['#pausas', '/fotos/lavanda.jpg', 'Tarefas de 10 min', '10 min'],
 ]
 
