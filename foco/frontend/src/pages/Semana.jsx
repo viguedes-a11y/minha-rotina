@@ -77,19 +77,6 @@ export default function Semana({ onMapa }) {
               )
             })}
           </div>
-          {semDia.length > 0 && <><h2>Para esta semana, sem dia <span className="aux">{fmtMin(somaEstimativa(semDia))}</span></h2><div className="listcard"><ul className="tasks">{semDia.map((t) => <TaskRow key={t.id} t={t} data={seg} onAbrir={setEditando} extra={<button className="btn sm" onClick={() => setColocar(t)}>Colocar</button>} />)}</ul></div></>}
-          <h2>Por projeto <span className="aux">em ordem de prioridade</span></h2>
-          <div className="grid1">
-            {projetos.map((p) => {
-              const ts = daSemana.filter((t) => tarefaNoProjeto(t, p.id))
-              return (
-                <div key={p.id} className={`listcard a-${p.area}`} style={{ paddingTop: 12 }}>
-                  <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><Tag a={p.area} /><span style={{ fontFamily: 'var(--serif)', fontSize: 17, minWidth: 0 }}>{p.nome}</span><span className="small muted num" style={{ marginLeft: 'auto' }}>{ts.filter((t) => t.feita).length}/{ts.length}</span></div>
-                  {ts.length ? <ul className="tasks">{ts.map((t) => <TaskRow key={t.id} t={t} data={t.data || seg} onAbrir={setEditando} />)}</ul> : <p className="small muted" style={{ margin: '8px 0 12px' }}>Nada planejado para este projeto nesta semana.</p>}
-                </div>
-              )
-            })}
-          </div>
         </>
       ) : modo === 'blocos' ? <Blocos seg={seg} onColocar={setColocar} onAbrir={setEditando} /> : <Mes ano={mes[0]} m={mes[1]} setMes={setMes} />}
       {editando && <EditarTarefa t={editando} onFechar={() => setEditando(null)} />}
