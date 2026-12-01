@@ -53,13 +53,16 @@ export function EditarCompromisso({ c, data, onFechar }) {
   )
 }
 
-/** Uma linha de compromisso (hora · o quê · onde). */
+/** Uma linha de compromisso: o quê em destaque; hora e onde embaixo, em letra pequena. */
 export function LinhaCompromisso({ c, onAbrir, comDia }) {
+  const d = new Date(c.data + 'T12:00')
   return (
     <button type="button" className="cp-linha" onClick={() => onAbrir(c)}>
-      {comDia && <span className="cp-dia">{diaCurto(c.data)}</span>}
-      <span className="cp-h num">{horaDe(c)}</span>
-      <span className="cp-t">{c.titulo}{c.local ? <span className="muted"> · {c.local}</span> : null}</span>
+      {comDia && <span className="cp-dia"><b className="num">{d.getDate()}</b><span>{DSEM3[d.getDay()].toLowerCase()}</span></span>}
+      <span className="cp-corpo">
+        <span className="cp-t">{c.titulo}</span>
+        <span className="cp-m">{[horaDe(c), c.local].filter(Boolean).join(' · ')}</span>
+      </span>
     </button>
   )
 }
