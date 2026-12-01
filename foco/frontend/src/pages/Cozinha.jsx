@@ -12,6 +12,12 @@ const LOCAIS_INICIAIS = ['Mercado', 'Feira', 'Açougue']
 const PLURAL = { dente: 'dentes', 'maço': 'maços', 'colher (sopa)': 'colheres (sopa)', 'colher (chá)': 'colheres (chá)', 'xícara': 'xícaras', lata: 'latas', caixa: 'caixas', pacote: 'pacotes' }
 const fmtQtd = (q, un) => { if (un === 'a gosto') return 'a gosto'; const n = Number(q || 0); const u = n > 1 && PLURAL[un] ? PLURAL[un] : un || ''; return `${n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ${u}`.trim() }
 
+/** Tarefa com os itens da lista como tópicos (ainda sem id: é criada ao escolher o dia). */
+function tarefaDeCompras(its, local) {
+  return { titulo: 'Compras' + (local ? ' — ' + local : ''), projetoId: '', area: 'vida', estimativa: Math.max(30, Math.min(120, 15 + its.length * 5)), feita: false, prioridade: false,
+    subtarefas: its.map((i) => ({ t: i.nome + (i.qtd ? ' · ' + i.qtd : ''), f: false })), compraIds: its.map((i) => i.id), criadoEm: new Date().toISOString() }
+}
+
 /** Refeições: receitas (marmitas) e lista de compras. */
 export default function Refeicoes({ onMapa, aba: abaInicial = 'cardapio' }) {
   const [aba, setAba] = useState(abaInicial)
@@ -211,6 +217,7 @@ function Compras() {
   const [gerenciar, setGerenciar] = useState(false)
   const [novoLocal, setNovoLocal] = useState('')
   const [conf, setConf] = useState(false)
+  const [virar, setVirar] = useState(null)
   const itens = lista('compra').sort((a, b) => ((a.criadoEm || '') < (b.criadoEm || '') ? -1 : 1))
   const pendentes = itens.filter((i) => !i.comprado)
   const comprados = itens.filter((i) => i.comprado)
@@ -247,7 +254,7 @@ function Compras() {
         if (!its.length) return null
         return (
           <div key={g || 'sem'}>
-            <h2>{g || 'Sem local'} <span className="aux">{its.length}</span></h2>
+            <h2>{g || 'Sem local'} <span className="aux">{its.length} · <button className="tlink" style={{ textDecoration: 'underline' }} onClick={() => setVirar(tarefaDeCompras(its, g))}>virar tarefa</button></span></h2>
             <ul className="log">{its.map((i) => (
               <li key={i.id}>
                 <button className="rchk" onClick={() => mudar('compra', i.id, { comprado: true })} aria-label={'Comprado: ' + i.nome} />
@@ -263,6 +270,7 @@ function Compras() {
       {!pendentes.length && <div className="vazio" style={{ marginTop: 16 }}>Lista vazia. Anote acima o que falta, ou abra uma receita e toque em “Pôr na lista de compras”.</div>}
 
       <div className="row-actions" style={{ marginTop: 16 }}>
+        {pendentes.length > 0 && <button className="btn sm pri" onClick={() => setVirar(tarefaDeCompras(pendentes, ''))}><Ico n="cal" /> Virar tarefa (dia e hora)</button>}
         {pendentes.length > 0 && <button className="btn sm" onClick={copiar}>Copiar lista</button>}
         {comprados.length > 0 && <button className="btn sm" onClick={() => setConf(true)}>Limpar comprados ({comprados.length})</button>}
         <button className="btn sm" onClick={() => setGerenciar(!gerenciar)}>{gerenciar ? 'Pronto' : 'Editar locais'}</button>
@@ -276,6 +284,7 @@ function Compras() {
           </form>
         </div>
       )}
+      {virar && <ColocarNoDia t={virar} titulo="Quando vou comprar?" blocoPadrao={{ nome: virar.titulo, valor: 'recados', duracao: 60 }} onFechar={() => setVirar(null)} />}
       {comprados.length > 0 && <>
         <h2>Comprados <span className="aux">{comprados.length}</span></h2>
         <ul className="log">{comprados.map((i) => (

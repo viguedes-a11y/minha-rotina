@@ -160,9 +160,15 @@ export const Img = ({ src, ...p }) => (fotoUrl(src) ? <img src={fotoUrl(src)} al
 
 /* ---------- tarefas ---------- */
 export function useTarefa() {
-  const { mudar, toast } = useStore()
+  const { mudar, lote, lista, toast } = useStore()
   return {
     alternar(t, data) {
+      // Tarefa de compras: ao concluir, os itens da lista ficam comprados.
+      if (!t.recorrencia && !t.feita && (t.compraIds || []).length) {
+        const ids = new Set(t.compraIds)
+        const ops = lista('compra').filter((c) => ids.has(c.id) && !c.comprado).map((c) => ({ op: 'mudar', tipo: 'compra', id: c.id, dados: { comprado: true } }))
+        if (ops.length) { lote(ops); toast(ops.length + ' itens marcados como comprados') }
+      }
       if (t.recorrencia) {
         const c = new Set(t.concluidas || [])
         c.has(data) ? c.delete(data) : c.add(data)
