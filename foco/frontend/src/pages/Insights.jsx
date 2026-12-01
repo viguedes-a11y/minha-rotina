@@ -133,7 +133,7 @@ function EditarInsight({ x, onFechar, onTarefa, onProjeto, onApagar }) {
     <Sheet titulo="Insight" onFechar={() => { salvar(); onFechar() }}>
       <div className="field"><label htmlFor="in-t">Título</label><input type="text" id="in-t" value={f.texto} onChange={(e) => set('texto', e.target.value)} /></div>
       <div className="field"><label htmlFor="in-d">Descrição</label><textarea id="in-d" value={f.descricao} onChange={(e) => set('descricao', e.target.value)} placeholder="O que pensei, de onde veio a ideia…" /></div>
-      <div className="field"><label>Checklist</label><Topicos lista={f.topicos} onChange={(v) => set('topicos', v)} /></div>
+      <div className="field"><Topicos rotulo="Checklist" lista={f.topicos} onChange={(v) => set('topicos', v)} /></div>
       <div className="field"><label>Fotos</label><Fotos lista={f.fotos} onChange={(v) => set('fotos', v)} /></div>
       <span className="small muted">{x.data ? dataLonga(x.data) : ''}{!aberto ? ' · ' + rotulo[x.estado] : ''}</span>
       <div className="ins-acoes" style={{ marginTop: 12 }}>

@@ -279,20 +279,21 @@ export function Estimativa({ valor, onChange }) {
   )
 }
 
-export function Topicos({ lista, onChange }) {
+/** Lista de tópicos (checklist): título com um + ao lado; o campo só aparece ao tocar no +. */
+export function Topicos({ lista, onChange, rotulo = 'Lista de tópicos' }) {
   const [nova, setNova] = useState('')
+  const [abrir, setAbrir] = useState(false)
+  const add = () => { if (nova.trim()) { onChange([...lista, { t: nova.trim(), f: false }]); setNova('') } }
   return (
     <>
+      <div className="top-cab"><label>{rotulo}</label><button type="button" className="iconbtn top-mais" onClick={() => setAbrir(true)} aria-label={'Incluir em ' + rotulo.toLowerCase()} title="Incluir"><Ico n="plus" s={14} /></button></div>
       <ul className="subtasks">{lista.map((s, i) => (
         <li key={i}><input type="checkbox" checked={!!s.f} onChange={() => onChange(lista.map((x, j) => (j === i ? { ...x, f: !x.f } : x)))} aria-label={'Concluir: ' + s.t} />
           <span style={{ flex: 1, textDecoration: s.f ? 'line-through' : 'none' }}>{s.t}</span>
           <button type="button" className="iconbtn" onClick={() => onChange(lista.filter((_, j) => j !== i))} aria-label="Remover tópico"><Ico n="trash" s={15} /></button></li>
       ))}</ul>
-      <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-        <input type="text" value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Novo tópico" aria-label="Novo tópico"
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (nova.trim()) { onChange([...lista, { t: nova.trim(), f: false }]); setNova('') } } }} />
-        <button type="button" className="btn sm" onClick={() => { if (nova.trim()) { onChange([...lista, { t: nova.trim(), f: false }]); setNova('') } }}>Adicionar</button>
-      </div>
+      {abrir && <input type="text" autoFocus className="top-nova" value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Escreva e toque em Enter" aria-label="Novo tópico"
+        onBlur={() => { add(); setAbrir(false) }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add() } }} />}
     </>
   )
 }
@@ -437,7 +438,7 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
         <div className="field"><label htmlFor="nt-t">O que precisa ser feito?</label><input type="text" id="nt-t" autoFocus autoComplete="off" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Produção PZ" /></div>
         {!mais ? <button type="button" className="btn sm" style={{ marginBottom: 14 }} onClick={() => setMais(true)}><Ico n="plus" /> Descrição, tópicos e fotos</button> : <>
           <div className="field"><label htmlFor="nt-d">Descrição</label><textarea id="nt-d" value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
-          <div className="field"><label>Lista de tópicos</label><Topicos lista={topicos} onChange={setTopicos} /></div>
+          <div className="field"><Topicos lista={topicos} onChange={setTopicos} /></div>
           <div className="field"><label>Fotos <span className="small muted" style={{ fontWeight: 400 }}>(ex.: QR code, código de barras)</span></label><Fotos lista={fotos} onChange={setFotos} /></div>
         </>}
         {fixo ? (subsFixo.length > 0 && (
@@ -499,7 +500,7 @@ export function EditarTarefa({ t, onFechar }) {
         <button type="button" className="quando-btn" onClick={() => setRepetir(true)}><Ico n="repeat" s={15} /><span>{textoRepeticao(f.rec, f.data || t.inicio || hoje())}</span><Ico n="down" s={13} /></button></div>
       {repetir && <EscolherRepeticao valor={f.rec} base={f.data || t.inicio || hoje()} onChange={(r) => set('rec', r)} onFechar={() => setRepetir(false)} />}
       <div className="field"><label htmlFor="et-d">Descrição</label><textarea id="et-d" value={f.descricao} onChange={(e) => set('descricao', e.target.value)} placeholder="Detalhes, links, o que for útil" /></div>
-      <div className="field"><label>Lista de tópicos</label><Topicos lista={f.subtarefas} onChange={(v) => set('subtarefas', v)} /></div>
+      <div className="field"><Topicos lista={f.subtarefas} onChange={(v) => set('subtarefas', v)} /></div>
       <div className="field"><label>Quanto tempo vai levar?</label><Estimativa valor={f.estimativa} onChange={(v) => set('estimativa', v)} /></div>
       <div className="field"><label htmlFor="et-p">Projeto</label><OpcoesProjeto id="et-p" valor={f.projetoId} onChange={(v) => set('projetoId', v)} /><OutrosProjetos principal={f.projetoId} valor={f.outrosProjetos} onChange={(v) => set('outrosProjetos', v)} /></div>
       <PrioPrazo prio={f.prio} prazo={f.prazo} onPrio={(v) => set('prio', v)} onPrazo={(v) => set('prazo', v)} semPrazo />
