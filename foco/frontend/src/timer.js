@@ -85,14 +85,28 @@ function wavAlarme() {
   somUrl = 'data:audio/wav;base64,' + btoa(bin)
   return somUrl
 }
-/** Libera o som (precisa vir de um toque). Toca em silêncio e para. */
+/** WAV curtinho de silêncio, só para liberar o som no primeiro toque (sem risco de tocar o alarme). */
+function wavSilencio() {
+  const n = 2205, buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf)
+  const str = (o, x) => { for (let i = 0; i < x.length; i++) dv.setUint8(o + i, x.charCodeAt(i)) }
+  str(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ')
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 22050, true)
+  dv.setUint32(28, 44100, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); str(36, 'data'); dv.setUint32(40, n * 2, true)
+  let bin = ''; const u8 = new Uint8Array(buf)
+  for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i])
+  return 'data:audio/wav;base64,' + btoa(bin)
+}
+/** Libera o som (precisa vir de um toque): toca um silêncio no mesmo elemento que depois toca o alarme. */
 function liberarSom() {
   try {
-    if (!somEl) { somEl = new Audio(wavAlarme()); somEl.preload = 'auto' }
-    somEl.muted = true
+    if (!somEl) { somEl = new Audio(); somEl.preload = 'auto' }
+    if (!somEl.paused) return
+    const sil = wavSilencio()
+    somEl.src = sil
+    const pronto = () => { try { if (somEl.src === sil) { somEl.src = wavAlarme(); somEl.load() } } catch { /* sem som */ } }
     const pr = somEl.play()
-    if (pr && pr.then) pr.then(() => { somEl.pause(); somEl.currentTime = 0; somEl.muted = false }).catch(() => { somEl.muted = false })
-    else { somEl.pause(); somEl.muted = false }
+    if (pr && pr.then) pr.then(() => setTimeout(pronto, 150)).catch(pronto)
+    else setTimeout(pronto, 150)
   } catch { /* sem som */ }
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume() } catch { /* sem Web Audio */ }
 }
@@ -117,6 +131,7 @@ function tocarWebAudio() {
 function tocar() {
   try {
     if (!somEl) somEl = new Audio(wavAlarme())
+    if (somEl.src !== wavAlarme()) somEl.src = wavAlarme()
     somEl.muted = false; somEl.volume = 1; somEl.currentTime = 0
     const pr = somEl.play()
     if (pr && pr.catch) pr.catch(() => tocarWebAudio())
@@ -244,6 +259,7 @@ export function useTimer(_proximaTarefa, principal = false) {
     const id = setInterval(() => {
       if (principal) {
         const cur = ler()
+        if (!cur.rodando && cur.terminou && Date.now() - (cur.terminouEm || 0) > 20 * 60000) { pararAlarme(); gravar({ ...cur, terminou: null, proxPomo: null }); tick((n) => n + 1); return }
         if (cur.rodando && cur.modo !== 'cronometro' && !cur.pausadoEm && restante(cur) <= 0) {
           const fim = cur.inicio + duracao(cur)
           // Se o app ficou fechado muito tempo, o aviso do servidor já tocou: só registra o fim.
