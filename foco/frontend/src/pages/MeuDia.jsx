@@ -20,7 +20,8 @@ export function usePomodorosDoDia(data) {
   const slots = []
   for (const b of blocos) for (const slot of pomodorosDoBloco(b)) {
     const p = (b.pomos || {})[slot.i] || {}
-    slots.push({ b, slot, feito: !!p.feito, tarefa: p.tarefaId ? tarefas.find((t) => t.id === p.tarefaId) || null : null, pausa: p.pausaId ? pausas.find((x) => x.id === p.pausaId) || null : null })
+    const todas = [p.tarefaId, ...(p.outras || [])].filter(Boolean).map((id) => tarefas.find((t) => t.id === id)).filter(Boolean)
+    slots.push({ b, slot, feito: !!p.feito, todas, tarefa: p.tarefaId ? tarefas.find((t) => t.id === p.tarefaId) || null : null, pausa: p.pausaId ? pausas.find((x) => x.id === p.pausaId) || null : null })
   }
   return { blocos, slots }
 }
@@ -87,7 +88,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
   const emBloco = new Set(blocos.flatMap((b) => b.tarefas || []))
   const soltas = doDia.filter((t) => !emBloco.has(t.id))
   // Tarefas do bloco que não estão num pomodoro.
-  const tarefasDe = (b, ps) => { const nosPomos = new Set(ps.map((x) => x.tarefa && x.tarefa.id).filter(Boolean)); return (b.tarefas || []).map((id) => tarefas.find((t) => t.id === id)).filter((t) => t && !nosPomos.has(t.id)) }
+  const tarefasDe = (b, ps) => { const nosPomos = new Set(ps.flatMap((x) => (x.todas || []).map((t) => t.id))); return (b.tarefas || []).map((id) => tarefas.find((t) => t.id === id)).filter((t) => t && !nosPomos.has(t.id)) }
   function refazerPeloDRD(p) {
     const novos = ((p.dias || {})[String(new Date(data + 'T12:00').getDay())] || []).map((x) => ({ id: novoId(), nome: x.nome, area: x.area ?? null, projetoId: x.projetoId || '', ...(x.pomodoro != null ? { pomodoro: x.pomodoro } : {}), inicio: x.inicio, fim: x.fim, data, tarefas: [], feito: false }))
     // Cada tarefa volta para o novo bloco que mais se sobrepõe ao antigo.
@@ -138,7 +139,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
                   <button className={'pm-chk' + (s.feito ? ' on' : '')} onClick={() => marcar(s)} aria-label={`Pomodoro ${s.slot.i + 1} ${s.feito ? 'feito' : 'não feito'}`}>{s.feito && <Ico n="check" s={11} />}</button>
                   <button className="pm-main" onClick={() => onAbrir(s)} aria-label={`Pomodoro ${s.slot.i + 1}, ${hhmm(s.slot.inicio)}: ${s.tarefa ? s.tarefa.titulo : 'escolher tarefa'}`}>
                     <span className="num pm-h">{hhmm(s.slot.inicio)}</span>
-                    <span className="pm-t">{s.tarefa ? s.tarefa.titulo : <i>escolher tarefa</i>}</span>
+                    <span className="pm-t">{s.todas && s.todas.length ? s.todas.map((t) => t.titulo).join(' + ') : <i>escolher tarefa</i>}</span>
                     {agora && <span className="pm-agora">{ag.pausaAgora ? 'pausa' : ag.proximo ? 'próximo' : 'agora'}</span>}
                     <span className="pm-p">{s.slot.pausaFim > s.slot.fim ? `${hhmm(s.slot.fim)} · ${s.pausa ? s.pausa.nome : `pausa ${s.slot.pausaFim - s.slot.fim} min`}` : 'fim do bloco'}</span>
                   </button>
@@ -181,19 +182,24 @@ export function EditarPomodoro({ s, onFechar }) {
   const ehHoje = b.data === hoje()
   const aberta = (t) => t && !t.feita && !t.recorrencia && !t.entrada
   const atual = pm.tarefaId ? tarefas.find((t) => t.id === pm.tarefaId) : null
-  const doBloco = (b.tarefas || []).map((id) => tarefas.find((t) => t.id === id)).filter((t) => aberta(t) && (!atual || t.id !== atual.id))
+  // Um horário pode ter mais de uma tarefa (ex.: levar a devolução e os pedidos no mesmo lugar).
+  const noHorario = [pm.tarefaId, ...(pm.outras || [])].filter(Boolean)
+  const atuais = noHorario.map((id) => tarefas.find((t) => t.id === id)).filter(Boolean)
+  const ja = (t) => noHorario.includes(t.id)
+  const doBloco = (b.tarefas || []).map((id) => tarefas.find((t) => t.id === id)).filter((t) => aberta(t) && !ja(t))
   const ids = b.projetoId ? idsDoProjeto(projetos, b.projetoId) : null
-  const doProjeto = ids ? tarefas.filter((t) => aberta(t) && tarefaNoProjeto(t, ids) && !doBloco.includes(t) && (!atual || t.id !== atual.id)).sort(porPrio).slice(0, 15) : []
-  const doDia = tarefasDoDia(tarefas, b.data).filter((t) => aberta(t) && !doBloco.includes(t) && !doProjeto.includes(t) && (!atual || t.id !== atual.id))
+  const doProjeto = ids ? tarefas.filter((t) => aberta(t) && tarefaNoProjeto(t, ids) && !doBloco.includes(t) && !ja(t)).sort(porPrio).slice(0, 15) : []
+  const doDia = tarefasDoDia(tarefas, b.data).filter((t) => aberta(t) && !doBloco.includes(t) && !doProjeto.includes(t) && !ja(t))
   const projeto = b.projetoId ? um('projeto', b.projetoId) : null
 
   function usar(t, nova = false) {
     const ops = []
     if (nova) ops.push({ op: 'criar', tipo: 'tarefa', id: t.id, dados: t })
     else if (!t.recorrencia && t.data !== b.data) ops.push({ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { data: b.data, semana: null, entrada: false } })
-    ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []).filter((x) => x !== t.id), t.id], pomos: { ...(b.pomos || {}), [i]: { ...pm, tarefaId: t.id } } } })
+    const novoPm = pm.tarefaId ? { ...pm, outras: [...(pm.outras || []), t.id] } : { ...pm, tarefaId: t.id }
+    ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []).filter((x) => x !== t.id), t.id], pomos: { ...(b.pomos || {}), [i]: novoPm } } })
     lote(ops)
-    toast('“' + t.titulo + '” às ' + hhmm(s.slot.inicio))
+    toast('“' + t.titulo + '” às ' + hhmm(s.slot.inicio) + (pm.tarefaId ? ' (junto com ' + atuais.length + ')' : ''))
     onFechar()
   }
   function criarTarefa(e) {
@@ -203,7 +209,10 @@ export function EditarPomodoro({ s, onFechar }) {
     const pj = proj ? um('projeto', proj) : null
     usar({ id: novoId(), titulo, projetoId: proj || '', area: (pj && pj.area) || 'vida', estimativa: RITMO.trab, data: b.data, semana: null, feita: false, prioridade: false, criadoEm: new Date().toISOString() }, true)
   }
-  const tirar = () => { lote([{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { pomos: { ...(b.pomos || {}), [i]: { ...pm, tarefaId: '' } } } }]); onFechar() }
+  const tirar = (id) => {
+    const resto = noHorario.filter((x) => x !== id)
+    lote([{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { pomos: { ...(b.pomos || {}), [i]: { ...pm, tarefaId: resto[0] || '', outras: resto.slice(1) } } } }])
+  }
   const opcao = (t) => (
     <button key={t.id} type="button" className="pm-opt" onClick={() => usar(t)}>
       <span>{t.prio ? 'P' + t.prio + ' · ' : ''}{t.titulo}</span>{t.estimativa > 0 && <span className="small muted">{fmtMin(t.estimativa)}</span>}
@@ -211,10 +220,12 @@ export function EditarPomodoro({ s, onFechar }) {
   )
   return (
     <Sheet titulo={`${hhmm(s.slot.inicio)}–${hhmm(s.slot.fim)} · ${b.nome}`} onFechar={onFechar}>
-      {atual && <div className="pm-atual"><span className="small muted">Neste horário</span><b>{atual.titulo}</b><button className="tlink small" style={{ textDecoration: 'underline' }} onClick={tirar}>tirar</button></div>}
+      {atuais.length > 0 && <div className="pm-atual"><span className="small muted" style={{ width: '100%' }}>Neste horário{atuais.length > 1 ? ` · ${atuais.length} tarefas` : ''}</span>
+        {atuais.map((t) => <div key={t.id} className="pm-atual-t"><b>{t.titulo}</b><button className="tlink small" style={{ textDecoration: 'underline' }} onClick={() => tirar(t.id)}>tirar</button></div>)}
+        <span className="small muted" style={{ width: '100%' }}>Criar ou escolher abaixo junta mais uma tarefa neste horário.</span></div>}
       <form className="pm-nova" onSubmit={criarTarefa}>
         <label className="small" style={{ fontWeight: 600 }} htmlFor="pm-nova">Nova tarefa</label>
-        <input type="text" id="pm-nova" value={nova} onChange={(e) => setNova(e.target.value)} placeholder="O que vai fazer neste horário?" aria-label="Nova tarefa para este pomodoro" />
+        <input type="text" id="pm-nova" value={nova} onChange={(e) => setNova(e.target.value)} placeholder={atuais.length ? 'Mais uma coisa neste horário?' : 'O que vai fazer neste horário?'} aria-label="Nova tarefa para este pomodoro" />
         <div className="pm-nova-l"><OpcoesProjeto valor={proj} onChange={setProj} /><button className="btn pri" type="submit"><Ico n="plus" /> Criar</button></div>
       </form>
       {(doBloco.length > 0 || doProjeto.length > 0 || doDia.length > 0) && <h2>Ou escolher</h2>}
@@ -460,29 +471,44 @@ function PorNoBloco({ b, data, onFechar }) {
 
 /** Encaixar algo num horário livre: descanso, atividade ou uma tarefa do dia. Cria um bloco nesse espaço. */
 function Encaixar({ livre, data, onFechar }) {
-  const { lista, criar, toast } = useStore()
+  const { lista, lote, toast } = useStore()
   const [nome, setNome] = useState('Descanso')
   const [inicio, setInicio] = useState(livre.de)
   const max = livre.ate - livre.de
   const [dur, setDur] = useState(Math.min(30, max))
-  const [tarefaId, setTarefaId] = useState('')
+  const [sel, setSel] = useState([])
   const tarefas = tarefasDoDia(lista('tarefa'), data).filter((t) => !t.recorrencia && !t.feita)
+  const alterna = (t) => { const n = sel.includes(t.id) ? sel.filter((x) => x !== t.id) : [...sel, t.id]; setSel(n); if (n.length) setNome(n.map((id) => tarefas.find((x) => x.id === id).titulo).join(' + ')) }
   const durs = [...new Set([15, 30, 45, 60, max].filter((m) => m > 0 && m <= max))].sort((a, b) => a - b)
   const lerHora = (v) => { const [h, m] = (v || '0:0').split(':').map(Number); return h * 60 + (m || 0) }
   function salvar() {
-    const t = tarefaId ? tarefas.find((x) => x.id === tarefaId) : null
-    const n = (t ? t.titulo : nome).trim() || 'Bloco'
-    criar('bloco', { data, nome: n, area: /descanso|pausa/i.test(n) ? null : 'neutro', projetoId: t ? t.projetoId || '' : '', inicio, fim: Math.min(inicio + dur, 24 * 60 - 1), tarefas: t ? [t.id] : [], feito: false })
+    const t = sel.length ? tarefas.find((x) => x.id === sel[0]) : null
+    const n = nome.trim() || 'Bloco'
+    // As tarefas escolhidas saem do horário onde estavam (blocos e pomodoros do dia).
+    const ops = []
+    for (const x of lista('bloco').filter((y) => y.data === data)) {
+      const ts = (x.tarefas || []).filter((id) => !sel.includes(id))
+      const pomos = {}
+      let mudou = ts.length !== (x.tarefas || []).length
+      for (const [k, v] of Object.entries(x.pomos || {})) {
+        const ids = [v.tarefaId, ...(v.outras || [])].filter((id) => id && !sel.includes(id))
+        if (ids.length !== [v.tarefaId, ...(v.outras || [])].filter(Boolean).length) mudou = true
+        pomos[k] = { ...v, tarefaId: ids[0] || '', outras: ids.slice(1) }
+      }
+      if (mudou && sel.length) ops.push({ op: 'mudar', tipo: 'bloco', id: x.id, dados: { tarefas: ts, pomos } })
+    }
+    ops.push({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { data, nome: n.length > 60 ? n.slice(0, 57) + '…' : n, area: /descanso|pausa/i.test(n) ? null : 'neutro', projetoId: t ? t.projetoId || '' : '', inicio, fim: Math.min(inicio + dur, 24 * 60 - 1), tarefas: sel, feito: false } })
+    lote(ops)
     toast(n + ' às ' + hhmm(inicio))
     onFechar()
   }
   return (
     <Sheet titulo={`Livre · ${hhmm(livre.de)}–${hhmm(livre.ate)}`} onFechar={onFechar}>
       <div className="field"><label>O que encaixar?</label>
-        <div className="chips">{['Descanso', 'Tarefa de casa', 'Caminhada', 'Leitura', 'Recados'].map((x) => <button key={x} type="button" className="chip" aria-pressed={!tarefaId && nome === x} onClick={() => { setNome(x); setTarefaId('') }}>{x}</button>)}</div>
-        <input type="text" value={tarefaId ? '' : nome} onChange={(e) => { setNome(e.target.value); setTarefaId('') }} placeholder="Ou escreva" aria-label="Nome" style={{ marginTop: 8 }} />
-        {tarefas.length > 0 && <select value={tarefaId} onChange={(e) => setTarefaId(e.target.value)} aria-label="Uma tarefa do dia" style={{ marginTop: 8 }}>
-          <option value="">… ou uma tarefa do dia</option>{tarefas.map((t) => <option key={t.id} value={t.id}>{t.titulo}</option>)}</select>}
+        <div className="chips">{['Descanso', 'Tarefa de casa', 'Caminhada', 'Leitura', 'Recados'].map((x) => <button key={x} type="button" className="chip" aria-pressed={!sel.length && nome === x} onClick={() => { setNome(x); setSel([]) }}>{x}</button>)}</div>
+        <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ou escreva" aria-label="Nome" style={{ marginTop: 8 }} />
+        {tarefas.length > 0 && <><span className="sub" style={{ marginTop: 10, display: 'block' }}>Tarefas do dia para este horário (pode marcar mais de uma)</span>
+          <div className="pm-opts" style={{ marginTop: 6 }}>{tarefas.map((t) => <button key={t.id} type="button" className="pm-opt" aria-pressed={sel.includes(t.id)} onClick={() => alterna(t)}><span>{sel.includes(t.id) ? '✓ ' : ''}{t.titulo}</span></button>)}</div></>}
       </div>
       <div className="field"><label htmlFor="enc-i">Começa</label><input type="time" id="enc-i" value={hhmm(inicio)} onChange={(e) => setInicio(Math.max(livre.de, Math.min(lerHora(e.target.value), livre.ate - 5)))} style={{ maxWidth: 140 }} /></div>
       <div className="field"><label>Quanto tempo</label><div className="chips">{durs.map((m) => <button key={m} type="button" className="chip" aria-pressed={dur === m} onClick={() => setDur(m)}>{m === max ? 'todo (' + fmtMin(m) + ')' : fmtMin(m)}</button>)}</div></div>

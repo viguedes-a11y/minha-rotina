@@ -1029,3 +1029,5 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .dia-atual.hoje{background:transparent;color:var(--ink-2);font-weight:500}
 .voltar-hoje{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin:-6px 0 10px}
 .voltar-hoje .tlink{color:var(--brand);font-weight:600;text-decoration:underline}
+.pm-atual-t{display:flex;align-items:baseline;gap:8px;width:100%}
+.pm-atual-t b{flex:1;font-weight:600}
