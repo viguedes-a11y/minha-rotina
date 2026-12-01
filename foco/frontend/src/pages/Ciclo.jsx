@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
+import { PesoCiclo } from '../peso'
 import { MetasCiclo } from './Hoje'
 import { EditarSemana, MetasSemana, useTemaSemana } from '../semanas'
 import { AREAS, addD, cicloAtual, curto, execucao, fimCiclo, hoje, porOrdem, progressoProjeto, segunda, semanasCiclo } from '../util'
@@ -57,28 +58,10 @@ export default function Ciclo({ onMapa, ir }) {
       )}
 
       {/* O ciclo é representado pelas 3 fotos das suas metas (as mesmas do alto de Hoje). */}
+      <h2 style={{ marginTop: 4 }}>Metas do ciclo <span className="aux">toque na foto para mudar</span></h2>
       <MetasCiclo ciclo={ciclo} />
-      <div className="card" style={{ marginTop: 12 }}>
-        <div className="row-actions" style={{ justifyContent: 'space-between' }}><span className="eyebrow">Resultado esperado</span><button className="btn sm" onClick={() => setForm(ciclo)}><Ico n="pen" /> {ciclo.resultado ? 'Editar' : 'Escrever'}</button></div>
-        <p className="statement" style={{ marginTop: 8, fontSize: 20 }}>{ciclo.resultado || <span className="muted" style={{ fontSize: 16 }}>O que precisa estar pronto até {curto(fim)}? Toque em “Escrever”.</span>}</p>
-      </div>
-
-      <h2>Execução por semana</h2>
-      <div className="card">
-        <div className="bigs">
-          <div><span className="eyebrow">Esta semana</span><b className="num">{emCurso ? execucao(tarefas, segunda(hoje())).pct : 0}%</b></div>
-          <div><span className="eyebrow">Média do ciclo</span><b className="num">{media}%</b></div>
-          <div className="small muted" style={{ marginLeft: 'auto' }}>meta: 85% das tarefas da semana</div>
-        </div>
-        <div className="weeks" style={{ gridTemplateColumns: `repeat(${total},minmax(0,1fr))` }} role="img" aria-label="Execução por semana do ciclo">
-          {semanas.map((s, i) => {
-            const v = vals[i], cur = emCurso && i + 1 === semAtual, r13 = padrao && i === 12, fut = !r13 && !v
-            return <div key={s} className={`wk ${cur ? 'cur' : ''} ${fut ? 'fut' : ''} ${r13 ? 'r13' : ''}`} title={'Semana de ' + curto(s)}><span className="v">{v && v.n ? v.pct : ''}</span><div className="col" style={{ height: v ? v.pct * 1.1 : 0 }} /><span className="n">{i + 1}</span></div>
-          })}
-          <div className="goalline" style={{ bottom: 85 * 1.1 + 32 }}><span>85%</span></div>
-        </div>
-        <p className="small muted" style={{ margin: '10px 0 0' }}>Cada coluna é uma semana (de segunda a domingo) e mostra quantas das tarefas planejadas foram feitas.{padrao ? ' A semana 13 é de revisão e celebração.' : ''}</p>
-      </div>
+      <h2>Evolução do peso</h2>
+      <PesoCiclo ciclo={ciclo} fim={fim} />
 
       <h2>Semanas do ciclo <span className="aux">as 3 metas de cada semana</span></h2>
       <div className="sem-ciclo">
