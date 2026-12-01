@@ -89,13 +89,13 @@ export default function Insights({ onMapa }) {
               <div key={x.id} className="card ins">
                 <p className="ins-t">{x.texto}</p>
                 <div className="ins-m"><span className="small muted">{x.data ? dataLonga(x.data) : ''}{x.estado && x.estado !== 'aberto' ? ' · ' + rotulo[x.estado] : ''}</span>
-                  <div className="row-actions">
+                  <div className="ins-acoes">
                     {(x.estado || 'aberto') === 'aberto' ? <>
                       <button className="btn sm" onClick={() => setTarefa(x)}>Virar tarefa</button>
                       <button className="btn sm" onClick={() => virarProjeto(x)}>Virar ideia de projeto</button>
                       <button className="btn sm" onClick={() => mudar('insight', x.id, { estado: 'arquivado' })}>Arquivar</button>
                     </> : <button className="btn sm" onClick={() => mudar('insight', x.id, { estado: 'aberto' })}>Voltar para pensar</button>}
-                    <button className="iconbtn" onClick={() => setApagar(x)} aria-label="Excluir insight"><Ico n="trash" s={14} /></button>
+                    <button className="btn sm" onClick={() => setApagar(x)} aria-label="Excluir insight"><Ico n="trash" s={14} /> Excluir</button>
                   </div></div>
               </div>
             ))}

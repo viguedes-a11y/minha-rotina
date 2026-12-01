@@ -1076,3 +1076,5 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .pm-vp select{width:100%;margin-bottom:4px}
 .pm-opt-x{display:block;margin-top:2px;font-size:12px}
 .mv-dia{display:flex;gap:8px;margin-top:14px}.mv-dia .btn{flex:1;justify-content:center}
+.ins-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.ins-acoes .btn{justify-content:center;width:100%;text-align:center;white-space:normal}
