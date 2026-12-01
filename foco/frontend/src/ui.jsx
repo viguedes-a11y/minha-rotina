@@ -279,7 +279,7 @@ export function Estimativa({ valor, onChange }) {
   )
 }
 
-function Topicos({ lista, onChange }) {
+export function Topicos({ lista, onChange }) {
   const [nova, setNova] = useState('')
   return (
     <>
@@ -401,10 +401,10 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
   const [data, setData] = useState(padrao.data || hoje())
   const [pri, setPri] = useState(false)
   const [est, setEst] = useState(0)
-  const [mais, setMais] = useState(false)
-  const [desc, setDesc] = useState('')
-  const [topicos, setTopicos] = useState([])
-  const [fotos, setFotos] = useState([])
+  const [mais, setMais] = useState(!!(padrao.descricao || (padrao.topicos || []).length || (padrao.fotos || []).length))
+  const [desc, setDesc] = useState(padrao.descricao || '')
+  const [topicos, setTopicos] = useState(padrao.topicos || [])
+  const [fotos, setFotos] = useState(padrao.fotos || [])
   const [tipo, setTipo] = useState(padrao.tipo || 'tarefa')
   const [outros, setOutros] = useState([])
   const [prioN, setPrioN] = useState(0)

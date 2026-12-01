@@ -2,9 +2,10 @@
 // que podem virar tarefa ou ideia de projeto. Registros: “diario” (um por data) e “insight”.
 import { useState } from 'react'
 import { useStore } from '../store'
-import { Confirmar, Head, Ico, NovaTarefa, Seg } from '../ui'
+import { Confirmar, Fotos, Head, Ico, Img, NovaTarefa, Seg, Sheet, Topicos } from '../ui'
 import { DSEM, curto, hoje } from '../util'
 
+const rotulo = { tarefa: 'virou tarefa', projeto: 'virou ideia de projeto', arquivado: 'arquivado' }
 const dataLonga = (d) => `${DSEM[new Date(d + 'T12:00').getDay()].toLowerCase()}, ${curto(d)}`
 
 /** Cartão de Hoje: revisão do dia. */
@@ -53,12 +54,13 @@ export default function Insights({ onMapa }) {
   const [tarefa, setTarefa] = useState(null)
   const [apagar, setApagar] = useState(null)
   const [novo, setNovo] = useState('')
+  const [abrir, setAbrir] = useState(null)
   const todos = lista('insight').sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''))
   const vis = todos.filter((x) => (filtro === 'aberto' ? (x.estado || 'aberto') === 'aberto' : filtro === 'usado' ? ['tarefa', 'projeto'].includes(x.estado) : x.estado === 'arquivado'))
   const diarios = lista('diario').filter((d) => d.melhor).sort((a, b) => b.id.localeCompare(a.id))
   const n = (f) => todos.filter((x) => (f === 'aberto' ? (x.estado || 'aberto') === 'aberto' : f === 'usado' ? ['tarefa', 'projeto'].includes(x.estado) : x.estado === 'arquivado')).length
   function virarProjeto(x) {
-    const id = criar('projeto', { nome: x.texto.slice(0, 80), area: 'trab', estado: 'ideia', resultado: x.texto.length > 80 ? x.texto : '', pronto: '', prazo: '', foto: '', metaId: '', paiId: '', ordem: lista('projeto').length, criadoEm: new Date().toISOString() })
+    const id = criar('projeto', { nome: x.texto.slice(0, 80), area: 'trab', estado: 'ideia', resultado: x.descricao || (x.texto.length > 80 ? x.texto : ''), pronto: '', prazo: '', foto: (x.fotos || [])[0] || '', metaId: '', paiId: '', ordem: lista('projeto').length, criadoEm: new Date().toISOString() })
     mudar('insight', x.id, { estado: 'projeto', refId: id })
     toast('Virou ideia de projeto (Projetos › Ideias)')
   }
@@ -69,7 +71,6 @@ export default function Insights({ onMapa }) {
     criar('insight', { texto: t, data: hoje(), estado: 'aberto', criadoEm: new Date().toISOString() })
     setNovo('')
   }
-  const rotulo = { tarefa: 'virou tarefa', projeto: 'virou ideia de projeto', arquivado: 'arquivado' }
 
   return (
     <>
@@ -85,20 +86,19 @@ export default function Insights({ onMapa }) {
             {[['aberto', 'Para pensar'], ['usado', 'Já viraram algo'], ['arquivado', 'Arquivados']].map(([k, l]) => <button key={k} className="chip" aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{l} <span className="small muted">{n(k)}</span></button>)}
           </div>
           <div className="ins-lista">
-            {vis.map((x) => (
-              <div key={x.id} className="card ins">
-                <p className="ins-t">{x.texto}</p>
-                <div className="ins-m"><span className="small muted">{x.data ? dataLonga(x.data) : ''}{x.estado && x.estado !== 'aberto' ? ' · ' + rotulo[x.estado] : ''}</span>
-                  <div className="ins-acoes">
-                    {(x.estado || 'aberto') === 'aberto' ? <>
-                      <button className="btn sm" onClick={() => setTarefa(x)}>Virar tarefa</button>
-                      <button className="btn sm" onClick={() => virarProjeto(x)}>Virar ideia de projeto</button>
-                      <button className="btn sm" onClick={() => mudar('insight', x.id, { estado: 'arquivado' })}>Arquivar</button>
-                    </> : <button className="btn sm" onClick={() => mudar('insight', x.id, { estado: 'aberto' })}>Voltar para pensar</button>}
-                    <button className="btn sm" onClick={() => setApagar(x)} aria-label="Excluir insight"><Ico n="trash" s={14} /> Excluir</button>
-                  </div></div>
-              </div>
-            ))}
+            {vis.map((x) => {
+              const top = x.topicos || []
+              return (
+                <button key={x.id} type="button" className="card ins ins-linha" onClick={() => setAbrir(x)}>
+                  <span className="ins-c">
+                    <span className="ins-t">{x.texto}</span>
+                    {x.descricao && <span className="ins-d">{x.descricao}</span>}
+                    <span className="small muted">{[x.data ? dataLonga(x.data) : '', top.length ? `☑ ${top.filter((t) => t.f).length}/${top.length}` : '', x.estado && x.estado !== 'aberto' ? rotulo[x.estado] : ''].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  {(x.fotos || []).length > 0 && <span className="ins-foto"><Img src={x.fotos[0]} />{x.fotos.length > 1 && <i>{x.fotos.length}</i>}</span>}
+                </button>
+              )
+            })}
             {!vis.length && <div className="vazio">{filtro === 'aberto' ? 'Nenhum insight para pensar. Eles chegam da revisão do dia, em Hoje, ou do campo acima.' : 'Nada aqui ainda.'}</div>}
           </div>
         </>
@@ -114,8 +114,37 @@ export default function Insights({ onMapa }) {
           {!diarios.length && <div className="vazio">Ainda sem revisões. Preencha “O que poderia ter sido melhor?” no fim do dia, em Hoje.</div>}
         </div>
       )}
-      {tarefa && <NovaTarefa onFechar={() => setTarefa(null)} padrao={{ titulo: tarefa.texto, quando: 'planejar', aoCriar: (id) => { mudar('insight', tarefa.id, { estado: 'tarefa', refId: id }); toast('Insight virou tarefa') } }} />}
+      {abrir && <EditarInsight x={abrir} onFechar={() => setAbrir(null)} onTarefa={(x) => { setAbrir(null); setTarefa(x) }} onProjeto={(x) => { setAbrir(null); virarProjeto(x) }} onApagar={(x) => { setAbrir(null); setApagar(x) }} />}
+      {tarefa && <NovaTarefa onFechar={() => setTarefa(null)} padrao={{ titulo: tarefa.texto, descricao: tarefa.descricao || '', topicos: tarefa.topicos || [], fotos: tarefa.fotos || [], quando: 'planejar', aoCriar: (id) => { mudar('insight', tarefa.id, { estado: 'tarefa', refId: id }); toast('Insight virou tarefa') } }} />}
       {apagar && <Confirmar texto="Excluir este insight?" onSim={() => { remover('insight', apagar.id); setApagar(null) }} onNao={() => setApagar(null)} />}
     </>
+  )
+}
+
+/** Abrir um insight: título, descrição, checklist e fotos; e daqui ele vira tarefa ou ideia de projeto. */
+function EditarInsight({ x, onFechar, onTarefa, onProjeto, onApagar }) {
+  const { mudar } = useStore()
+  const [f, setF] = useState({ texto: x.texto || '', descricao: x.descricao || '', topicos: x.topicos || [], fotos: x.fotos || [] })
+  const set = (k, v) => setF((y) => ({ ...y, [k]: v }))
+  const dados = () => ({ ...f, texto: f.texto.trim() || x.texto, descricao: f.descricao.trim() })
+  const salvar = () => mudar('insight', x.id, dados())
+  const aberto = (x.estado || 'aberto') === 'aberto'
+  return (
+    <Sheet titulo="Insight" onFechar={() => { salvar(); onFechar() }}>
+      <div className="field"><label htmlFor="in-t">Título</label><input type="text" id="in-t" value={f.texto} onChange={(e) => set('texto', e.target.value)} /></div>
+      <div className="field"><label htmlFor="in-d">Descrição</label><textarea id="in-d" value={f.descricao} onChange={(e) => set('descricao', e.target.value)} placeholder="O que pensei, de onde veio a ideia…" /></div>
+      <div className="field"><label>Checklist</label><Topicos lista={f.topicos} onChange={(v) => set('topicos', v)} /></div>
+      <div className="field"><label>Fotos</label><Fotos lista={f.fotos} onChange={(v) => set('fotos', v)} /></div>
+      <span className="small muted">{x.data ? dataLonga(x.data) : ''}{!aberto ? ' · ' + rotulo[x.estado] : ''}</span>
+      <div className="ins-acoes" style={{ marginTop: 12 }}>
+        {aberto ? <>
+          <button className="btn sm" onClick={() => { salvar(); onTarefa({ ...x, ...dados() }) }}>Virar tarefa</button>
+          <button className="btn sm" onClick={() => { salvar(); onProjeto({ ...x, ...dados() }) }}>Virar ideia de projeto</button>
+          <button className="btn sm" onClick={() => { mudar('insight', x.id, { ...dados(), estado: 'arquivado' }); onFechar() }}>Arquivar</button>
+        </> : <button className="btn sm" onClick={() => { mudar('insight', x.id, { ...dados(), estado: 'aberto' }); onFechar() }}>Voltar para pensar</button>}
+        <button className="btn sm" onClick={() => onApagar(x)}><Ico n="trash" s={14} /> Excluir</button>
+      </div>
+      <div className="navrow"><span /><button className="btn pri" onClick={() => { salvar(); onFechar() }}>Salvar</button></div>
+    </Sheet>
   )
 }
