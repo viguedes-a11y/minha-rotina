@@ -53,6 +53,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-12-01 | Hoje › **Agenda**: cada bloco do DRD aparece uma vez, com o horário do DRD; pomodoros só quando ligados no bloco; “+ tarefa” em cada bloco, ⇄ para mudar a tarefa de horário, horários livres entre blocos com “encaixar” (descanso, atividade ou tarefa), “Tirar deste dia” no lápis do bloco e “Atualizar pelo DRD” | Pedido da usuária |
 | 2026-12-01 | Cardápio por refeição: cada dia tem refeições com tipo, de quem (Eu, Marido, Mel, Família — nomes editáveis), o que será feito (receitas ou texto) e situação (pronto / preparar); filtro por pessoa; ingredientes só do que falta preparar; quadro “Refeições do dia” em Hoje | Pedido da usuária |
 | 2026-12-01 | Tarefa: Dia e Data limite lado a lado logo abaixo do nome; Repetir abre Nenhuma, Diariamente, Semanal, Mensal, Anualmente, Dias úteis e Personalizado (a cada N dias/semanas/meses/anos, com dias da semana); lista de compras vira tarefa com dia e hora; cardápio por refeição e pessoa | Pedido da usuária |
+| 2026-12-02 | Marcar um pomodoro como feito (sem timer) conta 30 min nas tarefas dele (dividido se forem várias); desmarcar tira. Correção única: pomodoros já marcados ganham as horas, sem duplicar onde o timer já contou | Pedido da usuária (horas não apareciam) |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

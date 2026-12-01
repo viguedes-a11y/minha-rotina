@@ -11,6 +11,33 @@ import { DSEM, DSEM3, RITMO, addD, curto, feitaEm, fmtMin, hhmm, hoje, idsDoProj
 const inicioSessao = (s) => { if (!s.criadoEm) return null; const d = new Date(s.criadoEm); return d.getHours() * 60 + d.getMinutes() - (+s.min || 0) }
 const somaMin = (ss) => ss.reduce((n, s) => n + (+s.min || 0), 0)
 
+/** Marcar/desmarcar um pomodoro como feito à mão. Feito sem o timer conta 30 min nas tarefas dele
+ *  (dividido entre elas); desmarcar tira essas horas. Se o timer já contou esse pomodoro, não duplica. */
+export function opsPomodoroFeito(b, i, feito, lista) {
+  const pm = (b.pomos || {})[i] || {}
+  const ref = b.id + ':' + i
+  const ops = [{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { pomos: { ...(b.pomos || {}), [i]: { ...pm, feito } } } }]
+  const sess = lista('sessao').filter((x) => x.pomoRef === ref)
+  const tarefas = lista('tarefa')
+  if (feito) {
+    if (!sess.length) {
+      const ts = [pm.tarefaId, ...(pm.outras || [])].filter(Boolean).map((id) => tarefas.find((t) => t.id === id)).filter(Boolean)
+      const cada = ts.length ? Math.round(RITMO.trab / ts.length) : 0
+      for (const t of ts) {
+        ops.push({ op: 'criar', tipo: 'sessao', id: novoId(), dados: { projetoId: t.projetoId || '', tarefaId: t.id, data: b.data, min: cada, origem: 'pomodoro', pomoRef: ref, nota: '', criadoEm: new Date().toISOString() } })
+        ops.push({ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { tempoGasto: (+t.tempoGasto || 0) + cada } })
+      }
+    }
+  } else {
+    for (const x of sess.filter((y) => y.origem === 'pomodoro')) {
+      ops.push({ op: 'remover', tipo: 'sessao', id: x.id })
+      const t = tarefas.find((y) => y.id === x.tarefaId)
+      if (t) ops.push({ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { tempoGasto: Math.max(0, (+t.tempoGasto || 0) - (+x.min || 0)) } })
+    }
+  }
+  return ops
+}
+
 /** Pomodoros de um dia, com a tarefa e a pausa escolhidas em cada um. */
 export function usePomodorosDoDia(data) {
   const { lista } = useStore()
@@ -102,7 +129,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
   }
   const ehHoje = data === hoje()
   const ag = ehHoje ? pomodoroAgora(slots) : null
-  const marcar = (s) => { const pm = s.b.pomos || {}; mudar('bloco', s.b.id, { pomos: { ...pm, [s.slot.i]: { ...(pm[s.slot.i] || {}), feito: !s.feito } } }) }
+  const marcar = (s) => lote(opsPomodoroFeito(s.b, s.slot.i, !s.feito, lista))
   if (!blocos.length) return (
     <div className="vazio">
       Nenhum bloco neste dia. Aplique um DRD para ter os pomodoros {RITMO.trab}/{RITMO.pausa}.
@@ -242,7 +269,7 @@ export function EditarPomodoro({ s, onFechar }) {
         {doDia.length > 0 && <><span className="sub">Outras tarefas do dia</span>{doDia.map(opcao)}</>}
       </div>
       <div className="navrow">
-        <button className="btn" onClick={() => { lote([{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { pomos: { ...(b.pomos || {}), [i]: { ...pm, feito: !pm.feito } } } }]); onFechar() }}><Ico n="check" s={13} /> {pm.feito ? 'Desmarcar feito' : 'Marcar como feito'}</button>
+        <button className="btn" onClick={() => { lote(opsPomodoroFeito(b, i, !pm.feito, lista)); onFechar() }}><Ico n="check" s={13} /> {pm.feito ? 'Desmarcar feito' : 'Marcar como feito'}</button>
         {ehHoje && !pm.feito && <button className="btn pri" onClick={() => { acoes.focar(atual && !atual.feita ? atual : null, RITMO.trab, pausaPreferida(), { blocoId: b.id, i }); onFechar(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><Ico n="play" /> Começar agora</button>}
       </div>
     </Sheet>

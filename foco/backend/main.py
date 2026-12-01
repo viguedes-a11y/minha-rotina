@@ -161,6 +161,37 @@ def sessoes_iniciais(db):
     db.commit()
 
 
+def horas_dos_pomodoros_marcados(db):
+    """Pomodoros marcados como feitos à mão (sem o timer) passam a contar 30 min nas tarefas deles.
+    Não mexe em pomodoros cuja tarefa já tem horas registradas naquele dia (o timer já contou)."""
+    marca = "migracao-horas-pomodoros"
+    if db.get(Registro, marca):
+        return
+    sess = [json.loads(r.dados) for r in db.execute(select(Registro).where(Registro.tipo == "sessao")).scalars()]
+    ja_dia = {(x.get("tarefaId"), x.get("data")) for x in sess}
+    refs = {x.get("pomoRef") for x in sess if x.get("pomoRef")}
+    tarefas = {r.id: r for r in db.execute(select(Registro).where(Registro.tipo == "tarefa")).scalars()}
+    for r in db.execute(select(Registro).where(Registro.tipo == "bloco")).scalars().all():
+        b = json.loads(r.dados)
+        for i, pm in (b.get("pomos") or {}).items():
+            if not isinstance(pm, dict) or not pm.get("feito"):
+                continue
+            ref = f"{r.id}:{i}"
+            ids = [x for x in [pm.get("tarefaId"), *(pm.get("outras") or [])] if x and x in tarefas]
+            if not ids or ref in refs or any((t, b.get("data")) in ja_dia for t in ids):
+                continue
+            cada = round(30 / len(ids))
+            for tid in ids:
+                t = json.loads(tarefas[tid].dados)
+                db.add(Registro(id=str(uuid.uuid4()), tipo="sessao", dados=json.dumps({
+                    "projetoId": t.get("projetoId") or "", "tarefaId": tid, "data": b.get("data"), "min": cada,
+                    "origem": "pomodoro", "pomoRef": ref, "nota": "", "criadoEm": agora().isoformat()}, ensure_ascii=False)))
+                t["tempoGasto"] = (t.get("tempoGasto") or 0) + cada
+                tarefas[tid].dados = json.dumps(t, ensure_ascii=False)
+    db.add(Registro(id=marca, tipo="config", dados=json.dumps({"feita": agora().isoformat()})))
+    db.commit()
+
+
 def subprojetos_cor_do_pai(db):
     """Subprojetos passam a usar a cor do projeto principal."""
     marca = "migracao-cor-subprojetos"
@@ -192,6 +223,7 @@ def migrar():
         sessoes_iniciais(db)
         cores_mais_vivas(db)
         subprojetos_cor_do_pai(db)
+        horas_dos_pomodoros_marcados(db)
         for tipo, rid, dados in padrao_inicial(db):
             db.add(Registro(id=rid, tipo=tipo, dados=json.dumps(dados, ensure_ascii=False)))
         db.commit()

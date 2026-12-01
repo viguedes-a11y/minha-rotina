@@ -52,7 +52,7 @@ function contabilizar(s, fim) {
   const de = Math.max(s.inicio, s.contaDesde || 0)
   const ate = s.modo === 'cronometro' ? (s.pausadoEm || fim || Date.now()) : Math.min(s.pausadoEm || fim || Date.now(), s.inicio + duracao(s))
   const min = Math.round((ate - de) / 60000)
-  if (min > 0) aoContar(s.tarefaId, min)
+  if (min > 0) aoContar(s.tarefaId, min, s.pomo ? s.pomo.blocoId + ':' + s.pomo.i : '')
 }
 
 /* ---------- alarme ---------- */

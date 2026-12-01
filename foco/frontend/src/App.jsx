@@ -132,12 +132,12 @@ function PilulaTimer({ oculta }) {
   const { lista, mudar, criar } = useStore()
   const tarefas = lista('tarefa')
   useEffect(() => {
-    registrarTempo((id, min) => {
+    registrarTempo((id, min, pomoRef) => {
       const t = tarefas.find((x) => x.id === id)
       if (!t) return
       mudar('tarefa', id, { tempoGasto: (t.tempoGasto || 0) + min })
       const d = new Date()
-      criar('sessao', { projetoId: t.projetoId || '', tarefaId: id, data: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), min, origem: 'foco', nota: '', criadoEm: d.toISOString() })
+      criar('sessao', { projetoId: t.projetoId || '', tarefaId: id, data: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), min, origem: 'foco', pomoRef: pomoRef || '', nota: '', criadoEm: d.toISOString() })
     })
     // Pomodoro do DRD terminado: marca como feito e passa para o próximo do mesmo bloco.
     registrarPomodoro(({ blocoId, i }) => {
