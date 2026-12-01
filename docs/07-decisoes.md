@@ -63,6 +63,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-12-02 | Desfazer geral: depois de qualquer mudança aparece “↶ Desfazer” embaixo por 8 s; cada toque volta um passo (até 30), inclusive itens apagados. Mudanças feitas no mesmo toque (menos de 1 s) voltam juntas | Pedido da usuária |
 | 2026-12-02 | Semana com foto de tema: cada semana pode ter sua foto atrás do título (lápis pequeno no canto); semana sem foto usa a da semana anterior mais próxima (config `temas-semana`) | Pedido da usuária |
 | 2026-12-02 | Compromissos (registro `compromisso`: o quê, dia, início/fim, onde, notas): no Mês, um risquinho por compromisso (em cima manhã, meio tarde, embaixo noite) no lugar das bolinhas de tarefas; tocar no dia mostra e marca; lista do mês embaixo do calendário; aparecem no alto da Agenda e das Tarefas do dia | Pedido da usuária |
+| 2026-12-02 | Metas da semana: 3 objetivos por semana logo abaixo da foto (círculo marca como alcançada); o lápis da foto abre trocar foto + escrever as 3 metas (config `temas-semana`, campo `metas`) | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

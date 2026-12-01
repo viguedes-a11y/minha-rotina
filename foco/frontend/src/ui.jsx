@@ -122,13 +122,15 @@ export function useFotoPagina() {
   }
 }
 /** Faixa de foto no alto da página; o lápis troca a foto (e a bolinha de Hoje muda junto). */
-export function CapaPagina({ chave, baixa, children, src, onFoto }) {
+export function CapaPagina({ chave, baixa, children, src, onFoto, onLapis }) {
   const { de, salvar } = useFotoPagina()
   return (
     <div className={'pg-capa' + (baixa ? ' baixa' : '') + (children ? ' com-txt' : '')}>
       <Img src={src || de(chave)} />
       {children && <div className="pg-capa-txt">{children}</div>}
-      <span className="pg-capa-l"><FotoBotao icone rotulo="Trocar a foto" onFoto={(u) => (onFoto ? onFoto(u) : salvar(chave, u))} /></span>
+      <span className="pg-capa-l">{onLapis
+        ? <button type="button" className="swap mini" onClick={onLapis} aria-label="Editar a foto e as metas da semana" title="Editar"><Ico n="pen" s={12} /></button>
+        : <FotoBotao icone rotulo="Trocar a foto" onFoto={(u) => (onFoto ? onFoto(u) : salvar(chave, u))} />}</span>
     </div>
   )
 }

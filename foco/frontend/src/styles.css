@@ -1167,3 +1167,9 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .cp-agenda .cp-linha{border-left:3px solid var(--brand)}
 .cp-l3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
 .cp-l3 input{width:100%;min-width:0}
+/* Metas da semana, logo abaixo da foto */
+.metas-sem{display:flex;flex-direction:column;gap:6px;margin:-4px 2px 16px}
+.metas-sem .eyebrow{margin-bottom:2px}
+.metas-sem-l{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:18px;line-height:1.3}
+.metas-sem-l.feita span{color:var(--ink-3);text-decoration:line-through}
+.metas-sem-vazio{display:block;margin:-4px 2px 16px;text-align:left}
