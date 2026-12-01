@@ -50,7 +50,7 @@ export default function Semana({ onMapa }) {
 
   return (
     <>
-      <Head eyebrow={c.ciclo ? `${c.ciclo.nome} · ${rotuloSemana(c)}` : 'Semana'} titulo={titulo} q="O que preciso executar" onMapa={onMapa}
+      <Head eyebrow={c.ciclo ? `${c.ciclo.nome} · ${rotuloSemana(c)}` : 'Semana'} titulo={titulo} onMapa={onMapa}
         foto={{ chave: 'semana', src: fotoSemana, onLapis: () => setEditarSemana(true) }} />
       <MetasSemana metas={metasSem} onMudar={salvarMetas} onEditar={() => setEditarSemana(true)} />
       {editarSemana && <EditarSemana titulo={titulo} foto={fotoSemana} metas={metasSem} onFoto={salvarFotoSemana} onMetas={salvarMetas} onFechar={() => setEditarSemana(false)} />}
