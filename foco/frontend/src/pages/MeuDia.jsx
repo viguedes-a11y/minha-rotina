@@ -5,7 +5,7 @@ import { useStore } from '../store'
 import { acoes, pausaPreferida } from '../timer'
 import { usePausasDoDia } from './Pausas'
 import { EditarRecado, LinhaRecado, recadosDoDia } from '../recados'
-import { Confirmar, EditarTarefa, FotoRapida, Ico, OpcoesProjeto, Seg, Sheet, TaskRow, corBloco, corVars, nomeCurto, useTarefa } from '../ui'
+import { ColocarNoDia, Confirmar, EditarTarefa, opsTirarDosBlocos, FotoRapida, Ico, OpcoesProjeto, Seg, Sheet, TaskRow, corBloco, corVars, nomeCurto, useTarefa } from '../ui'
 import { DSEM, DSEM3, RITMO, addD, curto, feitaEm, fmtMin, hhmm, hoje, idsDoProjeto, minutosAgora, novoId, pomodorosDoBloco, porPrio, segunda, somaEstimativa, tarefaNoProjeto, tarefasDoDia } from '../util'
 
 const inicioSessao = (s) => { if (!s.criadoEm) return null; const d = new Date(s.criadoEm); return d.getHours() * 60 + d.getMinutes() - (+s.min || 0) }
@@ -496,8 +496,17 @@ function LinhaAgenda({ t, data, onAbrir, onMover, rotulo, feitoMin }) {
 
 /** Mudar a tarefa de bloco (ou tirar do horário), no mesmo dia. */
 function MoverTarefa({ t, blocos, onFechar }) {
-  const { lote, um, toast } = useStore()
+  const { lote, um, toast, lista } = useStore()
+  const [outroDia, setOutroDia] = useState(false)
   const atual = blocos.find((b) => (b.tarefas || []).includes(t.id))
+  const tc = lista('tarefa').find((x) => x.id === t.id) || t
+  const pj = tc.projetoId ? um('projeto', tc.projetoId) : null
+  function semData() {
+    lote([{ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { data: '', semana: null } }, ...opsTirarDosBlocos(lista('bloco'), t.id)])
+    toast('“' + t.titulo + '” sem data · fica ' + (pj ? 'em ' + nomeCurto(pj) : 'nas tarefas a planejar') + ', aguardando')
+    onFechar()
+  }
+  if (outroDia) return <ColocarNoDia t={tc} titulo="Mudar de dia" onFechar={onFechar} />
   function para(b) {
     const ops = []
     for (const x of blocos) {
@@ -519,6 +528,11 @@ function MoverTarefa({ t, blocos, onFechar }) {
           </button>))}
         <button className="pm-opt" aria-pressed={!atual} onClick={() => para(null)}><span>Sem horário (só no dia)</span></button>
       </div>
+      <div className="mv-dia">
+        <button className="btn" onClick={() => setOutroDia(true)}><Ico n="cal" s={14} /> Mudar de dia</button>
+        <button className="btn" onClick={semData}>Tirar a data</button>
+      </div>
+      <p className="small muted">“Tirar a data” deixa a tarefa {pj ? <>no projeto <b>{nomeCurto(pj)}</b></> : 'nas tarefas a planejar'}, aguardando um dia.</p>
     </Sheet>
   )
 }

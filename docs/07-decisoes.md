@@ -57,6 +57,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-12-02 | Tarefa fica concluída quando todos os pomodoros dela no dia estão feitos (e volta se desmarcar); app recarrega ao trocar de página; na Semana, tocar numa tarefa abre “Em quais blocos?” (um ou mais) e cada tarefa mostra seus blocos | Pedido da usuária |
 | 2026-12-02 | Ao parar o timer ou o cronômetro, o tempo vai para o horário da Agenda em que aconteceu: pomodoro vazio passa a ser aquela tarefa (feito, sem contar a hora duas vezes); bloco sem pomodoros ganha a tarefa; o tempo aparece uma vez só: no pomodoro dele (“⏱ 30 min”, ou “⏱ fez outra tarefa” se fez algo diferente do planejado), e no bloco só o que não cabe em um pomodoro | Pedido da usuária |
 | 2026-12-02 | Ao escolher a tarefa de um pomodoro: “Continuar” mostra as tarefas que já têm horário no dia e não acabaram (uma tarefa grande pode ocupar vários pomodoros); “Do projeto” tem um seletor de projeto/subprojeto (começa no projeto do bloco) e lista as tarefas abertas dele | Pedido da usuária |
+| 2026-12-02 | Em “Mudar de horário” (⇄): “Mudar de dia” (escolhe dia e bloco, ou só o dia) e “Tirar a data” (a tarefa sai dos blocos e pomodoros e fica no projeto aguardando dia); mudar de dia também tira a tarefa dos pomodoros do dia antigo | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

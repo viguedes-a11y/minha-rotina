@@ -1075,3 +1075,4 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .pm-fez .muted{color:var(--ink-3)}
 .pm-vp select{width:100%;margin-bottom:4px}
 .pm-opt-x{display:block;margin-top:2px;font-size:12px}
+.mv-dia{display:flex;gap:8px;margin-top:14px}.mv-dia .btn{flex:1;justify-content:center}

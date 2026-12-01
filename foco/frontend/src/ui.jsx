@@ -484,6 +484,23 @@ export function EditarTarefa({ t, onFechar }) {
 /* Escolher o dia (e o bloco) de uma tarefa, vendo quanto tempo cada dia já tem planejado. */
 // Se `t` ainda não tem id (ex.: preparo de uma receita), a tarefa só é criada ao confirmar.
 // `blocoPadrao` ({ nome, valor }) preenche o formulário de criar bloco.
+/** Ops que tiram a tarefa de todos os blocos (e pomodoros), menos do bloco `fica`. */
+export function opsTirarDosBlocos(blocos, tid, fica) {
+  const ops = []
+  for (const b of blocos) {
+    if (b.id === fica) continue
+    const tem = (b.tarefas || []).includes(tid)
+    let mudou = false
+    const pomos = {}
+    for (const [k, v] of Object.entries(b.pomos || {})) {
+      const ids = [v.tarefaId, ...(v.outras || [])].filter(Boolean)
+      if (ids.includes(tid)) { mudou = true; const r = ids.filter((x) => x !== tid); pomos[k] = { ...v, tarefaId: r[0] || '', outras: r.slice(1) } } else pomos[k] = v
+    }
+    if (tem || mudou) ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: (b.tarefas || []).filter((x) => x !== tid), ...(mudou ? { pomos } : {}) } })
+  }
+  return ops
+}
+
 export function ColocarNoDia({ t, onFechar, semanaInicial, blocoPadrao, titulo = 'Colocar num dia', aoColocar }) {
   const { lista, mudar, lote, toast, um } = useStore()
   const [seg, setSeg] = useState(semanaInicial || segunda(t.data || hoje()))
@@ -499,11 +516,8 @@ export function ColocarNoDia({ t, onFechar, semanaInicial, blocoPadrao, titulo =
     const ops = [t.id ? { op: 'mudar', tipo: 'tarefa', id: tid, dados: { ...t, data: dia, semana: null, entrada: false } }
       : { op: 'criar', tipo: 'tarefa', id: tid, dados: { ...t, data: dia, semana: null, entrada: false } }]
     if (blocoNovo) ops.push({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { ...blocoNovo, data: dia, tarefas: [tid], feito: false } })
-    for (const b of blocos) {
-      const tem = (b.tarefas || []).includes(tid)
-      if (b.id === blocoId && !tem) ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []), tid] } })
-      if (b.id !== blocoId && tem) ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: b.tarefas.filter((x) => x !== tid) } })
-    }
+    for (const b of blocos) if (b.id === blocoId && !(b.tarefas || []).includes(tid)) ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []), tid] } })
+    if (t.id) ops.push(...opsTirarDosBlocos(blocos, tid, blocoId))
     lote(ops)
     toast((t.id ? 'Tarefa colocada em ' : 'Programado para ') + curto(dia) + (blocoNovo ? ' · bloco criado' : ''))
     if (aoColocar) aoColocar(dia)
@@ -545,6 +559,7 @@ export function ColocarNoDia({ t, onFechar, semanaInicial, blocoPadrao, titulo =
               <span><b>{b.nome}</b> <span className="num">{hhmm(b.inicio)}–{hhmm(b.fim)}</span></span>
               <span className="small">{fmtMin(ocup) || '0 min'} de {fmtMin(cap)} ocupados</span>
             </button>) })}
+          <button className="btn" onClick={() => colocar(null)}>Só no dia, sem horário</button>
           {!novo && <button className="btn" onClick={abrirNovo}><Ico n="plus" /> Criar bloco neste dia</button>}
           {novo && (
             <form className="card novo-bloco" onSubmit={criarBloco}>
