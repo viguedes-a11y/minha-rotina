@@ -4,8 +4,34 @@ import { useStore } from './store'
 import { acoes, duracao, guardarModo, hms, mmss, modoPreferido, pausaPreferida, testarAlarme, useTimer } from './timer'
 import { estadoAvisos, ligarAvisos, testarAvisos } from './avisos'
 import { RITMO, fmtMin, hhmm, hoje, tarefasDoDia } from './util'
-import { Ico, OpcoesProjeto, Seg } from './ui'
+import { Ico, OpcoesProjeto, Seg, Sheet, nomeCurto } from './ui'
 import { usePausasDoDia } from './pages/Pausas'
+
+/** Buscar qualquer tarefa aberta (de qualquer dia ou projeto) pelo nome. */
+export function BuscarTarefa({ onEscolher, onFechar }) {
+  const { lista, um } = useStore()
+  const [q, setQ] = useState('')
+  const norm = (x) => (x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, '')
+  const termos = norm(q).split(/\s+/).filter(Boolean)
+  const projNome = (t) => { const p = t.projetoId ? um('projeto', t.projetoId) : null; return p ? nomeCurto(p) : '' }
+  const abertas = lista('tarefa').filter((t) => !t.feita && !t.recorrencia)
+  const achadas = abertas.filter((t) => { const txt = norm(t.titulo + ' ' + projNome(t)); return termos.every((w) => txt.includes(w)) })
+    .sort((a, b) => (a.data === hoje() ? -1 : 0) - (b.data === hoje() ? -1 : 0) || (a.prio || 9) - (b.prio || 9) || (a.titulo || '').localeCompare(b.titulo || ''))
+    .slice(0, 40)
+  return (
+    <Sheet titulo="Buscar tarefa" onFechar={onFechar}>
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome da tarefa ou do projeto" aria-label="Buscar tarefa" autoFocus style={{ width: '100%' }} />
+      <div className="pm-opts" style={{ marginTop: 10 }}>
+        {achadas.map((t) => (
+          <button key={t.id} type="button" className="pm-opt" onClick={() => onEscolher(t)}>
+            <span>{t.prio ? 'P' + t.prio + ' · ' : ''}{t.titulo}<span className="small muted pm-opt-x">{[projNome(t), t.data ? (t.data === hoje() ? 'hoje' : t.data.slice(8, 10) + '/' + t.data.slice(5, 7)) : 'sem data'].filter(Boolean).join(' · ')}</span></span>
+            {t.estimativa > 0 && <span className="small muted">{fmtMin(t.estimativa)}</span>}
+          </button>))}
+        {!achadas.length && <p className="small muted">Nenhuma tarefa aberta com “{q}”.</p>}
+      </div>
+    </Sheet>
+  )
+}
 
 /** Botão ▶ das tarefas: começa o foco nela. */
 export function BotaoFocar({ t }) {
@@ -63,18 +89,24 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   const sugerida = agora && agora.tarefa && !agora.tarefa.feita ? agora.tarefa.id : ''
   const sel = escolha || sugerida || (candidatas[0] ? candidatas[0].id : '')
   const achar = (id) => lista('tarefa').find((x) => x.id === id) || null
-  const opcoes = [...(agora && agora.tarefa && !candidatas.some((x) => x.id === agora.tarefa.id) ? [agora.tarefa] : []), ...candidatas]
+  // Tarefas escolhidas pela busca (de outro dia ou projeto) entram na lista.
+  const [buscadas, setBuscadas] = useState([])
+  const [busca, setBusca] = useState(null)
+  const extras = buscadas.map(achar).filter((x) => x && !x.feita && !candidatas.some((c) => c.id === x.id) && !(agora && agora.tarefa && agora.tarefa.id === x.id))
+  const opcoes = [...extras, ...(agora && agora.tarefa && !candidatas.some((x) => x.id === agora.tarefa.id) ? [agora.tarefa] : []), ...candidatas]
   // Tarefa nova anotada direto no timer (o tempo já conta nela).
   const [nova, setNova] = useState(false)
   const [novoTitulo, setNovoTitulo] = useState('')
   const [novoProj, setNovoProj] = useState('')
   const seletor = (valor, onChange) => (
-    <select value={nova ? '__nova' : valor} onChange={(e) => { if (e.target.value === '__nova') setNova(true); else { setNova(false); onChange(e.target.value) } }} aria-label="Tarefa em foco">
+    <select value={nova ? '__nova' : valor} onChange={(e) => { const v = e.target.value; if (v === '__busca') setBusca(() => onChange); else if (v === '__nova') setNova(true); else { setNova(false); onChange(v) } }} aria-label="Tarefa em foco">
       {opcoes.map((x) => <option key={x.id} value={x.id}>{x.prioridade ? '★ ' : ''}{x.titulo}{x.estimativa ? ` · ${fmtMin(x.estimativa)}` : ''}</option>)}
-      <option value="">Sem tarefa específica</option>
+      <option value="__busca">🔍 Buscar outra tarefa…</option>
       <option value="__nova">+ Anotar uma tarefa nova</option>
+      <option value="">Sem tarefa específica</option>
     </select>
   )
+  const folhaBusca = busca && <BuscarTarefa onFechar={() => setBusca(null)} onEscolher={(x) => { setBuscadas((l) => [x.id, ...l.filter((i) => i !== x.id)]); setNova(false); busca(x.id); setBusca(null) }} />
   const camposNova = nova && (
     <div className="anel-nova">
       <input type="text" value={novoTitulo} onChange={(e) => setNovoTitulo(e.target.value)} placeholder="O que você vai fazer agora?" aria-label="Nova tarefa" autoFocus />
@@ -113,6 +145,7 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   const rotulo = crono ? 'cronômetro · sem pausas' : emCasa || iniCasa ? `tarefa de casa · ${emCasa ? t.casa : minCasa} min` : emDesc || iniDesc ? `descanso · ${emDesc ? t.descanso : minDesc} min` : fim ? 'terminou' : `foco · ${t.rodando ? t.trab : RITMO.trab} min`
   return (
     <div className={'card anel-card ' + (emCasa ? 'casa' : emDesc ? 'descanso' : fim ? 'fim' : '')}>
+      {folhaBusca}
       {!fim && <div className="anel" aria-live="polite">
         <svg viewBox="0 0 170 170" aria-hidden="true">
           <circle cx="85" cy="85" r={R} className="anel-fundo" />
