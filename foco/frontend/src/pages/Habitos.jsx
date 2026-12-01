@@ -204,7 +204,10 @@ export default function Habitos({ onMapa }) {
             <div className="chips">{habitos.map((x) => <button key={x.id} className={`chip a-${x.area}`} style={cor(x)} aria-pressed={x.id === h.id} onClick={() => setSel(x.id)}><i className="dot" />{x.nome}</button>)}</div>
             <Seg itens={[['mes', 'Mês'], ['ano', 'Ano']]} valor={modo} onChange={setModo} />
           </div>
-          <p className="small muted" style={{ margin: '0 0 8px' }}>{diasTexto(h)}{ph ? <> · ligado a <a href={'#p-' + ph.id}>{ph.nome}</a></> : ''}</p>
+          <div className="hab-sel-cab">
+            <p className="small muted" style={{ margin: 0 }}>{diasTexto(h)}{ph ? <> · ligado a <a href={'#p-' + ph.id}>{ph.nome}</a></> : ''}</p>
+            <button className="iconbtn" onClick={() => setForm(h)} aria-label={'Editar o hábito ' + h.nome} title="Editar hábito"><Ico n="pen" s={14} /></button>
+          </div>
           <div className={`card a-${h.area}`} style={cor(h)}>
             {modo === 'ano' ? (
               <>

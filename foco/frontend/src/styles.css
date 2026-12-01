@@ -1283,3 +1283,4 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 :root{--rec:#4f6e4e}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--rec:#a3c29f}}
 :root[data-theme="dark"]{--rec:#a3c29f}
+.hab-sel-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
