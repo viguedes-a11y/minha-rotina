@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DiaCompromissos, EditarCompromisso, LinhaCompromisso, horaDe, periodo, useCompromissos } from '../compromissos'
 import { useStore } from '../store'
 import { ColocarNoDia, Confirmar, EditarTarefa, Head, Ico, NovaTarefa, Seg, Sheet, Tag, TaskRow, useTarefa, corBloco } from '../ui'
 import { EditarBloco } from './Hoje'
@@ -97,13 +98,16 @@ export default function Semana({ onMapa }) {
 }
 
 function Mes({ ano, m, setMes }) {
-  const { lista, um } = useStore()
-  const tarefas = lista('tarefa')
+  const { lista } = useStore()
   const marcos = lista('marco')
+  const comps = useCompromissos()
+  const [dia, setDia] = useState(null)
+  const [abrir, setAbrir] = useState(null)
   const n = new Date(ano, m + 1, 0).getDate()
   const off = (new Date(ano, m, 1, 12).getDay() + 6) % 7
   const passo = (k) => { const d = new Date(ano, m + k, 1); setMes([d.getFullYear(), d.getMonth()]) }
-  const area = (t) => { const p = t.projetoId ? um('projeto', t.projetoId) : null; return (p && p.area) || t.area || 'neutro' }
+  const ini = iso(new Date(ano, m, 1, 12)), fim = iso(new Date(ano, m, n, 12))
+  const doMes = comps.filter((c) => c.data >= ini && c.data <= fim)
   return (
     <>
       <div className="monthnav"><button className="iconbtn" onClick={() => passo(-1)} aria-label="Mês anterior"><Ico n="left" /></button><b>{MESES[m][0].toUpperCase() + MESES[m].slice(1)} {ano}</b><button className="iconbtn" onClick={() => passo(1)} aria-label="Próximo mês"><Ico n="right" /></button></div>
@@ -112,18 +116,25 @@ function Mes({ ano, m, setMes }) {
         {Array.from({ length: off }, (_, i) => <div key={'o' + i} className="mc out" />)}
         {Array.from({ length: n }, (_, i) => {
           const s = iso(new Date(ano, m, i + 1, 12))
-          const ts = tarefas.filter((t) => !t.recorrencia && t.data === s)
+          const cs = doMes.filter((c) => c.data === s)
           const mk = marcos.filter((x) => x.data === s)
           return (
-            <div key={s} className={`mc ${s === hoje() ? 'today' : ''}`}>
+            <button key={s} type="button" className={`mc ${s === hoje() ? 'today' : ''}`} onClick={() => setDia(s)} aria-label={`${i + 1}: ${cs.length ? cs.map((c) => horaDe(c) + ' ' + c.titulo).join(', ') : 'sem compromissos'}`}>
               <span className="dn">{i + 1}</span>
-              <div className="dots">{ts.slice(0, 12).map((t) => <i key={t.id} className={`dot a-${area(t)}`} />)}</div>
-              {mk.map((x) => <span key={x.id} className={`mk a-${x.area || 'neutro'}`} title={x.titulo}>⚑ {x.titulo}</span>)}
-            </div>
+              <span className="mc-per" aria-hidden="true">{['manha', 'tarde', 'noite'].map((pr) => <span key={pr} className={'mc-faixa ' + pr}>{cs.filter((c) => periodo(c) === pr).slice(0, 3).map((c) => <i key={c.id} />)}</span>)}</span>
+              {mk.map((x) => <span key={x.id} className={`mk a-${x.area || 'neutro'}`} title={x.titulo}>⚑</span>)}
+            </button>
           )
         })}
       </div>
-      <p className="small muted">Pontos: tarefas do dia, na cor da área. ⚑ Marcos dos projetos.</p>
+      <p className="small muted">Cada risquinho é um compromisso: em cima de manhã, no meio à tarde, embaixo à noite. Toque no dia para ver ou marcar. ⚑ marcos dos projetos.</p>
+      <h2>Compromissos de {MESES[m]} <span className="aux"><button className="tlink" onClick={() => setAbrir('novo')}>+ compromisso</button></span></h2>
+      <div className="cp-lista">
+        {doMes.map((c) => <LinhaCompromisso key={c.id} c={c} onAbrir={setAbrir} comDia />)}
+        {!doMes.length && <p className="small muted">Nenhum compromisso marcado neste mês.</p>}
+      </div>
+      {dia && <DiaCompromissos data={dia} onFechar={() => setDia(null)} />}
+      {abrir && <EditarCompromisso c={abrir === 'novo' ? null : abrir} data={doMes.length || ini > hoje() ? ini : hoje()} onFechar={() => setAbrir(null)} />}
     </>
   )
 }

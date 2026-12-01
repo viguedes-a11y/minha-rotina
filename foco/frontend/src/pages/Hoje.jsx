@@ -1,3 +1,4 @@
+import { CompromissosDoDia } from '../compromissos'
 import { useState } from 'react'
 import { BotaoFocar, TimerAnel } from '../foco'
 import { acoes, pausaPreferida } from '../timer'
@@ -97,6 +98,7 @@ export default function Hoje({ onMapa, ir }) {
           {abaAtual === 'pomodoros' ? <ListaPomodoros data={data} onAbrir={setPomo} onEditarBloco={setEditarBloco} onAplicar={aplicarPadrao} padroes={padroes} onAbrirTarefa={setEditando} />
             : abaAtual === 'tarefas' ? (
               <>
+                <CompromissosDoDia data={data} />
                 <h2 id="prioridades" style={{ marginTop: 4 }}>Prioridades <span className="aux">{pri.length} de 3{somaEstimativa(pri) ? ' · ' + fmtMin(somaEstimativa(pri)) : ''}</span></h2>
                 {pri.length ? <ul className="tasks pri-cards">{pri.map((t) => <TaskRow key={t.id} t={t} data={data} estrela todasDoDia={doDia} onAbrir={setEditando} extra={extraTarefa(t)} />)}</ul>
                   : <p className="muted small">Toque na estrela de uma tarefa para torná-la prioridade. No máximo 3 por dia.</p>}
