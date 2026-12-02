@@ -1312,3 +1312,9 @@ button.dia-atual:disabled{cursor:default}
 .dia-tit:not(.hoje){color:var(--brand)}
 .dia-mapa{margin-left:auto;flex:none}
 .dia-tit{font-size:22px}
+.pm-slot.outro-proj{border-left:3px solid var(--c);padding-left:8px;margin-left:-11px;border-radius:0 8px 8px 0}
+.pm-proj{color:var(--d,var(--ink-2));font-weight:600}
+.pm-vp{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.pm-nova{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.pm-nova input{flex:1;min-width:0}
+.pm-nova{flex-direction:row;padding:0;border:0;background:none}

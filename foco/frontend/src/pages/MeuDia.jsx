@@ -139,6 +139,8 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
   // Cada sessão aparece uma vez só: no pomodoro dela (pelo vínculo, ou pelo horário), senão no bloco.
   const refBloco = (x) => (x.ref ? x.ref.split(':')[0] : '')
   const doSlot = (b, sl) => sessoesDia.filter((x) => (x.ref ? x.ref === b.id + ':' + sl.i : x.ini >= sl.inicio - 5 && x.ini < sl.pausaFim))
+  // Horário que virou de outro projeto (tarefa de outro projeto escolhida nele).
+  const pjSlot = (b, s) => { const id = ((b.pomos || {})[s.slot.i] || {}).projetoId; return id && id !== b.projetoId ? um('projeto', id) : null }
   const feitoNoBloco = (b, ps) => sessoesDia.filter((x) => {
     if (x.ref) return refBloco(x) === b.id && !ps.length
     if (x.ini < b.inicio - 5 || x.ini >= b.fim) return false
@@ -209,7 +211,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
               const minSlot = ses.filter((x) => ids.has(x.tarefaId)).reduce((m, x) => m + x.min, 0)
               const outras = ses.filter((x) => !ids.has(x.tarefaId))
               return (
-                <div key={s.slot.i} className={'pm-slot' + (s.feito ? ' feito' : '') + (agora && !ag.proximo ? ' agora' : '')}>
+                <div key={s.slot.i} className={'pm-slot' + (s.feito ? ' feito' : '') + (agora && !ag.proximo ? ' agora' : '') + (pjSlot(b, s) ? ' outro-proj' : '')} style={pjSlot(b, s) ? corBloco({ projetoId: pjSlot(b, s).id }, um) : undefined}>
                   <button className={'pm-chk' + (s.feito ? ' on' : '')} onClick={() => marcar(s)} aria-label={`Pomodoro ${s.slot.i + 1} ${s.feito ? 'feito' : 'não feito'}`}>{s.feito && <Ico n="check" s={11} />}</button>
                   <div className="pm-main">
                     <button className="num pm-h" onClick={() => onAbrir(s)} aria-label={`Escolher tarefas do pomodoro das ${hhmm(s.slot.inicio)}`}>{hhmm(s.slot.inicio)}</button>
@@ -219,7 +221,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
                         {(t.fotos || []).length > 0 && <FotoRapida src={t.fotos[0]} n={t.fotos.length} />}
                       </span>)) : <button className="pm-t1-b" onClick={() => onAbrir(s)}><i>escolher tarefa</i></button>}</span>
                     <button className="iconbtn pm-ed" onClick={() => onAbrir(s)} aria-label={`Trocar ou juntar tarefas às ${hhmm(s.slot.inicio)}`} title="Trocar ou juntar tarefas"><Ico n="pen" s={12} /></button>
-                    <span className="pm-p">{s.slot.pausaFim > s.slot.fim ? `${hhmm(s.slot.fim)} · ${s.pausa ? s.pausa.nome : `pausa ${s.slot.pausaFim - s.slot.fim} min`}` : 'fim do bloco'}{agora && <b className="pm-agora"> · {ag.pausaAgora ? 'pausa' : ag.proximo ? 'próximo' : 'agora'}</b>}{minSlot > 0 && <span className="pm-tempo"> · ⏱ {fmtMin(minSlot)}</span>}</span>
+                    <span className="pm-p">{s.slot.pausaFim > s.slot.fim ? `${hhmm(s.slot.fim)} · ${s.pausa ? s.pausa.nome : `pausa ${s.slot.pausaFim - s.slot.fim} min`}` : 'fim do bloco'}{agora && <b className="pm-agora"> · {ag.pausaAgora ? 'pausa' : ag.proximo ? 'próximo' : 'agora'}</b>}{minSlot > 0 && <span className="pm-tempo"> · ⏱ {fmtMin(minSlot)}</span>}{pjSlot(b, s) && <span className="pm-proj"> · {nomeCurto(pjSlot(b, s))}</span>}</span>
                     {outras.map((x) => <span key={x.id} className="pm-fez">⏱ fez {x.titulo}{x.proj ? <span className="muted"> · {x.proj}</span> : null} · {fmtMin(x.min)}</span>)}
                   </div>
                 </div>
@@ -257,7 +259,6 @@ export function EditarPomodoro({ s, onFechar }) {
   const tarefas = lista('tarefa')
   const projetos = lista('projeto')
   const [nova, setNova] = useState('')
-  const [proj, setProj] = useState(b.projetoId || '')
   const ehHoje = b.data === hoje()
   const aberta = (t) => t && !t.feita && !t.recorrencia && !t.entrada
   const atual = pm.tarefaId ? tarefas.find((t) => t.id === pm.tarefaId) : null
@@ -273,25 +274,26 @@ export function EditarPomodoro({ s, onFechar }) {
   const ja = (t) => noHorario.includes(t.id) || alocadas.has(t.id)
   const emPomos = new Set(Object.values(b.pomos || {}).flatMap((v) => [v.tarefaId, ...(v.outras || [])]).filter(Boolean))
   const doBloco = (b.tarefas || []).map((id) => tarefas.find((t) => t.id === id)).filter((t) => aberta(t) && !emPomos.has(t.id) && !noHorario.includes(t.id))
-  // Continuar: tarefas que já têm horário hoje e ainda não acabaram (uma tarefa grande ocupa vários pomodoros).
+  // Um projeto só: escolhe de onde vêm as tarefas e de quem é a tarefa nova (começa no projeto deste horário).
+  const [verProj, setVerProj] = useState(pm.projetoId || b.projetoId || '')
+  const ids = verProj ? idsDoProjeto(projetos, verProj) : null
+  const doProj = (t) => (ids ? tarefaNoProjeto(t, ids) : !t.projetoId)
+  // Em quais horários de hoje cada tarefa já está (uma tarefa grande pode ocupar vários pomodoros).
   const horasDe = {}
   for (const x of lista('bloco').filter((y) => y.data === b.data)) {
     const sl = pomodorosDoBloco(x)
-    for (const [k, v] of Object.entries(x.pomos || {})) for (const id of [v.tarefaId, ...(v.outras || [])]) if (id) { const z = sl.find((q) => String(q.i) === String(k)); (horasDe[id] = horasDe[id] || []).push(z ? hhmm(z.inicio) : x.nome) }
-    for (const id of x.tarefas || []) if (!horasDe[id]) horasDe[id] = [x.nome]
+    for (const [k, v] of Object.entries(x.pomos || {})) for (const id of [v.tarefaId, ...(v.outras || [])]) if (id) { const z = sl.find((q) => String(q.i) === String(k)); if (z) (horasDe[id] = horasDe[id] || []).push(hhmm(z.inicio)) }
   }
-  const continuar = [...alocadas].filter((id) => !noHorario.includes(id)).map((id) => tarefas.find((t) => t.id === id)).filter((t) => aberta(t) && !doBloco.includes(t)).sort(porPrio)
-  // Escolher por projeto ou subprojeto (começa no projeto do bloco).
-  const [verProj, setVerProj] = useState(b.projetoId || '')
-  const ids = verProj ? idsDoProjeto(projetos, verProj) : null
-  const doProjeto = tarefas.filter((t) => aberta(t) && (!t.data || t.data === b.data) && (ids ? tarefaNoProjeto(t, ids) : !t.projetoId) && !doBloco.includes(t) && !ja(t)).sort(porPrio).slice(0, 40)
-  const doDia = tarefasDoDia(tarefas, b.data).filter((t) => aberta(t) && !doBloco.includes(t) && !doProjeto.includes(t) && !ja(t))
+  const continuar = Object.keys(horasDe).filter((id) => !noHorario.includes(id)).map((id) => tarefas.find((t) => t.id === id)).filter((t) => aberta(t) && doProj(t)).sort(porPrio)
+  const doProjeto = tarefas.filter((t) => aberta(t) && (!t.data || t.data === b.data) && doProj(t) && !doBloco.includes(t) && !ja(t)).sort(porPrio).slice(0, 40)
 
   function usar(t, nova = false) {
     const ops = []
     if (nova) ops.push({ op: 'criar', tipo: 'tarefa', id: t.id, dados: t })
     else if (!t.recorrencia && t.data !== b.data) ops.push({ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { data: b.data, semana: null, entrada: false } })
-    const novoPm = pm.tarefaId ? { ...pm, outras: [...(pm.outras || []), t.id] } : { ...pm, tarefaId: t.id }
+    // Tarefa de outro projeto: este horário passa a ser daquele projeto (o resto do bloco não muda).
+    const pjDoHorario = !pm.tarefaId ? (t.projetoId && t.projetoId !== b.projetoId ? t.projetoId : '') : pm.projetoId || ''
+    const novoPm = pm.tarefaId ? { ...pm, outras: [...(pm.outras || []), t.id] } : { ...pm, tarefaId: t.id, projetoId: pjDoHorario }
     ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []).filter((x) => x !== t.id), t.id], pomos: { ...(b.pomos || {}), [i]: novoPm } } })
     lote(ops)
     toast('“' + t.titulo + '” às ' + hhmm(s.slot.inicio) + (pm.tarefaId ? ' (junto com ' + atuais.length + ')' : ''))
@@ -301,12 +303,12 @@ export function EditarPomodoro({ s, onFechar }) {
     e.preventDefault()
     const titulo = nova.trim()
     if (!titulo) return
-    const pj = proj ? um('projeto', proj) : null
-    usar({ id: novoId(), titulo, projetoId: proj || '', area: (pj && pj.area) || 'vida', estimativa: RITMO.trab, data: b.data, semana: null, feita: false, prioridade: false, criadoEm: new Date().toISOString() }, true)
+    const pj = verProj ? um('projeto', verProj) : null
+    usar({ id: novoId(), titulo, projetoId: verProj || '', area: (pj && pj.area) || 'vida', estimativa: RITMO.trab, data: b.data, semana: null, feita: false, prioridade: false, criadoEm: new Date().toISOString() }, true)
   }
   const tirar = (id) => {
     const resto = noHorario.filter((x) => x !== id)
-    lote([{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { pomos: { ...(b.pomos || {}), [i]: { ...pm, tarefaId: resto[0] || '', outras: resto.slice(1) } } } }])
+    lote([{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { pomos: { ...(b.pomos || {}), [i]: { ...pm, tarefaId: resto[0] || '', outras: resto.slice(1), ...(resto.length ? {} : { projetoId: '' }) } } } }])
   }
   const opcao = (t, extra) => (
     <button key={t.id} type="button" className="pm-opt" onClick={() => usar(t)}>
@@ -319,19 +321,16 @@ export function EditarPomodoro({ s, onFechar }) {
       {atuais.length > 0 && <div className="pm-atual"><span className="small muted" style={{ width: '100%' }}>Neste horário{atuais.length > 1 ? ` · ${atuais.length} tarefas` : ''}</span>
         {atuais.map((t) => <div key={t.id} className="pm-atual-t"><b>{t.titulo}</b><button className="tlink small" style={{ textDecoration: 'underline' }} onClick={() => tirar(t.id)}>tirar</button></div>)}
         <span className="small muted" style={{ width: '100%' }}>Criar ou escolher abaixo junta mais uma tarefa neste horário.</span></div>}
+      <div className="pm-vp"><label className="small" style={{ fontWeight: 600 }} htmlFor="pm-vp">Projeto</label><OpcoesProjeto id="pm-vp" valor={verProj} onChange={setVerProj} /></div>
       <form className="pm-nova" onSubmit={criarTarefa}>
-        <label className="small" style={{ fontWeight: 600 }} htmlFor="pm-nova">Nova tarefa</label>
-        <input type="text" id="pm-nova" value={nova} onChange={(e) => setNova(e.target.value)} placeholder={atuais.length ? 'Mais uma coisa neste horário?' : 'O que vai fazer neste horário?'} aria-label="Nova tarefa para este pomodoro" />
-        <div className="pm-nova-l"><OpcoesProjeto valor={proj} onChange={setProj} /><button className="btn pri" type="submit"><Ico n="plus" /> Criar</button></div>
+        <input type="text" id="pm-nova" value={nova} onChange={(e) => setNova(e.target.value)} placeholder={atuais.length ? 'Mais uma coisa neste horário?' : 'Nova tarefa neste horário'} aria-label="Nova tarefa para este pomodoro" />
+        <button className="btn pri" type="submit"><Ico n="plus" /> Criar</button>
       </form>
-      <h2>Ou escolher</h2>
       <div className="pm-opts">
-        {continuar.length > 0 && <><span className="sub">Continuar · já têm horário hoje</span>{continuar.map((t) => opcao(t, 'também às ' + (horasDe[t.id] || []).join(', ') + (projNome(t) ? ' · ' + projNome(t) : '')))}</>}
         {doBloco.length > 0 && <><span className="sub">Deste bloco</span>{doBloco.map((t) => opcao(t))}</>}
-        <label className="sub" htmlFor="pm-vp">Do projeto</label>
-        <div className="pm-vp"><OpcoesProjeto id="pm-vp" valor={verProj} onChange={setVerProj} /></div>
-        {doProjeto.length > 0 ? doProjeto.map((t) => opcao(t, verProj && t.projetoId !== verProj && projNome(t) ? projNome(t) : '')) : <span className="small muted">Nenhuma tarefa aberta {verProj ? 'neste projeto' : 'sem projeto'}.</span>}
-        {doDia.length > 0 && <><span className="sub">Outras tarefas do dia</span>{doDia.map((t) => opcao(t))}</>}
+        {continuar.length > 0 && <><span className="sub">Continuar · já têm horário hoje</span>{continuar.map((t) => opcao(t, 'também às ' + horasDe[t.id].join(', ')))}</>}
+        {doProjeto.length > 0 && <><span className="sub">{verProj ? 'Tarefas do projeto' : 'Tarefas sem projeto'}</span>{doProjeto.map((t) => opcao(t, verProj && t.projetoId !== verProj && projNome(t) ? projNome(t) : ''))}</>}
+        {!doBloco.length && !continuar.length && !doProjeto.length && <span className="small muted">Nenhuma tarefa aberta {verProj ? 'neste projeto' : 'sem projeto'}. Crie acima ou escolha outro projeto.</span>}
       </div>
       <div className="navrow">
         <button className="btn" onClick={() => { lote(opsPomodoroFeito(b, i, !pm.feito, lista)); onFechar() }}><Ico n="check" s={13} /> {pm.feito ? 'Desmarcar feito' : 'Marcar como feito'}</button>
