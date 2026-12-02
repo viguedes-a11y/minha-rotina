@@ -1293,3 +1293,6 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .oi-linha{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .bolha.bolha-visao{flex:none;width:56px;max-width:none}
 .bolha-visao .bolha-c{max-width:none;width:56px}
+.rc-filtro{display:flex;align-items:flex-start;gap:8px;margin-top:4px}
+.rc-filtro .chips{flex:1;min-width:0}
+.rc-mais{flex:none;width:38px;height:38px;border:1px solid var(--line);background:var(--surface);border-radius:50%}

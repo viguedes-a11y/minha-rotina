@@ -1,10 +1,11 @@
 // Página de Recados: anotar, ver por dia e riscar.
 import { useState } from 'react'
 import { EditarRecado, LinhaRecado, TIPOS_RECADO, useRecados } from '../recados'
+import { Ico } from '../ui'
 import { DSEM, curto, hoje, addD } from '../util'
 
 /** Lista de recados (por dia, com filtro de tipo e os feitos), usada dentro da Entrada. */
-export function ListaRecados() {
+export function ListaRecados({ onNova }) {
   const R = useRecados()
   const [tipo, setTipo] = useState('todos')
   const [abrir, setAbrir] = useState(null)
@@ -24,12 +25,13 @@ export function ListaRecados() {
 
   return (
     <>
-      {R.abertos.length > 0 && (
-        <div className="chips" style={{ marginTop: 14 }}>
-          <button className="chip" aria-pressed={tipo === 'todos'} onClick={() => setTipo('todos')}>Todos <span className="small muted">{R.abertos.length}</span></button>
+      <div className="rc-filtro">
+        <div className="chips">
+          {R.abertos.length > 0 && <button className="chip" aria-pressed={tipo === 'todos'} onClick={() => setTipo('todos')}>Todos <span className="small muted">{R.abertos.length}</span></button>}
           {TIPOS_RECADO.map(([k, l]) => { const n = R.abertos.filter((r) => (r.tipo || 'resolver') === k).length; return n ? <button key={k} className="chip" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{l} <span className="small muted">{n}</span></button> : null })}
         </div>
-      )}
+        {onNova && <button className="iconbtn rc-mais" onClick={onNova} aria-label="Nova anotação" title="Nova anotação"><Ico n="plus" s={18} /></button>}
+      </div>
       {grupo('Atrasados', R.atrasados)}
       {grupo('Hoje', R.deHoje, true)}
       {Object.keys(porDia).sort().map((d) => grupo(nomeDia(d), porDia[d], true))}

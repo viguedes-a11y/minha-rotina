@@ -33,7 +33,7 @@ export default function Entrada({ onMapa }) {
   return (
     <>
       <Head eyebrow="Anote aqui, organize depois" titulo="Entrada" q="O que precisa resolver ou ainda não tem lugar" onMapa={onMapa} foto="entrada"
-        botoes={<button className="rbtn" onClick={() => setNova(true)} aria-label="Nova anotação" title="Nova anotação"><Ico n="plus" /></button>} />
+/>
       {nova && (
         <Sheet titulo="Nova anotação" onFechar={() => setNova(false)}>
           <FormRecado onFeito={() => setNova(false)} botao="Anotar" />
@@ -41,7 +41,7 @@ export default function Entrada({ onMapa }) {
         </Sheet>
       )}
 
-      <ListaRecados />
+      <ListaRecados onNova={() => setNova(true)} />
 
       {itens.length > 0 && <h2>Para organizar <span className="aux">{itens.length}</span></h2>}
       {itens.length ? (
