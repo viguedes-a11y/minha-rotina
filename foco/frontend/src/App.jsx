@@ -116,9 +116,9 @@ function Casca({ onSair }) {
       </nav>
       <main><div className={'wrap' + (rota === 'semana' ? ' wide' : rota === 'hoje' ? ' painel-wrap' : '')}><Protecao rota={rota}><Pagina ir={ir} onMapa={() => setMapa(true)} onSair={onSair} /></Protecao></div></main>
       <nav className="bnav" aria-label="Navegação">
-        {bt('entrada', 'Entrada')}{bt('hoje')}
+        {bt('hoje')}{bt('semana')}
         <button className="fab" onClick={() => setNova(true)} aria-label="Nova tarefa"><Ico n="plus" /></button>
-        {bt('semana')}{bt('projetos')}
+        {bt('entrada', 'Entrada')}{bt('projetos')}
       </nav>
       {pendentes > 0 && <div className="sync" role="status">Salvando…</div>}
       <PilulaTimer oculta={rota === 'pausas' || rota === 'hoje'} />
