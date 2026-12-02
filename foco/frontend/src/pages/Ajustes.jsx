@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { api, getToken } from '../api'
 import { Confirmar, Head, Ico } from '../ui'
+import { AvisosTimer } from '../alarmes'
 
 export default function Ajustes({ onMapa, onSair }) {
   const { lista, carregar, toast } = useStore()
@@ -41,6 +42,7 @@ export default function Ajustes({ onMapa, onSair }) {
           <label className="btn" style={{ cursor: 'pointer' }}>Restaurar uma cópia<input type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={(e) => { setArquivo(e.target.files[0] || null); e.target.value = '' }} /></label>
         </div>
       </div>
+      <AvisosTimer />
       <div className="card" style={{ marginTop: 12 }}>
         <h3>Instalar no celular</h3>
         <p className="muted small">No iPhone, abra o Foco no Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”. No Android, abra no Chrome e toque em “Instalar app”. Ele abre como um aplicativo, sem a barra do navegador.</p>

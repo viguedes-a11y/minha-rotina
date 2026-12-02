@@ -49,3 +49,9 @@ export function cancelarAviso() {
   if (!ligados()) return
   fetch('/api/push/agendar/timer', { method: 'DELETE', headers: cab() }).catch(() => {})
 }
+
+/** Desliga os avisos neste aparelho (para de agendar notificações). */
+export function desligarAvisos() {
+  cancelarAviso()
+  try { localStorage.setItem('foco.avisos', '0') } catch { /* sem armazenamento */ }
+}

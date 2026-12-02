@@ -158,6 +158,20 @@ function prepararAviso() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch { /* sem suporte */ }
 }
 
+/* ---------- alarme pelo timer do iPhone (app Atalhos) ---------- */
+// O Foco não consegue tocar som com o app fechado. Com esta opção ligada, ao começar um período ele roda
+// o atalho do usuário (que inicia o timer do Relógio com os minutos recebidos): o iPhone toca o alarme.
+const lerLS = (k, d) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
+export const atalhoLigado = () => lerLS('foco.atalhoTimer', '0') === '1'
+export const nomeAtalho = () => lerLS('foco.atalhoNome', 'Timer Foco') || 'Timer Foco'
+export function guardarAtalho(ligado, nome) { try { localStorage.setItem('foco.atalhoTimer', ligado ? '1' : '0'); if (nome != null) localStorage.setItem('foco.atalhoNome', nome) } catch { /* sem armazenamento */ } }
+export function rodarAtalhoTimer(min, forcar = false) {
+  if (!forcar && !atalhoLigado()) return
+  const m = Math.max(1, Math.round(min))
+  const url = 'shortcuts://run-shortcut?name=' + encodeURIComponent(nomeAtalho()) + '&input=text&text=' + m
+  try { if (window.__abrirUrl) window.__abrirUrl(url); else window.location.href = url } catch { /* sem Atalhos */ }
+}
+
 /** Texto do aviso de fim de cada fase. */
 function textoFim(s) {
   if (s.fase === 'trabalho') return ['Foco concluído ✓', `${s.trab} min${s.tarefaTitulo ? ' em ' + s.tarefaTitulo : ''}. Escolha: tarefa de 10 min, pausa ou mais um foco.`]
@@ -187,7 +201,7 @@ export const acoes = {
     const agora = Date.now()
     const novo = { ...s, rodando: true, fase: 'trabalho', inicio: agora, contaDesde: agora, pausadoEm: 0, ciclo: s.terminou ? s.ciclo + 1 : 1,
       trab: trab || s.trab, casa: casa || s.casa, tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '', pomo: pomo || null, proxPomo: null, modo: 'pomodoro', terminou: null }
-    gravar(novo); agendarFim(novo)
+    gravar(novo); agendarFim(novo); rodarAtalhoTimer(duracao(novo) / 60000)
   },
   /** Cronômetro: conta o tempo direto, sem pausas (ex.: produção, trabalho braçal). */
   cronometro(tarefa) {
@@ -214,7 +228,7 @@ export const acoes = {
     if (fase === 'casa') { extra.casa = min || s.casa; guardarPausa(extra.casa); if (tarefa !== undefined) Object.assign(extra, { casaId: tarefa ? tarefa.id : '', casaNome: tarefa ? tarefa.nome : '' }) }
     if (fase === 'descanso') extra.descanso = min || s.descanso
     const novo = { ...s, ...extra, rodando: true, modo: 'pomodoro', fase, inicio: agora, contaDesde: agora, pausadoEm: 0, terminou: null }
-    gravar(novo); agendarFim(novo)
+    gravar(novo); agendarFim(novo); rodarAtalhoTimer(duracao(novo) / 60000)
   },
   /** Troca a tarefa sem reiniciar o relógio (o tempo até aqui fica na tarefa anterior). */
   trocarTarefa(tarefa) {
@@ -227,7 +241,7 @@ export const acoes = {
   continuar() {
     const s = ler()
     prepararAviso()
-    if (s.pausadoEm) { const d = Date.now() - s.pausadoEm; const novo = { ...s, inicio: s.inicio + d, contaDesde: (s.contaDesde || s.inicio) + d, pausadoEm: 0 }; gravar(novo); agendarFim(novo) }
+    if (s.pausadoEm) { const d = Date.now() - s.pausadoEm; const novo = { ...s, inicio: s.inicio + d, contaDesde: (s.contaDesde || s.inicio) + d, pausadoEm: 0 }; gravar(novo); agendarFim(novo); if (novo.modo !== 'cronometro') rodarAtalhoTimer(restante(novo) / 60000) }
   },
   /** Encerra o período agora (sem esperar o tempo acabar) e mostra as opções do próximo. */
   pular() {

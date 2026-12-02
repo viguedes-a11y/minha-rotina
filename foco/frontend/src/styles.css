@@ -1318,3 +1318,8 @@ button.dia-atual:disabled{cursor:default}
 .pm-nova{display:flex;gap:8px;align-items:center;margin-bottom:10px}
 .pm-nova input{flex:1;min-width:0}
 .pm-nova{flex-direction:row;padding:0;border:0;background:none}
+.aviso-op{display:flex;gap:10px;align-items:flex-start;margin-top:12px;cursor:pointer}
+.aviso-op input{margin-top:3px;width:18px;height:18px;flex:none}
+.aviso-op>span{display:flex;flex-direction:column;gap:2px}
+.aviso-det{margin:8px 0 0 28px}
+.passos-atalho{margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;color:var(--ink-2)}
