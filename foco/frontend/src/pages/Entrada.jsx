@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { FormRecado } from '../recados'
+import { FormRecado, useRecados } from '../recados'
+import { ListaRecados } from './Recados'
 import { useStore } from '../store'
 import { AREAS, addD, curto, diffD, hoje, segunda } from '../util'
 import { Confirmar, Estimativa, Head, Ico, OpcoesProjeto, Seg, Sheet, SeletorQuando } from '../ui'
@@ -13,6 +14,8 @@ const quandoFoi = (iso) => {
 export default function Entrada({ onMapa }) {
   const { lista, criar, remover, toast } = useStore()
   const [texto, setTexto] = useState('')
+  const [tipo, setTipo] = useState('recado')
+  const R = useRecados()
   const [org, setOrg] = useState(null)
   const [desc, setDesc] = useState(null)
   const ref = useRef(null)
@@ -29,11 +32,18 @@ export default function Entrada({ onMapa }) {
 
   return (
     <>
-      <Head eyebrow="Ideias e lembretes" titulo="Caixa de entrada" q="Despeje aqui. Organize depois." onMapa={onMapa} />
-      <form className="captura" onSubmit={guardar}>
-        <input ref={ref} type="text" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Uma ideia, um lembrete, qualquer coisa…" aria-label="Nova anotação" autoFocus />
-        <button className="btn pri" type="submit"><Ico n="plus" /> Guardar</button>
-      </form>
+      <Head eyebrow="Anote aqui, organize depois" titulo="Entrada" q="Recados e tudo o que ainda não tem lugar" onMapa={onMapa} foto="entrada" />
+      <div className="toolbar" style={{ marginTop: -6 }}><Seg itens={[['recado', 'Recado'], ['organizar', 'Para organizar']]} valor={tipo} onChange={setTipo} /></div>
+      {tipo === 'recado'
+        ? <div className="card" style={{ marginBottom: 6 }}><FormRecado autoFocus={false} /></div>
+        : <form className="captura" onSubmit={guardar}>
+          <input ref={ref} type="text" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Uma ideia, uma tarefa, qualquer coisa…" aria-label="Nova anotação" />
+          <button className="btn pri" type="submit"><Ico n="plus" /> Guardar</button>
+        </form>}
+      <p className="small muted" style={{ margin: '6px 2px 0' }}>{tipo === 'recado' ? 'Recado: algo rápido que você resolve (ligar, agendar, pagar, comprar). Com dia, aparece em Hoje.' : 'Para organizar: anote sem pensar; depois vira tarefa de um projeto, vai para um dia ou é descartado.'}</p>
+
+      <h2>Recados <span className="aux">{R.abertos.length}</span></h2>
+      <ListaRecados />
 
       <h2>Para organizar <span className="aux">{itens.length}</span></h2>
       {itens.length ? (
@@ -52,7 +62,7 @@ export default function Entrada({ onMapa }) {
             </div>
           ))}
         </div>
-      ) : <div className="vazio">Tudo organizado. ♡<span className="small">O que aparecer na cabeça, anote acima e volte aqui depois.</span></div>}
+      ) : <div className="vazio">Tudo organizado. ♡<span className="small">O que aparecer na cabeça, anote em “Para organizar” e volte aqui depois.</span></div>}
 
       {org && <Organizar t={org} onFechar={() => setOrg(null)} />}
       {desc && <Confirmar texto={`Descartar “${desc.titulo}”?`} sim="Descartar" onSim={() => { remover('tarefa', desc.id); setDesc(null); toast('Descartado') }} onNao={() => setDesc(null)} />}

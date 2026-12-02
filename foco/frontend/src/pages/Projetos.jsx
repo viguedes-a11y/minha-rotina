@@ -31,9 +31,9 @@ export default function Projetos({ onMapa }) {
           <div className="t"><span className="eyebrow">Dia a dia</span><b>Refeições</b><span className="small muted">Cardápio da semana, receitas e compras</span></div>
           <Ico n="right" />
         </a>
-        <a className="especial" href="#recados">
+        <a className="especial" href="#entrada">
           <Img src="/fotos/caneta.jpg" />
-          <div className="t"><span className="eyebrow">Dia a dia</span><b>Recados</b><span className="small muted">Ligar, agendar, comprar, pagar</span></div>
+          <div className="t"><span className="eyebrow">Dia a dia</span><b>Entrada</b><span className="small muted">Recados e o que ainda não tem lugar</span></div>
           <Ico n="right" />
         </a>
         <a className="especial" href="#listas">

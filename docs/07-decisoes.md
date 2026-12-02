@@ -74,6 +74,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-12-02 | Contas aparecem no alto da Agenda e das Tarefas no dia do vencimento (💳, com círculo para marcar paga); em hoje, contas vencidas e não pagas aparecem como atrasadas. Ao mudar o vencimento, a repetição semanal de um dia acompanha o novo dia | Pedido da usuária |
 | 2026-12-02 | Contas: total do mês soma todas as ocorrências do mês (semanal conta cada semana; conta única só se cair no mês) e mostra “a pagar” (com quanto falta) e “a receber”; cada conta pode ser “A pagar” ou “A receber” (`receber: true`), com marcação “recebi” | Pedido da usuária |
 | 2026-12-02 | Barra de baixo (celular): Hoje, Semana, +, Entrada (com o número de itens), Projetos; Visão saiu da barra e virou uma bolinha com o olho (imagem da usuária) ao lado do “Bom dia”, em Hoje (troca pela foto da página Visão) | Pedido da usuária |
+| 2026-12-02 | Recados e Caixa de entrada viram uma página só, “Entrada”: ao anotar escolhe Recado (com tipo, dia e foto; com dia aparece em Hoje) ou Para organizar (vira tarefa/projeto depois); a página lista os recados e o que falta organizar. O número da barra conta o que falta organizar + recados sem dia ou atrasados. #recados abre a Entrada | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

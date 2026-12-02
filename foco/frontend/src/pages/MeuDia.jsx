@@ -461,7 +461,7 @@ function RecadosNoBloco({ data }) {
     <>
       {rs.length ? <ul className="recados pm-recados">{rs.map((r) => <LinhaRecado key={r.id} r={r} onAbrir={setAbrir} semData={r.data === data} />)}</ul>
         : <p className="small muted" style={{ margin: '6px 0 2px' }}>Nenhum recado para este dia.</p>}
-      {semDia > 0 && <a className="small" href="#recados">+ {semDia} recado{semDia > 1 ? 's' : ''} sem dia ›</a>}
+      {semDia > 0 && <a className="small" href="#entrada">+ {semDia} recado{semDia > 1 ? 's' : ''} sem dia ›</a>}
       {abrir && <EditarRecado r={abrir} onFechar={() => setAbrir(null)} />}
     </>
   )

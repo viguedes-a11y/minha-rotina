@@ -14,15 +14,14 @@ import Entrada from './pages/Entrada'
 import Padroes from './pages/Padroes'
 import Pausas from './pages/Pausas'
 import Projeto from './pages/Projeto'
-import Recados from './pages/Recados'
 import Listas from './pages/Listas'
 import Insights from './pages/Insights'
 import Cozinha, { MelhoriasCasa } from './pages/Cozinha'
 import { hms, mmss, registrarPomodoro, registrarTempo, useTimer } from './timer'
-import { novoId, pomodorosDoBloco } from './util'
+import { hoje as hojeIso, novoId, pomodorosDoBloco } from './util'
 
-const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Caixa de entrada', padroes: 'DRD', pausas: 'Tarefas de 10 min', refeicoes: 'Refeições', casa: 'Casa', diaadia: 'Casa', marmitas: 'Refeições', compras: 'Lista de compras', recados: 'Recados', listas: 'Listas', insights: 'Insights' }
-const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada, padroes: Padroes, pausas: Pausas, refeicoes: Cozinha, casa: MelhoriasCasa, diaadia: MelhoriasCasa, marmitas: Cozinha, compras: (props) => <Cozinha aba="compras" {...props} />, recados: Recados, listas: Listas, insights: Insights }
+const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Entrada', padroes: 'DRD', pausas: 'Tarefas de 10 min', refeicoes: 'Refeições', casa: 'Casa', diaadia: 'Casa', marmitas: 'Refeições', compras: 'Lista de compras', recados: 'Entrada', listas: 'Listas', insights: 'Insights' }
+const PAGINAS = { hoje: Hoje, semana: Semana, projetos: Projetos, ciclo: Ciclo, visao: Visao, habitos: Habitos, revisao: Revisao, ajustes: Ajustes, entrada: Entrada, padroes: Padroes, pausas: Pausas, refeicoes: Cozinha, casa: MelhoriasCasa, diaadia: MelhoriasCasa, marmitas: Cozinha, compras: (props) => <Cozinha aba="compras" {...props} />, recados: Entrada, listas: Listas, insights: Insights }
 const rotaAtual = () => { const h = location.hash.slice(1); if (h.startsWith('p-')) return 'projeto'; return ROTAS[h] ? h : 'hoje' }
 PAGINAS.projeto = (props) => <Projeto key={location.hash} id={decodeURIComponent(location.hash.slice(3))} {...props} />
 
@@ -90,10 +89,11 @@ function Casca({ onSair }) {
     return <div className="carregando">{erroCarga ? <div style={{ textAlign: 'center' }}><p>{erroCarga}</p><button className="btn" onClick={carregar}>Tentar de novo</button></div> : 'Carregando…'}</div>
   }
   const Pagina = PAGINAS[rota]
-  const entrada = lista('tarefa').filter((t) => t.entrada).length
+  // Esperando na Entrada: o que falta organizar + recados sem dia ou atrasados.
+  const entrada = lista('tarefa').filter((t) => t.entrada).length + lista('recado').filter((r) => !r.feito && (!r.data || r.data < hojeIso())).length
   const it = (k, rot) => <a key={k} className="navi" href={'#' + k} aria-current={rota === k || (k === 'projetos' && rota === 'projeto') ? 'page' : undefined}><Ico n={k} /><span>{rot || ROTAS[k]}</span></a>
-  const nEntrada = dados ? lista('tarefa').filter((t) => t.entrada).length : 0
-  const bt = (k, rot) => <a key={k} href={'#' + k} aria-current={rota === k || (k === 'projetos' && rota === 'projeto') ? 'page' : undefined}><span className="bnav-ic"><Ico n={k} />{k === 'entrada' && nEntrada > 0 && <i className="bnav-n">{nEntrada}</i>}</span><span>{rot || ROTAS[k]}</span></a>
+  const nEntrada = dados ? entrada : 0
+  const bt = (k, rot) => <a key={k} href={'#' + k} aria-current={rota === k || (k === 'projetos' && rota === 'projeto') || (k === 'entrada' && rota === 'recados') ? 'page' : undefined}><span className="bnav-ic"><Ico n={k} />{k === 'entrada' && nEntrada > 0 && <i className="bnav-n">{nEntrada}</i>}</span><span>{rot || ROTAS[k]}</span></a>
   return (
     <div className="app">
       <nav className="side" aria-label="Navegação principal">
@@ -103,13 +103,12 @@ function Casca({ onSair }) {
         {it('habitos')}{it('revisao')}
         <a className="navi" href="#padroes" aria-current={rota === 'padroes' ? 'page' : undefined}><Ico n="semana" /><span>DRD · blocos de tempo</span></a>
         <a className="navi" href="#pausas" aria-current={rota === 'pausas' ? 'page' : undefined}><Ico n="habitos" /><span>Tarefas de 10 min</span></a>
-        <a className="navi" href="#recados" aria-current={rota === 'recados' ? 'page' : undefined}><Ico n="recado" /><span>Recados</span></a>
         <a className="navi" href="#refeicoes" aria-current={['refeicoes', 'marmitas'].includes(rota) ? 'page' : undefined}><Ico n="receita" /><span>Refeições</span></a>
         <a className="navi" href="#casa" aria-current={['casa', 'diaadia'].includes(rota) ? 'page' : undefined}><Ico n="casa" /><span>Casa</span></a>
         <a className="navi" href="#insights" aria-current={rota === 'insights' ? 'page' : undefined}><Ico n="revisao" /><span>Insights</span></a>
         <a className="navi" href="#listas" aria-current={rota === 'listas' ? 'page' : undefined}><Ico n="lista" /><span>Listas</span></a>
         <a className="navi" href="#compras" aria-current={rota === 'compras' ? 'page' : undefined}><Ico n="compras" /><span>Lista de compras</span></a>
-        <a className="navi" href="#entrada" aria-current={rota === 'entrada' ? 'page' : undefined}><Ico n="entrada" /><span>Caixa de entrada</span><span className="cnt">{entrada}</span></a>
+        <a className="navi" href="#entrada" aria-current={rota === 'entrada' ? 'page' : undefined}><Ico n="entrada" /><span>Entrada · recados</span><span className="cnt">{entrada}</span></a>
         <button className="btn pri newbtn" onClick={() => setNova(true)}><Ico n="plus" /> Nova tarefa</button>
         <button className="navi" onClick={() => setMapa(true)}><Ico n="map" /><span>Mapa da hierarquia</span></button>
         <div className="foot">{it('ajustes', 'Ajustes e backup')}</div>

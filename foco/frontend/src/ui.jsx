@@ -620,7 +620,7 @@ export function Mapa({ onFechar, ir }) {
   const grupos = [
     ['Planejar', [['hoje', '/fotos/flores.jpg', 'Hoje'], ['semana', '/fotos/cafe.jpg', 'Semana'], ['projetos', '/fotos/notas.jpg', 'Projetos'], ['visao', '/fotos/casa.jpg', 'Visão e metas'],
       ['ciclo', '/fotos/planner.jpg', 'Ciclo'], ['padroes', '/fotos/vela.jpg', 'DRD'], ['habitos', '/fotos/vasos.jpg', 'Hábitos'], ['revisao', '/fotos/caneta.jpg', 'Revisão']]],
-    ['Dia a dia', [['entrada', '/fotos/cha.jpg', 'Entrada' + (entrada ? ' · ' + entrada : '')], ['recados', '/fotos/diario.jpg', 'Recados'], ['refeicoes', '/fotos/salada.jpg', 'Refeições'], ['compras', '/fotos/mesa.jpg', 'Compras'],
+    ['Dia a dia', [['entrada', '/fotos/cha.jpg', 'Entrada' + (entrada ? ' · ' + entrada : '')], ['refeicoes', '/fotos/salada.jpg', 'Refeições'], ['compras', '/fotos/mesa.jpg', 'Compras'],
       ['listas', '/fotos/livros.jpg', 'Listas'], ['casa', '/fotos/sala.jpg', 'Casa'], ['pausas', '/fotos/lavanda.jpg', '10 min'], ['insights', '/fotos/escrita.jpg', 'Insights']]],
   ]
   return (

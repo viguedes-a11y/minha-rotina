@@ -136,11 +136,11 @@ export function CartaoRecados({ data }) {
   }
   return (
     <>
-      <h2>Recados <span className="aux"><a href="#recados">{doDia.length ? `${doDia.length} para ${data === hoje() ? 'hoje' : 'o dia'}` : 'ver todos'} ›</a></span></h2>
+      <h2>Recados <span className="aux"><a href="#entrada">{doDia.length ? `${doDia.length} para ${data === hoje() ? 'hoje' : 'o dia'}` : 'ver todos'} ›</a></span></h2>
       <div className="listcard">
         <ul className="recados">
           {doDia.map((r) => <LinhaRecado key={r.id} r={r} onAbrir={setAbrir} semData={r.data === data} />)}
-          {!doDia.length && <li className="small muted" style={{ padding: '10px 0' }}>Nenhum recado para {data === hoje() ? 'hoje' : 'este dia'}.{semDia ? <> Há <a href="#recados">{semDia} sem dia</a>.</> : ''}</li>}
+          {!doDia.length && <li className="small muted" style={{ padding: '10px 0' }}>Nenhum recado para {data === hoje() ? 'hoje' : 'este dia'}.{semDia ? <> Há <a href="#entrada">{semDia} sem dia</a>.</> : ''}</li>}
         </ul>
         <form className="rc-rapido" onSubmit={anotar}>
           <input type="text" value={novo} onChange={(e) => setNovo(e.target.value)} placeholder={'Novo recado para ' + (data === hoje() ? 'hoje' : curto(data))} aria-label="Novo recado" />
