@@ -5,7 +5,7 @@ import { Head, Ico } from '../ui'
 import { TimerAnel } from '../foco'
 
 // Ideias para começar a lista. Só viram itens se ela tocar nelas.
-const SUGESTOES = ['Lavar a louça', 'Estender a roupa', 'Dobrar roupas', 'Arrumar a cama', 'Varrer a cozinha', 'Limpar a pia', 'Tirar o lixo', 'Regar as plantas', 'Organizar uma gaveta', 'Passar pano no banheiro']
+export const SUGESTOES = ['Lavar a louça', 'Estender a roupa', 'Dobrar roupas', 'Arrumar a cama', 'Varrer a cozinha', 'Limpar a pia', 'Tirar o lixo', 'Regar as plantas', 'Organizar uma gaveta', 'Passar pano no banheiro']
 
 /** Seleção do dia: um registro “pausa_dia” por data, com os itens escolhidos e os já feitos. */
 export function usePausasDoDia(data) {

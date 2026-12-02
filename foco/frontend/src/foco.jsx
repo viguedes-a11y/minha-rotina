@@ -5,7 +5,7 @@ import { acoes, duracao, guardarModo, hms, mmss, modoPreferido, pausaPreferida, 
 import { estadoAvisos, ligarAvisos, testarAvisos } from './avisos'
 import { RITMO, fmtMin, hhmm, hoje, idsDoProjeto, porOrdem, tarefasDoDia } from './util'
 import { Ico, Img, OpcoesProjeto, Seg, Sheet, nomeCurto } from './ui'
-import { usePausasDoDia } from './pages/Pausas'
+import { SUGESTOES, usePausasDoDia } from './pages/Pausas'
 
 /** Escolher uma tarefa aberta de qualquer dia: pelos projetos (entra no projeto e escolhe), ou buscando pelo nome. */
 export function BuscarTarefa({ onEscolher, onFechar }) {
@@ -103,6 +103,17 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   const fim = !t.rodando && t.terminou
   const crono = t.rodando ? t.modo === 'cronometro' : modo === 'cronometro'
   const casaHoje = P.sel.filter((x) => !P.feitas.includes(x.id))
+  // Tarefa de 10 min: as escolhidas para hoje primeiro, depois o resto da lista.
+  const cfg10 = lista('config').find((x) => x.id === 'ideias10')
+  const nomes10 = new Set(P.itens.map((x) => (x.nome || '').toLowerCase()))
+  const ideias10 = ((cfg10 && Array.isArray(cfg10.lista)) ? cfg10.lista : SUGESTOES).filter((n) => !nomes10.has(n.toLowerCase())).map((n) => ({ id: 'i:' + n, nome: n, ideia: true }))
+  // Mesma ordem da “Minha lista” (Tarefas de 10 min); as escolhidas para hoje vêm primeiro.
+  const ordem10 = (cfg10 && cfg10.ordem) || []
+  const pos10 = (x) => { const a = ordem10.indexOf(x.ideia ? x.id : 'p:' + x.id), b = ordem10.indexOf('i:' + x.nome); const v = [a, b].filter((n) => n >= 0); return v.length ? Math.min(...v) : 1e6 }
+  const resto10 = [...P.itens.filter((x) => !casaHoje.some((y) => y.id === x.id) && !P.feitas.includes(x.id)), ...ideias10].map((x, i) => ({ x, i })).sort((a, b) => pos10(a.x) - pos10(b.x) || a.i - b.i).map(({ x }) => x)
+  const opcoesCasa = [...casaHoje, ...resto10]
+  const [escCasa, setEscCasa] = useState(null)
+  const selCasa = escCasa ?? (opcoesCasa[0] ? opcoesCasa[0].id : '')
   // Começar direto por uma tarefa de casa (10/15) ou por um descanso (5–20), sem foco antes.
   const [minCasa, setMinCasa] = useState(pausaPreferida)
   const [minDesc, setMinDesc] = useState(10)
@@ -205,9 +216,14 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
           {iniCasa ? (
             <>
               <div className="chips" style={{ justifyContent: 'center' }}>{[10, 15].map((m) => <button key={m} type="button" className="chip" aria-pressed={minCasa === m} onClick={() => setMinCasa(m)}>{m} min</button>)}</div>
-              {casaHoje.length > 0 ? <span className="small muted" style={{ textAlign: 'center' }}>Da sua lista: {casaHoje.slice(0, 3).map((x) => x.nome).join(', ')}</span>
-                : <a className="small" href="#pausas" style={{ textAlign: 'center' }}>escolher as tarefas de 10 min de hoje</a>}
-              <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={() => acoes.seguir('casa', minCasa)}><Ico n="play" /> Começar tarefa de {minCasa} min</button>
+              <label className="sel-tarefa"><span className="sel-txt">{(opcoesCasa.find((x) => x.id === selCasa) || {}).nome || 'Sem tarefa específica'}</span><span className="sel-seta" aria-hidden="true">⌄</span>
+                <select value={selCasa} onChange={(e) => setEscCasa(e.target.value)} aria-label="Tarefa de 10 min">
+                  {opcoesCasa.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+                  <option value="">Sem tarefa específica</option>
+                </select></label>
+              <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={() => { let x = opcoesCasa.find((y) => y.id === selCasa) || null
+                if (x && x.ideia) { const id = criar('pausa', { nome: x.nome, ativo: true, ordem: lista('pausa').length }); x = { id, nome: x.nome } }
+                if (x) P.escolher(x.id); acoes.seguir('casa', minCasa, x) }}><Ico n="play" /> Começar tarefa de {minCasa} min</button>
             </>
           ) : iniDesc ? (
             <>
@@ -215,17 +231,10 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
               <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={() => acoes.seguir('descanso', minDesc)}><Ico n="play" /> Começar descanso de {minDesc} min</button>
             </>
           ) : <>
-          {!crono && agora && agora.b ? (
-            <button className="anel-agora" onClick={() => aoEscolherPomodoro && aoEscolherPomodoro(agora)}>
-              <span className="small muted">{agora.pausaAgora ? 'intervalo depois do' : agora.proximo ? `próximo, às ${hhmm(agora.slot.inicio)} ·` : 'agora ·'} pomodoro {agora.slot.i + 1} de {agora.b.nome}</span>
-              <b>{agora.tarefa ? agora.tarefa.titulo : 'Escolher a tarefa'}</b>
-            </button>
-          ) : <span className="small muted" style={{ textAlign: 'center' }}>No que você vai trabalhar agora?</span>}
           {seletor(sel, setEscolha)}
           {camposNova}
           <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={crono ? () => { let tk = achar(sel); if (nova) { tk = criarNova(); if (!tk) return } acoes.cronometro(tk) } : comecar}>
             <Ico n="play" /> {crono ? 'Começar cronômetro' : `Começar foco de ${RITMO.trab} min`}</button>
-          <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>{crono ? 'Conta o tempo direto, sem pausas, até você parar. O tempo fica na tarefa.' : 'Ao terminar, toca um alarme e você escolhe: tarefa de 10 min, pausa ou mais um foco.'}</p>
           </>}
         </>
       ) : (
@@ -235,7 +244,10 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
               {nova && <button className="btn sm pri" onClick={() => { const tk = criarNova(); if (tk) { acoes.trocarTarefa(tk); setTrocando(false) } }}>Usar esta tarefa</button>}</div>
             : <div className="anel-tarefa"><span className="small muted">{pomoAtual ? `pomodoro ${pomoAtual.slot.i + 1} · ${pomoAtual.b.nome}` : 'agora'}</span><b>{t.tarefaTitulo}</b>
               {tarefa && (tarefa.tempoGasto || tarefa.estimativa) ? <span className="small muted">⏱ {fmtMin(tarefa.tempoGasto || 0) || '0 min'}{tarefa.estimativa ? ` de ${fmtMin(tarefa.estimativa)}` : ''}</span> : null}</div>)}
-          {emCasa && (casaHoje.length ? (
+          {emCasa && t.casaId && P.itens.some((x) => x.id === t.casaId) ? (
+            <div className="anel-tarefa"><b>{t.casaNome}</b>
+              {P.feitas.includes(t.casaId) ? <span className="small muted">feita ✓</span> : <button className="btn sm" onClick={() => { P.alternar(t.casaId); toast('“' + t.casaNome + '” feita') }}><Ico n="check" s={12} /> Feita</button>}</div>
+          ) : emCasa && (casaHoje.length ? (
             <div className="casa-lista">{casaHoje.slice(0, 4).map((x) => <button key={x.id} className="chip" onClick={() => { P.alternar(x.id); toast('“' + x.nome + '” feita') }}><Ico n="check" s={12} /> {x.nome}</button>)}</div>
           ) : <div className="anel-tarefa"><b>Uma tarefa rápida da casa</b><a className="small" href="#pausas">escolher tarefas de 10 min</a></div>)}
           {emDesc && <div className="anel-tarefa"><b>Descanse 🌿</b><span className="small muted">Água, alongar, respirar.</span></div>}
@@ -248,7 +260,6 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
           </div>
         </>
       )}
-      {!t.rodando && !fim && !crono && <button className="tlink small aviso-link" onClick={testarAlarme}>🔈 testar o alarme</button>}
       {!crono && avisos !== 'ligados' && avisos !== 'sem-suporte' && (
         <button className="tlink small aviso-link" onClick={ativarAvisos}>🔔 {avisos === 'instalar' ? 'Para avisar com a tela bloqueada, instale o Foco na tela de início' : avisos === 'bloqueados' ? 'Notificações bloqueadas nos Ajustes do celular' : 'Ativar aviso com a tela bloqueada'}</button>
       )}

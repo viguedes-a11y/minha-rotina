@@ -211,7 +211,7 @@ export const acoes = {
       extra = { ciclo: (s.ciclo || 0) + 1, proxPomo: null, pomo: px ? px.pomo : null, ...(px && px.tarefa ? { tarefaId: px.tarefa.id, tarefaTitulo: px.tarefa.titulo } : {}) }
       if (tarefa !== undefined) Object.assign(extra, { tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '' })
     }
-    if (fase === 'casa') { extra.casa = min || s.casa; guardarPausa(extra.casa) }
+    if (fase === 'casa') { extra.casa = min || s.casa; guardarPausa(extra.casa); if (tarefa !== undefined) Object.assign(extra, { casaId: tarefa ? tarefa.id : '', casaNome: tarefa ? tarefa.nome : '' }) }
     if (fase === 'descanso') extra.descanso = min || s.descanso
     const novo = { ...s, ...extra, rodando: true, modo: 'pomodoro', fase, inicio: agora, contaDesde: agora, pausadoEm: 0, terminou: null }
     gravar(novo); agendarFim(novo)
