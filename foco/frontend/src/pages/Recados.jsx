@@ -34,7 +34,7 @@ export function ListaRecados() {
       {grupo('Hoje', R.deHoje, true)}
       {Object.keys(porDia).sort().map((d) => grupo(nomeDia(d), porDia[d], true))}
       {grupo('Sem dia', R.semDia)}
-      {vazio && <div className="vazio" style={{ marginTop: 16 }}>Nenhum recado {tipo === 'todos' ? 'aberto' : 'desse tipo'}.</div>}
+      {vazio && <div className="vazio" style={{ marginTop: 16 }}>{tipo === 'todos' ? 'Nada anotado. Toque no + para anotar.' : 'Nada desse tipo.'}</div>}
 
       {R.feitos.length > 0 && <div style={{ marginTop: 18 }}>
         <button className="btn sm" onClick={() => setVerFeitos(!verFeitos)}>{verFeitos ? 'Esconder' : 'Ver'} feitos ({R.feitos.length})</button>

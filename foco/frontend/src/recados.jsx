@@ -2,7 +2,7 @@
 // (marcar consulta, ligar, pagar, comprar algo específico). Registro “recado”.
 import { useState } from 'react'
 import { useStore } from './store'
-import { Confirmar, Fotos, Ico, Sheet, VerFoto, Img } from './ui'
+import { Confirmar, Fotos, Ico, NovaTarefa, Sheet, VerFoto, Img } from './ui'
 import { DSEM3, addD, curto, hoje } from './util'
 
 export const TIPOS_RECADO = [['agendar', 'Ligar / agendar'], ['comprar', 'Comprar'], ['pagar', 'Pagar'], ['resolver', 'Resolver']]
@@ -97,10 +97,12 @@ export function EditarRecado({ r, onFechar }) {
   const { mudar, remover } = useStore()
   const [f, setF] = useState({ texto: r.texto || '', tipo: r.tipo || 'resolver', data: r.data || '', onde: r.onde || '', notas: r.notas || '', fotos: r.fotos || [] })
   const [conf, setConf] = useState(false)
+  const [virar, setVirar] = useState(false)
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
+  if (virar) return <NovaTarefa onFechar={() => { setVirar(false); onFechar() }} padrao={{ titulo: f.texto.trim() || r.texto, descricao: f.notas || '', fotos: f.fotos || [], quando: f.data ? 'data' : 'planejar', data: f.data || undefined, aoCriar: () => remover('recado', r.id) }} />
   if (conf) return <Confirmar texto={`Excluir o recado “${r.texto}”?`} onSim={() => { remover('recado', r.id); onFechar() }} onNao={() => setConf(false)} />
   return (
-    <Sheet titulo="Recado" onFechar={onFechar}>
+    <Sheet titulo="Anotação" onFechar={onFechar}>
       <div className="field"><label htmlFor="er-t">O que precisa fazer?</label><input type="text" id="er-t" value={f.texto} onChange={(e) => set('texto', e.target.value)} /></div>
       <div className="field"><label>Tipo</label><div className="chips">{TIPOS_RECADO.map(([k, l]) => <button type="button" key={k} className="chip" aria-pressed={f.tipo === k} onClick={() => set('tipo', k)}>{l}</button>)}</div></div>
       {f.tipo === 'comprar' && <div className="field"><label htmlFor="er-o">Onde comprar?</label><input type="text" id="er-o" value={f.onde} onChange={(e) => set('onde', e.target.value)} /></div>}
@@ -112,6 +114,7 @@ export function EditarRecado({ r, onFechar }) {
       <div className="field"><label htmlFor="er-n">Notas <span className="small muted" style={{ fontWeight: 400 }}>(telefone, endereço, valor…)</span></label><textarea id="er-n" value={f.notas} onChange={(e) => set('notas', e.target.value)} /></div>
       <div className="navrow">
         <button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Excluir</button>
+        <button className="btn" onClick={() => setVirar(true)}>Virar tarefa</button>
         <button className="btn pri" onClick={() => { mudar('recado', r.id, { ...f, texto: f.texto.trim() || r.texto, onde: f.tipo === 'comprar' ? f.onde.trim() : '' }); onFechar() }}>Salvar</button>
       </div>
     </Sheet>
