@@ -54,7 +54,12 @@ export default function Hoje({ onMapa, ir }) {
 
   return (
     <>
-      <div className="data-topo"><Head titulo={longo(data)} onMapa={onMapa} /></div>
+      <div className="data-topo dia-topo">
+        <button className="iconbtn dia-seta" onClick={() => setData(addD(data, -1))} aria-label="Dia anterior"><Ico n="left" /></button>
+        <button type="button" className={'dia-tit' + (ehHoje ? ' hoje' : '')} onClick={() => setData(hoje())} disabled={ehHoje} title={ehHoje ? '' : 'Voltar a hoje'} aria-live="polite">{longo(data)}</button>
+        <button className="iconbtn dia-seta" onClick={() => setData(addD(data, 1))} aria-label="Próximo dia"><Ico n="right" /></button>
+        <button className="rbtn only-m dia-mapa" onClick={onMapa} aria-label="Abrir mapa e outras telas"><Ico n="map" /></button>
+      </div>
       <div className="hello" style={{ marginBottom: 30 }}>
         {c.ciclo ? <MetasCiclo ciclo={c.ciclo} /> : (
           <div className="foto"><Img src={(visao && visao.fotoPainel) || '/fotos/valencia.jpg'} />
@@ -81,11 +86,6 @@ export default function Hoje({ onMapa, ir }) {
       </div>
       <div className="md-topo">
         <span className="script md-titulo">meu dia <em>em foco</em></span>
-        <div className="daynav">
-          <button className="btn sm" onClick={() => setData(addD(data, -1))} aria-label="Dia anterior"><Ico n="left" /></button>
-          <button type="button" className={'dia-atual' + (ehHoje ? ' hoje' : '')} aria-live="polite" onClick={() => setData(hoje())} disabled={ehHoje} title={ehHoje ? '' : 'Voltar a hoje'} aria-label={ehHoje ? 'Hoje' : rotuloDia(data) + ' (tocar volta a hoje)'}>{rotuloDia(data)}</button>
-          <button className="btn sm" onClick={() => setData(addD(data, 1))} aria-label="Próximo dia"><Ico n="right" /></button>
-        </div>
       </div>
       <div className="card metas-dia-hoje"><MetasDoDia data={data} titulo={ehHoje ? 'Metas de hoje' : 'Metas do dia'} /></div>
       <Numeros data={data} />

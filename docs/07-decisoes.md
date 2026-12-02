@@ -76,7 +76,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-12-02 | Barra de baixo (celular): Hoje, Semana, +, Entrada (com o número de itens), Projetos; Visão saiu da barra e virou uma bolinha com o olho (imagem da usuária) ao lado do “Bom dia”, em Hoje (troca pela foto da página Visão) | Pedido da usuária |
 | 2026-12-02 | Recados e Caixa de entrada viram uma página só, “Entrada”: ao anotar escolhe Recado (com tipo, dia e foto; com dia aparece em Hoje) ou Para organizar (vira tarefa/projeto depois); a página lista os recados e o que falta organizar. O número da barra conta o que falta organizar + recados sem dia ou atrasados. #recados abre a Entrada | Pedido da usuária |
 | 2026-12-02 | Entrada com um tipo só de anotação (o antigo recado: o que é, tipo, quando, foto), criada pelo + no alto; a página mostra só o que já está anotado. Cada anotação pode “Virar tarefa” (sai da Entrada). Itens antigos de “Para organizar” continuam aparecendo enquanto existirem | Pedido da usuária |
-| 2026-12-02 | Hoje: a data do alto fica presa ao rolar e mostra o dia que está sendo visto; saiu o aviso “você está vendo um dia…”; tocar no nome do dia (entre as setas) volta a hoje | Pedido da usuária |
+| 2026-12-02 | Hoje: a data do alto fica presa ao rolar e mostra o dia que está sendo visto; saiu o aviso “você está vendo um dia…”; a data fica menor, com ‹ (volta um dia) e › (avança) dos lados; tocar na data volta a hoje; as setas de “meu dia em foco” saíram | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

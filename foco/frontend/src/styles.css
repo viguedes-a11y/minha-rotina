@@ -1304,3 +1304,11 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 button.dia-atual{border:0;font:inherit;font-size:14px;cursor:pointer}
 button.dia-atual:disabled{cursor:default}
 .data-topo{padding-bottom:2px;box-shadow:0 8px 12px -10px rgba(0,0,0,.12)}.data-topo .head{margin-bottom:8px}
+/* Hoje: data menor com as setas dos lados (‹ volta, › avança); tocar na data volta a hoje */
+.dia-topo{display:flex;align-items:center;gap:4px;padding-top:calc(env(safe-area-inset-top,0px) + 6px);padding-bottom:8px}
+.dia-seta{flex:none;width:34px;height:34px}
+.dia-tit{flex:0 1 auto;min-width:0;background:none;border:0;padding:0 2px;font-family:var(--serif);font-size:26px;font-weight:500;color:var(--ink);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.dia-tit.hoje{cursor:default}
+.dia-tit:not(.hoje){color:var(--brand)}
+.dia-mapa{margin-left:auto;flex:none}
+.dia-tit{font-size:22px}
