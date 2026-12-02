@@ -1290,3 +1290,6 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 .bnav-n{position:absolute;top:-6px;right:-10px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--brand);color:var(--brand-ink);font-size:10px;font-style:normal;font-weight:600;display:grid;place-items:center}
 .bolha-l{font-size:10.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis}.bolhas{gap:2px}
 .bolha-l{font-size:10px;overflow:visible;text-overflow:clip;letter-spacing:0}
+.oi-linha{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bolha.bolha-visao{flex:none;width:56px;max-width:none}
+.bolha-visao .bolha-c{max-width:none;width:56px}

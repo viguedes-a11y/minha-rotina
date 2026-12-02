@@ -1,4 +1,5 @@
 import { CompromissosDoDia } from '../compromissos'
+import { BolhaVisao } from '../bolhas'
 import { ContasDoDia } from '../contas'
 import { MetasDoDia } from '../metasdia'
 import { useState } from 'react'
@@ -59,7 +60,10 @@ export default function Hoje({ onMapa, ir }) {
           <div className="foto"><Img src={(visao && visao.fotoPainel) || '/fotos/valencia.jpg'} />
             <span className="fotoswap"><FotoBotao icone onFoto={(u) => (visao ? mudar('visao', 'principal', { fotoPainel: u }) : criar('visao', { id: 'principal', fotoPainel: u }))} /></span></div>)}
         <div className="txt">
-          <div className="oi">{saudacao()} <span style={{ fontSize: 20, color: 'var(--ink-2)' }}>♡</span></div>
+          <div className="oi-linha">
+            <div className="oi">{saudacao()} <span style={{ fontSize: 20, color: 'var(--ink-2)' }}>♡</span></div>
+            <BolhaVisao />
+          </div>
           <div className="dchips">
             <a className="dchip link" href="#ciclo" title="Abrir o ciclo">
               <span className="dl">Ciclo atual</span>
