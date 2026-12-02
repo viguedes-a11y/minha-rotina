@@ -83,11 +83,10 @@ export default function Hoje({ onMapa, ir }) {
         <span className="script md-titulo">meu dia <em>em foco</em></span>
         <div className="daynav">
           <button className="btn sm" onClick={() => setData(addD(data, -1))} aria-label="Dia anterior"><Ico n="left" /></button>
-          <span className={'dia-atual' + (ehHoje ? ' hoje' : '')} aria-live="polite">{rotuloDia(data)}</span>
+          <button type="button" className={'dia-atual' + (ehHoje ? ' hoje' : '')} aria-live="polite" onClick={() => setData(hoje())} disabled={ehHoje} title={ehHoje ? '' : 'Voltar a hoje'} aria-label={ehHoje ? 'Hoje' : rotuloDia(data) + ' (tocar volta a hoje)'}>{rotuloDia(data)}</button>
           <button className="btn sm" onClick={() => setData(addD(data, 1))} aria-label="Próximo dia"><Ico n="right" /></button>
         </div>
       </div>
-      {!ehHoje && <div className="voltar-hoje"><span className="small muted">Você está vendo {data > hoje() ? 'um dia à frente' : 'um dia que passou'}.</span> <button className="tlink small" onClick={() => setData(hoje())}>voltar a hoje ›</button></div>}
       <div className="card metas-dia-hoje"><MetasDoDia data={data} titulo={ehHoje ? 'Metas de hoje' : 'Metas do dia'} /></div>
       <Numeros data={data} />
       <Bolhas />
