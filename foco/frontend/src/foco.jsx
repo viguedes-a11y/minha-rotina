@@ -162,7 +162,7 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
     if (!titulo) { toast('Escreva a tarefa.'); return undefined }
     const id = criar('tarefa', { titulo, projetoId: novoProj || '', data: hoje(), semana: null, feita: false, prioridade: false, estimativa: 0, criadoEm: new Date().toISOString() })
     setNova(false); setNovoTitulo(''); setNovoProj('')
-    return { id, titulo }
+    return { id, titulo, projetoId: novoProj || "" }
   }
   function concluir() {
     if (!tarefa) return
@@ -174,11 +174,16 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   function comecar() {
     let tk = achar(sel)
     if (nova) { tk = criarNova(); if (!tk) return }
+    // Só conta para um pomodoro do DRD se ele for AGORA e for desta tarefa (ou estiver vazio).
+    // Outra tarefa no horário de um pomodoro planejado não apaga o plano: fica como “⏱ fez …”.
     let pomo = null
-    if (agora && agora.b && !agora.pausaAgora && !agora.feito) {
-      pomo = { blocoId: agora.b.id, i: agora.slot.i }
+    if (agora && agora.b && !agora.pausaAgora && !agora.proximo && !agora.feito) {
       const pm = agora.b.pomos || {}
-      if (tk && (!agora.tarefa || agora.tarefa.id !== tk.id)) mudar('bloco', agora.b.id, { pomos: { ...pm, [agora.slot.i]: { ...(pm[agora.slot.i] || {}), tarefaId: tk.id } } })
+      const plan = (pm[agora.slot.i] || {}).tarefaId
+      if (!plan || (tk && plan === tk.id)) {
+        pomo = { blocoId: agora.b.id, i: agora.slot.i, data: agora.b.data, ini: agora.slot.inicio, fim: agora.slot.fim }
+        if (tk && !plan) mudar('bloco', agora.b.id, { pomos: { ...pm, [agora.slot.i]: { ...(pm[agora.slot.i] || {}), tarefaId: tk.id, ...(tk.projetoId && tk.projetoId !== agora.b.projetoId ? { projetoId: tk.projetoId } : {}) } } })
+      }
     }
     acoes.focar(tk, RITMO.trab, pausaPreferida(), pomo)
   }

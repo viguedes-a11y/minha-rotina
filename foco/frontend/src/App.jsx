@@ -135,30 +135,18 @@ function PilulaTimer({ oculta }) {
   const { lista, mudar, criar, lote } = useStore()
   const tarefas = lista('tarefa')
   useEffect(() => {
-    registrarTempo((id, min, pomoRef) => {
+    registrarTempo((id, min, pomoRef, inicioMs) => {
       const t = tarefas.find((x) => x.id === id)
       if (!t) return
-      const d = new Date()
-      const data = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-      // Põe o que foi feito no horário da Agenda em que aconteceu (pomodoro vazio vira esta tarefa, feito).
-      const ini = d.getHours() * 60 + d.getMinutes() - min
-      const ops = [{ op: 'mudar', tipo: 'tarefa', id, dados: { tempoGasto: (t.tempoGasto || 0) + min } }]
-      let ref = pomoRef || ''
-      if (!ref) {
-        const b = lista('bloco').filter((x) => x.data === data && x.inicio <= ini + 5 && ini < x.fim).sort((x, y) => y.inicio - x.inicio)[0]
-        if (b) {
-          const slot = pomodorosDoBloco(b).find((x) => x.inicio <= ini + 5 && ini < x.pausaFim)
-          const pm = slot ? (b.pomos || {})[slot.i] || {} : null
-          if (slot && !pm.tarefaId) {
-            ref = b.id + ':' + slot.i
-            ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []).filter((x) => x !== id), id], pomos: { ...(b.pomos || {}), [slot.i]: { ...pm, tarefaId: id, feito: true } } } })
-          } else if (!slot && !(b.tarefas || []).includes(id)) {
-            ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []), id] } })
-          }
-        }
-      }
-      ops.push({ op: 'criar', tipo: 'sessao', id: novoId(), dados: { projetoId: t.projetoId || '', tarefaId: id, data, min, inicio: Math.max(0, ini), origem: 'foco', pomoRef: ref, nota: '', criadoEm: d.toISOString() } })
-      lote(ops)
+      // O que foi executado fica registrado no horário em que realmente aconteceu (início da sessão).
+      // Não muda o planejado: a Agenda mostra a sessão como “⏱ fez …” naquele horário.
+      const d0 = new Date(inicioMs || Date.now() - min * 60000)
+      const data = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0')
+      const ini = d0.getHours() * 60 + d0.getMinutes()
+      lote([
+        { op: 'mudar', tipo: 'tarefa', id, dados: { tempoGasto: (t.tempoGasto || 0) + min } },
+        { op: 'criar', tipo: 'sessao', id: novoId(), dados: { projetoId: t.projetoId || '', tarefaId: id, data, min, inicio: ini, origem: 'foco', pomoRef: pomoRef || '', nota: '', criadoEm: new Date().toISOString() } },
+      ])
     })
     // Pomodoro do DRD terminado: marca como feito e passa para o próximo do mesmo bloco.
     registrarPomodoro(({ blocoId, i }) => {
@@ -166,10 +154,11 @@ function PilulaTimer({ oculta }) {
       if (!b) return null
       const pomos = b.pomos || {}
       mudar('bloco', blocoId, { pomos: { ...pomos, [i]: { ...(pomos[i] || {}), feito: true } } })
-      if (!pomodorosDoBloco(b)[i + 1]) return null
+      const prox = pomodorosDoBloco(b)[i + 1]
+      if (!prox) return null
       const tid = (pomos[i + 1] || {}).tarefaId
       const t = tid ? tarefas.find((x) => x.id === tid && !x.feita) : null
-      return { pomo: { blocoId, i: i + 1 }, tarefa: t ? { id: t.id, titulo: t.titulo } : null }
+      return { pomo: { blocoId, i: i + 1, data: b.data, ini: prox.inicio, fim: prox.fim }, tarefa: t ? { id: t.id, titulo: t.titulo } : null }
     })
   })
   const t = useTimer('', true)
