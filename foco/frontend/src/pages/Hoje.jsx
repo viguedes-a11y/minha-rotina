@@ -402,7 +402,7 @@ function LinhaDoTempo({ data, doDia }) {
 const paraMin = (v) => { const [h, m] = (v || '0:0').split(':').map(Number); return h * 60 + m }
 
 export function EditarBloco({ b, onFechar }) {
-  const { lista, lote, remover, um } = useStore()
+  const { lista, lote, remover, um, mudar } = useStore()
   const [f, setF] = useState(() => b ? { nome: b.nome, area: b.area || '', projetoId: b.projetoId || '', inicio: hhmm(b.inicio), fim: hhmm(b.fim), tarefas: b.tarefas || [], pomodoro: usaPomodoro(b) } : null)
   const [conf, setConf] = useState(false)
   if (!b || !f) return null
@@ -452,6 +452,7 @@ export function EditarBloco({ b, onFechar }) {
         {!doDia.length && !soltas.length && <span className="small muted">Nenhuma tarefa para escolher. Crie tarefas com “Planejar depois”.</span>}
       </div>
       <div className="navrow"><button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Tirar deste dia</button><button className="btn pri" onClick={salvar}>Salvar</button></div>
+      <button className="btn" style={{ width: '100%', justifyContent: 'center', marginTop: 10 }} onClick={() => { mudar('bloco', b.id, { pulado: !b.pulado }); onFechar() }}>{b.pulado ? 'Desfazer “não fiz hoje”' : 'Não fiz hoje (fica registrado, recolhido)'}</button>
     </Sheet>
   )
 }

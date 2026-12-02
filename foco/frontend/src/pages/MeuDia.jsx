@@ -3,6 +3,7 @@
 import { Fragment, useState } from 'react'
 import { useStore } from '../store'
 import { acoes, pausaPreferida } from '../timer'
+import { BotaoFocar } from '../foco'
 import { usePausasDoDia } from './Pausas'
 import { EditarRecado, LinhaRecado, recadosDoDia } from '../recados'
 import { CompromissosDoDia } from '../compromissos'
@@ -59,7 +60,7 @@ export function usePomodorosDoDia(data) {
   const pausas = lista('pausa')
   const blocos = lista('bloco').filter((b) => b.data === data).sort((a, b) => a.inicio - b.inicio)
   const slots = []
-  for (const b of blocos) for (const slot of pomodorosDoBloco(b)) {
+  for (const b of blocos.filter((x) => !x.pulado)) for (const slot of pomodorosDoBloco(b)) {
     const p = (b.pomos || {})[slot.i] || {}
     const todas = [p.tarefaId, ...(p.outras || [])].filter(Boolean).map((id) => tarefas.find((t) => t.id === id)).filter(Boolean)
     slots.push({ b, slot, feito: !!p.feito, todas, tarefa: p.tarefaId ? tarefas.find((t) => t.id === p.tarefaId) || null : null, pausa: p.pausaId ? pausas.find((x) => x.id === p.pausaId) || null : null })
@@ -187,6 +188,13 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
         return (
           <Fragment key={b.id}>
           {livre && <button className="ag-livre" onClick={() => setEncaixar(livre)}><span className="num">{hhmm(livre.de)}–{hhmm(livre.ate)}</span> livre · {fmtMin(livre.ate - livre.de)}<span className="ag-livre-mais"><Ico n="plus" s={12} /> encaixar</span></button>}
+          {b.pulado ? (
+            <div className="pm-bloco pulado" style={corBloco(b, um)}>
+              <div className="pm-cab"><span className="pm-cor" /><b>{b.nome}</b><span className="num small muted">{hhmm(b.inicio)}</span>
+                <span className="small muted" style={{ marginLeft: 'auto' }}>não fiz</span>
+                <button className="tlink small" style={{ textDecoration: 'underline' }} onClick={() => mudar('bloco', b.id, { pulado: false })}>desfazer</button></div>
+            </div>
+          ) : <>
           <div className={`pm-bloco a-${b.area || 'neutro'} ${b.projetoId ? '' : 'sem-projeto'}`} style={corBloco(b, um)}>
             <div className={'pm-cab' + (!ps.length && b.feito ? ' feito' : '')}>
               {ps.length ? <span className="pm-cor" /> : <button className={'pm-chk' + (b.feito ? ' on' : '')} onClick={() => mudar('bloco', b.id, { feito: !b.feito })} aria-label={`${b.nome}: ${b.feito ? 'feito' : 'marcar como feito'}`}>{b.feito && <Ico n="check" s={11} />}</button>}
@@ -219,6 +227,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
                       <span key={t.id} className={'pm-t1' + (t.feita ? ' feita' : '')}>
                         <button className="pm-t1-b" onClick={() => onAbrirTarefa && onAbrirTarefa(t)} aria-label={'Abrir ' + t.titulo}>{t.titulo}</button>
                         {(t.fotos || []).length > 0 && <FotoRapida src={t.fotos[0]} n={t.fotos.length} />}
+                        {ehHoje && !s.feito && !t.feita && <span className="ag-play"><BotaoFocar t={t} pomo={agora && !ag.proximo && !ag.pausaAgora ? { blocoId: b.id, i: s.slot.i, data: b.data, ini: s.slot.inicio, fim: s.slot.fim } : null} /></span>}
                       </span>)) : <button className="pm-t1-b" onClick={() => onAbrir(s)}><i>escolher tarefa</i></button>}</span>
                     <button className="iconbtn pm-ed" onClick={() => onAbrir(s)} aria-label={`Trocar ou juntar tarefas às ${hhmm(s.slot.inicio)}`} title="Trocar ou juntar tarefas"><Ico n="pen" s={12} /></button>
                     <span className="pm-p">{s.slot.pausaFim > s.slot.fim ? `${hhmm(s.slot.fim)} · ${s.pausa ? s.pausa.nome : `pausa ${s.slot.pausaFim - s.slot.fim} min`}` : 'fim do bloco'}{agora && <b className="pm-agora"> · {ag.pausaAgora ? 'pausa' : ag.proximo ? 'próximo' : 'agora'}</b>}{minSlot > 0 && <span className="pm-tempo"> · ⏱ {fmtMin(minSlot)}</span>}{pjSlot(b, s) && <span className="pm-proj"> · {nomeCurto(pjSlot(b, s))}</span>}</span>
@@ -228,6 +237,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
               )
             })}
           </div>
+          </>}
           </Fragment>
         )
       })}
@@ -498,6 +508,7 @@ function LinhaAgenda({ t, data, onAbrir, onMover, rotulo, feitoMin }) {
     <div className={'ag-t' + (f ? ' feito' : '')}>
       <button className={'pm-chk' + (f ? ' on' : '')} onClick={() => alternar(t, data)} aria-label={'Concluir: ' + t.titulo}>{f && <Ico n="check" s={11} />}</button>
       <button className="ag-n" onClick={() => onAbrir && onAbrir(t)}>{t.prio ? <span className={'prio-tag p' + t.prio}>P{t.prio} </span> : null}{t.titulo}{feitoMin ? <span className="small ag-min"> · ⏱ {fmtMin(feitoMin)}</span> : t.estimativa ? <span className="small muted"> · {fmtMin(t.estimativa)}</span> : null}</button>
+      {data === hoje() && !f && <span className="ag-play"><BotaoFocar t={t} /></span>}
       <button className="iconbtn ag-mv" onClick={onMover} aria-label={'Mudar o horário de ' + t.titulo} title={rotulo || 'mudar de horário'}>⇄</button>
     </div>
   )

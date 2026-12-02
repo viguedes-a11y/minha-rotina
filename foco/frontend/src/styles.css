@@ -1323,3 +1323,9 @@ button.dia-atual:disabled{cursor:default}
 .aviso-op>span{display:flex;flex-direction:column;gap:2px}
 .aviso-det{margin:8px 0 0 28px}
 .passos-atalho{margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;color:var(--ink-2)}
+.ag-play .iconbtn{width:28px;height:28px;color:var(--ink-3)}
+.ag-play .iconbtn svg{width:14px;height:14px}
+.pm-t1 .ag-play{display:inline-flex;vertical-align:middle;margin-left:2px}
+.pm-bloco.pulado{opacity:.55;box-shadow:none;border-left-style:dashed}
+.pm-bloco.pulado b{text-decoration:line-through;font-weight:500}
+.pm-bloco.pulado .pm-cab{flex-wrap:nowrap}.pm-bloco.pulado .pm-cab b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm-bloco.pulado .pm-cab .num,.pm-bloco.pulado .pm-cab .small{white-space:nowrap}

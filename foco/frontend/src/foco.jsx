@@ -60,14 +60,14 @@ export function BuscarTarefa({ onEscolher, onFechar }) {
 }
 
 /** Botão ▶ das tarefas: começa o foco nela. */
-export function BotaoFocar({ t }) {
+export function BotaoFocar({ t, pomo }) {
   const { toast } = useStore()
   const tm = useTimer('')
   const ativa = tm.rodando && tm.tarefaId === t.id
   if (t.recorrencia || t.feita) return null
   return (
     <button className={'iconbtn' + (ativa ? ' on' : '')} title={ativa ? 'Em foco agora' : 'Focar nesta tarefa'} aria-label={ativa ? 'Em foco agora' : 'Focar nesta tarefa'}
-      onClick={() => { if (ativa) return; acoes.comecar(t); toast((modoPreferido() === 'cronometro' ? 'Cronômetro em “' : 'Foco em “') + t.titulo + '”'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+      onClick={() => { if (ativa) return; if (pomo && modoPreferido() !== 'cronometro') acoes.focar(t, RITMO.trab, pausaPreferida(), pomo); else acoes.comecar(t); toast((modoPreferido() === 'cronometro' ? 'Cronômetro em “' : 'Foco em “') + t.titulo + '”'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
       <Ico n="play" />
     </button>
   )
