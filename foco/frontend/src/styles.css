@@ -1329,3 +1329,9 @@ button.dia-atual:disabled{cursor:default}
 .pm-bloco.pulado{opacity:.55;box-shadow:none;border-left-style:dashed}
 .pm-bloco.pulado b{text-decoration:line-through;font-weight:500}
 .pm-bloco.pulado .pm-cab{flex-wrap:nowrap}.pm-bloco.pulado .pm-cab b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm-bloco.pulado .pm-cab .num,.pm-bloco.pulado .pm-cab .small{white-space:nowrap}
+.pm-slot.pulado{opacity:.55}
+.pm-slot.pulado .pm-chk{border-style:dashed}
+.pm-slot.pulado .pm-main{align-items:center}
+.pm-slot.pulado .pm-t .small{text-decoration:line-through}
+.pm-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.pm-acoes .btn.pri{margin-left:auto}
+.pm-slot.pulado .tlink{font-size:12px;color:var(--ink-3)}

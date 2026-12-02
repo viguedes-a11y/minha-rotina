@@ -63,9 +63,10 @@ export function usePomodorosDoDia(data) {
   for (const b of blocos.filter((x) => !x.pulado)) for (const slot of pomodorosDoBloco(b)) {
     const p = (b.pomos || {})[slot.i] || {}
     const todas = [p.tarefaId, ...(p.outras || [])].filter(Boolean).map((id) => tarefas.find((t) => t.id === id)).filter(Boolean)
-    slots.push({ b, slot, feito: !!p.feito, todas, tarefa: p.tarefaId ? tarefas.find((t) => t.id === p.tarefaId) || null : null, pausa: p.pausaId ? pausas.find((x) => x.id === p.pausaId) || null : null })
+    slots.push({ b, slot, feito: !!p.feito, pulado: !!p.pulado, todas, tarefa: p.tarefaId ? tarefas.find((t) => t.id === p.tarefaId) || null : null, pausa: p.pausaId ? pausas.find((x) => x.id === p.pausaId) || null : null })
   }
-  return { blocos, slots }
+  // Pomodoros marcados “não fiz” aparecem riscados, mas saem das contas e do “agora”.
+  return { blocos, slots: slots.filter((x) => !x.pulado), todosSlots: slots }
 }
 
 /** O pomodoro de agora (ou a pausa dele, ou o próximo do dia). */
@@ -120,7 +121,7 @@ export function Numeros({ data }) {
 /* ---------------- pomodoros do dia ---------------- */
 export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroes, onAbrirTarefa }) {
   const { um, mudar, lista, lote, toast } = useStore()
-  const { blocos, slots } = usePomodorosDoDia(data)
+  const { blocos, slots, todosSlots } = usePomodorosDoDia(data)
   const [mover, setMover] = useState(null)
   const [por, setPor] = useState(null)
   const [refazer, setRefazer] = useState(null)
@@ -182,7 +183,8 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
       <ContasDoDia data={data} />
       <Atrasadas data={data} blocos={blocos} onAbrirTarefa={onAbrirTarefa} />
       {blocos.map((b, bi) => {
-        const ps = slots.filter((s) => s.b.id === b.id)
+        const ps = todosSlots.filter((s) => s.b.id === b.id)
+        const psConta = ps.filter((s) => !s.pulado)
         const ant = bi > 0 ? Math.max(...blocos.slice(0, bi).map((x) => x.fim)) : null
         const livre = ant != null && b.inicio - ant >= 15 ? { de: ant, ate: b.inicio } : null
         return (
@@ -200,7 +202,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
               {ps.length ? <span className="pm-cor" /> : <button className={'pm-chk' + (b.feito ? ' on' : '')} onClick={() => mudar('bloco', b.id, { feito: !b.feito })} aria-label={`${b.nome}: ${b.feito ? 'feito' : 'marcar como feito'}`}>{b.feito && <Ico n="check" s={11} />}</button>}
               <b>{b.nome}</b>
               <span className="num small muted">{hhmm(b.inicio)}–{hhmm(b.fim)}</span>
-              {ps.length > 0 && <span className="small muted" style={{ marginLeft: 'auto' }}>{ps.filter((s) => s.feito).length}/{ps.length}</span>}
+              {ps.length > 0 && <span className="small muted" style={{ marginLeft: 'auto' }}>{psConta.filter((s) => s.feito).length}/{psConta.length}</span>}
               <button className="iconbtn" style={{ width: 26, height: 26, marginLeft: ps.length ? 0 : 'auto' }} onClick={() => onEditarBloco(b.id)} aria-label={'Editar bloco ' + b.nome}><Ico n="pen" s={12} /></button>
             </div>
             {b.area === 'recados' && <RecadosNoBloco data={data} />}
@@ -214,6 +216,13 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
             })()}
             <button className="ag-add" onClick={() => setPor(b)}><Ico n="plus" s={13} /> tarefa{ps.length ? ' (fora dos pomodoros)' : ''}</button>
             {ps.map((s) => {
+              if (s.pulado) return (
+                <div key={s.slot.i} className="pm-slot pulado">
+                  <span className="pm-chk" aria-hidden="true" />
+                  <div className="pm-main"><span className="num pm-h">{hhmm(s.slot.inicio)}</span>
+                    <span className="pm-t"><span className="small muted">não fiz{s.todas.length ? ' · ' + s.todas.map((t) => t.titulo).join(', ') : ''}</span></span>
+                    <button className="tlink small" style={{ textDecoration: 'underline' }} onClick={() => mudar('bloco', b.id, { pomos: { ...(b.pomos || {}), [s.slot.i]: { ...((b.pomos || {})[s.slot.i] || {}), pulado: false } } })}>desfazer</button></div>
+                </div>)
               const agora = ag && ag.b.id === b.id && ag.slot.i === s.slot.i
               const ses = doSlot(b, s.slot); const ids = new Set((s.todas || []).map((t) => t.id))
               const minSlot = ses.filter((x) => ids.has(x.tarefaId)).reduce((m, x) => m + x.min, 0)
@@ -342,8 +351,9 @@ export function EditarPomodoro({ s, onFechar }) {
         {doProjeto.length > 0 && <><span className="sub">{verProj ? 'Tarefas do projeto' : 'Tarefas sem projeto'}</span>{doProjeto.map((t) => opcao(t, verProj && t.projetoId !== verProj && projNome(t) ? projNome(t) : ''))}</>}
         {!doBloco.length && !continuar.length && !doProjeto.length && <span className="small muted">Nenhuma tarefa aberta {verProj ? 'neste projeto' : 'sem projeto'}. Crie acima ou escolha outro projeto.</span>}
       </div>
-      <div className="navrow">
+      <div className="pm-acoes">
         <button className="btn" onClick={() => { lote(opsPomodoroFeito(b, i, !pm.feito, lista)); onFechar() }}><Ico n="check" s={13} /> {pm.feito ? 'Desmarcar feito' : 'Marcar como feito'}</button>
+        {!pm.feito && <button className="btn" onClick={() => { lote([{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { pomos: { ...(b.pomos || {}), [i]: { ...pm, pulado: true } } } }]); onFechar() }}>Não fiz</button>}
         {ehHoje && !pm.feito && <button className="btn pri" onClick={() => { acoes.focar(atual && !atual.feita ? atual : null, RITMO.trab, pausaPreferida(), { blocoId: b.id, i }); onFechar(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><Ico n="play" /> Começar agora</button>}
       </div>
     </Sheet>
