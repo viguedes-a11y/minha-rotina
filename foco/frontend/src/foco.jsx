@@ -111,7 +111,10 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   const ordem10 = (cfg10 && cfg10.ordem) || []
   const pos10 = (x) => { const a = ordem10.indexOf(x.ideia ? x.id : 'p:' + x.id), b = ordem10.indexOf('i:' + x.nome); const v = [a, b].filter((n) => n >= 0); return v.length ? Math.min(...v) : 1e6 }
   const resto10 = [...P.itens.filter((x) => !casaHoje.some((y) => y.id === x.id) && !P.feitas.includes(x.id)), ...ideias10].map((x, i) => ({ x, i })).sort((a, b) => pos10(a.x) - pos10(b.x) || a.i - b.i).map(({ x }) => x)
-  const opcoesCasa = [...casaHoje, ...resto10]
+  // Sem repetir nomes (a mesma tarefa pode ter sido anotada duas vezes).
+  const vistos10 = new Set()
+  const opcoesCasa = [...casaHoje, ...resto10].filter((x) => { const k = (x.nome || '').trim().toLowerCase(); if (vistos10.has(k)) return false; vistos10.add(k); return true })
+  const [novaCasa, setNovaCasa] = useState(null)
   const [escCasa, setEscCasa] = useState(null)
   const selCasa = escCasa ?? (opcoesCasa[0] ? opcoesCasa[0].id : '')
   // Começar direto por uma tarefa de casa (10/15) ou por um descanso (5–20), sem foco antes.
@@ -216,12 +219,21 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
           {iniCasa ? (
             <>
               <div className="chips" style={{ justifyContent: 'center' }}>{[10, 15].map((m) => <button key={m} type="button" className="chip" aria-pressed={minCasa === m} onClick={() => setMinCasa(m)}>{m} min</button>)}</div>
-              <label className="sel-tarefa"><span className="sel-txt">{(opcoesCasa.find((x) => x.id === selCasa) || {}).nome || 'Sem tarefa específica'}</span><span className="sel-seta" aria-hidden="true">⌄</span>
-                <select value={selCasa} onChange={(e) => setEscCasa(e.target.value)} aria-label="Tarefa de 10 min">
+              <label className="sel-tarefa"><span className="sel-txt">{novaCasa != null ? '+ Anotar uma tarefa nova' : (opcoesCasa.find((x) => x.id === selCasa) || {}).nome || 'Sem tarefa específica'}</span><span className="sel-seta" aria-hidden="true">⌄</span>
+                <select value={novaCasa != null ? '__nova' : selCasa} onChange={(e) => { if (e.target.value === '__nova') setNovaCasa(''); else { setNovaCasa(null); setEscCasa(e.target.value) } }} aria-label="Tarefa de 10 min">
+                  <option value="__nova">+ Anotar uma tarefa nova</option>
                   {opcoesCasa.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
                   <option value="">Sem tarefa específica</option>
                 </select></label>
-              <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={() => { let x = opcoesCasa.find((y) => y.id === selCasa) || null
+              {novaCasa != null && <input type="text" autoFocus value={novaCasa} onChange={(e) => setNovaCasa(e.target.value)} placeholder="Ex.: limpar o espelho" aria-label="Nova tarefa de 10 min" style={{ width: '100%' }} />}
+              <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={() => { let x = novaCasa != null ? null : opcoesCasa.find((y) => y.id === selCasa) || null
+                if (novaCasa != null) {
+                  const n = novaCasa.trim()
+                  if (!n) { toast('Escreva a tarefa de 10 min.'); return }
+                  const ex = P.itens.find((y) => (y.nome || '').trim().toLowerCase() === n.toLowerCase())
+                  x = ex || { id: criar('pausa', { nome: n, ativo: true, ordem: lista('pausa').length }), nome: n }
+                  setNovaCasa(null); setEscCasa(x.id)
+                }
                 if (x && x.ideia) { const id = criar('pausa', { nome: x.nome, ativo: true, ordem: lista('pausa').length }); x = { id, nome: x.nome } }
                 if (x) P.escolher(x.id); acoes.seguir('casa', minCasa, x) }}><Ico n="play" /> Começar tarefa de {minCasa} min</button>
             </>
