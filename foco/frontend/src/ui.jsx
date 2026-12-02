@@ -118,6 +118,7 @@ export function useFotoPagina() {
   const fotos = (cfg && cfg.fotos) || {}
   return {
     de: (k) => fotos[k] || FOTO_PADRAO[k] || '',
+    temFoto: (k) => !!fotos[k],
     salvar: (k, url) => (cfg ? mudar('config', 'fotos-paginas', { fotos: { ...fotos, [k]: url } }) : criar('config', { id: 'fotos-paginas', fotos: { [k]: url } })),
   }
 }

@@ -92,7 +92,8 @@ function Casca({ onSair }) {
   const Pagina = PAGINAS[rota]
   const entrada = lista('tarefa').filter((t) => t.entrada).length
   const it = (k, rot) => <a key={k} className="navi" href={'#' + k} aria-current={rota === k || (k === 'projetos' && rota === 'projeto') ? 'page' : undefined}><Ico n={k} /><span>{rot || ROTAS[k]}</span></a>
-  const bt = (k, rot) => <a key={k} href={'#' + k} aria-current={rota === k || (k === 'projetos' && rota === 'projeto') ? 'page' : undefined}><Ico n={k} /><span>{rot || ROTAS[k]}</span></a>
+  const nEntrada = dados ? lista('tarefa').filter((t) => t.entrada).length : 0
+  const bt = (k, rot) => <a key={k} href={'#' + k} aria-current={rota === k || (k === 'projetos' && rota === 'projeto') ? 'page' : undefined}><span className="bnav-ic"><Ico n={k} />{k === 'entrada' && nEntrada > 0 && <i className="bnav-n">{nEntrada}</i>}</span><span>{rot || ROTAS[k]}</span></a>
   return (
     <div className="app">
       <nav className="side" aria-label="Navegação principal">
@@ -115,9 +116,9 @@ function Casca({ onSair }) {
       </nav>
       <main><div className={'wrap' + (rota === 'semana' ? ' wide' : rota === 'hoje' ? ' painel-wrap' : '')}><Protecao rota={rota}><Pagina ir={ir} onMapa={() => setMapa(true)} onSair={onSair} /></Protecao></div></main>
       <nav className="bnav" aria-label="Navegação">
-        {bt('hoje')}{bt('semana')}
+        {bt('entrada', 'Entrada')}{bt('hoje')}
         <button className="fab" onClick={() => setNova(true)} aria-label="Nova tarefa"><Ico n="plus" /></button>
-        {bt('projetos')}{bt('visao', 'Visão')}
+        {bt('semana')}{bt('projetos')}
       </nav>
       {pendentes > 0 && <div className="sync" role="status">Salvando…</div>}
       <PilulaTimer oculta={rota === 'pausas' || rota === 'hoje'} />

@@ -4,6 +4,7 @@ import { useStore } from './store'
 import { CapaPagina, Ico, Img, Sheet, useFotoPagina } from './ui'
 
 const ATALHOS = [
+  ['#visao', '', 'Visão e metas', 'Visão'],
   ['subir', '/fotos/escada.jpg', 'Subir e descer', 'Subir'],
   ['#listas', '/fotos/livros.jpg', 'Listas', 'Listas'],
   ['#insights', '/fotos/escrita.jpg', 'Insights', 'Insights'],
@@ -12,17 +13,26 @@ const ATALHOS = [
   ['#pausas', '/fotos/lavanda.jpg', 'Tarefas de 10 min', '10 min'],
 ]
 
+/** Olho em traço fino, no estilo dos ícones desenhados das bolinhas. */
+const Olho = () => (
+  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 24c4.5-7.5 11.5-12 19-12s14.5 4.5 19 12c-4.5 7.5-11.5 12-19 12S9.5 31.5 5 24z" />
+    <circle cx="24" cy="24" r="6.5" /><circle cx="24" cy="24" r="2" fill="currentColor" />
+    <path d="M24 6v3M13 9l1.6 2.6M35 9l-1.6 2.6" />
+  </svg>
+)
+
 export function Bolhas() {
   const { lista } = useStore()
   const [subir, setSubir] = useState(false)
   const pend = lista('levar').filter((x) => !x.feito).length
-  const { de } = useFotoPagina()
+  const { de, temFoto } = useFotoPagina()
   const fotoDe = (r, f) => de(r.replace('#', '')) || f
   return (
     <>
       <nav className="bolhas" aria-label="Atalhos">
         {ATALHOS.map(([r, f, nome, curto]) => {
-          const dentro = <><span className="bolha-c"><Img src={fotoDe(r, f)} />{r === 'subir' && pend > 0 && <span className="bolha-n">{pend}</span>}</span><span className="bolha-l">{curto}</span></>
+          const dentro = <><span className="bolha-c">{r === '#visao' && !temFoto('visao') ? <span className="bolha-olho"><Olho /></span> : <Img src={fotoDe(r, f)} />}{r === 'subir' && pend > 0 && <span className="bolha-n">{pend}</span>}</span><span className="bolha-l">{curto}</span></>
           return r === 'subir'
             ? <button key={r} className="bolha" onClick={() => setSubir(true)} aria-label={nome + (pend ? ` (${pend})` : '')} title={nome}>{dentro}</button>
             : <a key={r} className="bolha" href={r} aria-label={nome} title={nome}>{dentro}</a>

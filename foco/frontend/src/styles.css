@@ -1284,3 +1284,9 @@ button.md-ciclos{width:100%;cursor:pointer;background:none;border:0}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--rec:#a3c29f}}
 :root[data-theme="dark"]{--rec:#a3c29f}
 .hab-sel-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.bolha-olho{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:2px solid var(--surface);background:radial-gradient(circle at 40% 35%,var(--surface),var(--brand-soft));color:var(--ink)}
+.bolha-olho svg{width:58%;height:58%}
+.bnav-ic{position:relative;display:inline-flex}
+.bnav-n{position:absolute;top:-6px;right:-10px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--brand);color:var(--brand-ink);font-size:10px;font-style:normal;font-weight:600;display:grid;place-items:center}
+.bolha-l{font-size:10.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis}.bolhas{gap:2px}
+.bolha-l{font-size:10px;overflow:visible;text-overflow:clip;letter-spacing:0}
