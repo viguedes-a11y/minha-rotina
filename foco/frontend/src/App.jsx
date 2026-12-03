@@ -17,7 +17,7 @@ import Projeto from './pages/Projeto'
 import Listas from './pages/Listas'
 import Insights from './pages/Insights'
 import Cozinha, { MelhoriasCasa } from './pages/Cozinha'
-import { hms, mmss, registrarPomodoro, registrarTempo, useTimer } from './timer'
+import { hms, mmss, registrarCasa, registrarPomodoro, registrarTempo, useTimer } from './timer'
 import { hoje as hojeIso, novoId, pomodorosDoBloco } from './util'
 
 const ROTAS = { hoje: 'Hoje', semana: 'Semana', projetos: 'Projetos', ciclo: 'Ciclo', visao: 'Visão e metas', habitos: 'Hábitos', revisao: 'Revisão semanal', ajustes: 'Ajustes', entrada: 'Entrada', padroes: 'DRD', pausas: 'Tarefas de 10 min', refeicoes: 'Refeições', casa: 'Casa', diaadia: 'Casa', marmitas: 'Refeições', compras: 'Lista de compras', recados: 'Entrada', listas: 'Listas', insights: 'Insights' }
@@ -147,6 +147,16 @@ function PilulaTimer({ oculta }) {
         { op: 'mudar', tipo: 'tarefa', id, dados: { tempoGasto: (t.tempoGasto || 0) + min } },
         { op: 'criar', tipo: 'sessao', id: novoId(), dados: { projetoId: t.projetoId || '', tarefaId: id, data, min, inicio: ini, origem: 'foco', pomoRef: pomoRef || '', nota: '', criadoEm: new Date().toISOString() } },
       ])
+    })
+    // Tarefa de 10 min terminada: entra no dia (se não estava) e fica feita.
+    registrarCasa((id) => {
+      const d = new Date()
+      const data = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+      const dia = lista('pausa_dia').find((x) => x.id === data)
+      const sel = (dia && dia.selecionadas) || [], feitas = (dia && dia.feitas) || []
+      if (feitas.includes(id)) return
+      const dados = { selecionadas: sel.includes(id) ? sel : [...sel, id], feitas: [...feitas, id] }
+      if (dia) mudar('pausa_dia', data, dados); else criar('pausa_dia', { id: data, ...dados })
     })
     // Pomodoro do DRD terminado: marca como feito e passa para o próximo do mesmo bloco.
     registrarPomodoro(({ blocoId, i }) => {

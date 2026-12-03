@@ -18,6 +18,10 @@ export function registrarTempo(fn) { aoContar = fn }
 /** O app registra aqui o que fazer quando um pomodoro do DRD termina: marca como feito e
  *  devolve o próximo pomodoro do bloco ({ pomo, tarefa }) ou null. */
 export function registrarPomodoro(fn) { aoPomodoro = fn }
+/** Tarefa de 10 min terminada (tempo acabou ou “Terminei”): marca como feita no dia. */
+let aoCasa = null
+export function registrarCasa(fn) { aoCasa = fn }
+function fecharCasa(s) { if (s.fase === 'casa' && s.casaId && aoCasa) { try { aoCasa(s.casaId) } catch { /* sem registro */ } } }
 function fecharPomodoro(s) {
   if (!s.pomo || !aoPomodoro) return null
   try { return aoPomodoro(s.pomo) || null } catch { return null }
@@ -188,6 +192,7 @@ function agendarFim(s) {
 function terminar(cur, fim, local = true) {
   let prox = cur.proxPomo
   if (cur.fase === 'trabalho') { contabilizar(cur, fim); prox = fecharPomodoro(cur) || prox }
+  fecharCasa(cur)
   gravar({ ...cur, rodando: false, inicio: 0, pausadoEm: 0, contaDesde: 0, terminou: cur.fase, terminouEm: fim, proxPomo: prox })
   if (local) { cancelarAviso(); const [t, x] = textoFim(cur); avisar(t, x) }
 }
@@ -230,7 +235,7 @@ export const acoes = {
       extra = { ciclo: (s.ciclo || 0) + 1, proxPomo: null, pomo: px ? px.pomo : null, ...(px && px.tarefa ? { tarefaId: px.tarefa.id, tarefaTitulo: px.tarefa.titulo } : {}) }
       if (tarefa !== undefined) Object.assign(extra, { tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '' })
     }
-    if (fase === 'casa') { extra.casa = min || s.casa; guardarPausa(extra.casa); if (tarefa !== undefined) Object.assign(extra, { casaId: tarefa ? tarefa.id : '', casaNome: tarefa ? tarefa.nome : '' }) }
+    if (fase === 'casa') { extra.casa = min || s.casa; guardarPausa(extra.casa); Object.assign(extra, { casaId: tarefa ? tarefa.id : '', casaNome: tarefa ? tarefa.nome : '' }) }
     if (fase === 'descanso') extra.descanso = min || s.descanso
     const novo = { ...s, ...extra, rodando: true, modo: 'pomodoro', fase, inicio: agora, contaDesde: agora, pausadoEm: 0, terminou: null }
     gravar(novo); agendarFim(novo); rodarAtalhoTimer(duracao(novo) / 60000)
@@ -259,6 +264,7 @@ export const acoes = {
       // Encerrar depois de 20 min de foco conta o pomodoro como feito.
       if (s.inicio && (s.pausadoEm || Date.now()) - s.inicio >= 20 * 60000) prox = fecharPomodoro(s) || prox
     }
+    fecharCasa(s)
     gravar({ ...s, rodando: false, inicio: 0, pausadoEm: 0, contaDesde: 0, terminou: s.fase, terminouEm: Date.now(), proxPomo: prox })
   },
   /** Para tudo (sem próximo passo). */

@@ -85,6 +85,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-12-03 | “Não fiz” também por pomodoro (lápis do horário): o horário fica riscado com desfazer e sai das contas do bloco e do dia (`pomos[i].pulado`) | Pedido da usuária |
 | 2026-12-03 | Agenda de Hoje: “+ Bloco neste dia” no fim da lista (e quando o dia está vazio) abre o mesmo formulário do bloco (nome, projeto, horário, pomodoros, tarefas) e cria um bloco só para aquele dia, sem mudar o DRD; o lápis do bloco continua para mudar | Pedido da usuária |
 | 2026-12-03 | Sessões de tempo podem ser corrigidas: tocar na linha “⏱ …” (Agenda) ou em Últimas sessões abre a sessão para trocar a tarefa (por projeto ou busca), o horário de início, os minutos, ou apagar; as horas saem da tarefa antiga e vão para a nova | Pedido da usuária |
+| 2026-12-03 | Tarefa de 10 min começada pelo ▶ (ou escolhida no timer) fica feita sozinha quando o tempo acaba ou ao tocar em “Terminei” | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

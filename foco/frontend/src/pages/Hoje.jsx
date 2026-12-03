@@ -262,7 +262,7 @@ function PausasHoje({ data }) {
       {P.sel.length ? (
         <ul className="log">{P.sel.map((x) => { const f = P.feitas.includes(x.id); return (
           <li key={x.id}><span className="n" style={{ textDecoration: f ? 'line-through' : 'none', color: f ? 'var(--ink-3)' : undefined }}>{x.nome}</span>
-            {!f && data === hoje() && <button className="iconbtn" onClick={() => { acoes.seguir('casa', pausaPreferida()); window.scrollTo({ top: 0, behavior: 'smooth' }) }} aria-label={'Começar ' + x.nome + ' (' + pausaPreferida() + ' min)'} title={'Começar ' + pausaPreferida() + ' min'}><Ico n="play" /></button>}
+            {!f && data === hoje() && <button className="iconbtn" onClick={() => { acoes.seguir('casa', pausaPreferida(), x); window.scrollTo({ top: 0, behavior: 'smooth' }) }} aria-label={'Começar ' + x.nome + ' (' + pausaPreferida() + ' min)'} title={'Começar ' + pausaPreferida() + ' min'}><Ico n="play" /></button>}
             <button className={`rchk ${f ? 'v2' : ''}`} onClick={() => P.alternar(x.id)} aria-label={'Feito: ' + x.nome}>{f && <Ico n="check" s={11} />}</button></li>) })}
           <li><a className="small" href="#pausas">Escolher tarefas ›</a></li></ul>
       ) : <div className="vazio" style={{ padding: 12 }}><a className="btn sm" href="#pausas"><Ico n="plus" /> Escolher as tarefas de 10 min de hoje</a></div>}
