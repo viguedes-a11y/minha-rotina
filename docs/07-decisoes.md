@@ -89,6 +89,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-12-03 | Ao concluir uma tarefa (não recorrente, não conta) sem ter usado o timer nela hoje, o app pergunta “Levou quanto tempo?” (10 min a 2h, outro, ou não contar); o tempo entra nas horas da tarefa como sessão “manual” no horário em que foi concluída. Com janela aberta, o aviso/Desfazer vai para o alto da tela | Pedido da usuária |
 | 2026-12-03 | Tempo das Tarefas de 10 min: pelo timer conta o tempo que correu (até “Terminei”); marcada à mão conta 10 ou 15 min (o tempo preferido); desmarcar tira. Fica em `pausa_dia.tempos`; aparece no título “Tarefas de 10 min” e como uma barra em “Onde foi seu tempo” (com o total do dia). Não entra nas horas de projetos | Pedido da usuária |
 | 2026-12-03 | Foco segue o tempo estimado da tarefa quando ele é menor que 30 min (ex.: 15 min → foco de 15); tarefas sem estimativa ou com 30 min ou mais continuam com foco de 30 | Pedido da usuária |
+| 2026-12-03 | Nas tarefas, dois botões pequenos: ▶ começa o timer com o tempo da tarefa (até 30 min) e o reloginho começa o cronômetro (conta até parar), independente do modo escolhido no timer | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto

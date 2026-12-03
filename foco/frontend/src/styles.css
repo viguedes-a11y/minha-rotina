@@ -1344,3 +1344,6 @@ button.pm-fez{border-top:0;padding:2px 0 0}
 .tempo-outro{display:flex;gap:8px;margin-top:10px}
 .tempo-outro input{flex:1;min-width:0;font-size:16px}
 body:has(.sheet-bg) .toast-linha{top:calc(env(safe-area-inset-top,0px) + 10px);bottom:auto}
+.focar-2{display:inline-flex;align-items:center;gap:0}
+.focar-2 .iconbtn{width:28px;height:28px;color:var(--ink-3)}
+.focar-2 .iconbtn svg{width:15px;height:15px}

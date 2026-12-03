@@ -65,11 +65,16 @@ export function BotaoFocar({ t, pomo }) {
   const tm = useTimer('')
   const ativa = tm.rodando && tm.tarefaId === t.id
   if (t.recorrencia || t.feita) return null
+  const subir = () => window.scrollTo({ top: 0, behavior: 'smooth' })
+  // ▶ timer com o tempo da tarefa (até 30 min); reloginho = cronômetro (conta até você parar).
+  const timer = () => { if (ativa) return; acoes.focar(t, tempoFoco(t), pausaPreferida(), pomo || null); toast(`Foco de ${tempoFoco(t)} min em “${t.titulo}”`); subir() }
+  const crono = () => { if (ativa) return; acoes.cronometro(t); toast('Cronômetro em “' + t.titulo + '”'); subir() }
+  if (ativa) return <button className="iconbtn on" title="Em foco agora" aria-label="Em foco agora"><Ico n={tm.modo === 'cronometro' ? 'relogio' : 'play'} /></button>
   return (
-    <button className={'iconbtn' + (ativa ? ' on' : '')} title={ativa ? 'Em foco agora' : 'Focar nesta tarefa'} aria-label={ativa ? 'Em foco agora' : 'Focar nesta tarefa'}
-      onClick={() => { if (ativa) return; if (pomo && modoPreferido() !== 'cronometro') acoes.focar(t, tempoFoco(t), pausaPreferida(), pomo); else acoes.comecar(t); toast((modoPreferido() === 'cronometro' ? 'Cronômetro em “' : 'Foco em “') + t.titulo + '”'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
-      <Ico n="play" />
-    </button>
+    <span className="focar-2">
+      <button className="iconbtn" onClick={timer} title={`Timer de ${tempoFoco(t)} min`} aria-label={`Timer de ${tempoFoco(t)} min: ${t.titulo}`}><Ico n="play" /></button>
+      <button className="iconbtn" onClick={crono} title="Cronômetro" aria-label={'Cronômetro: ' + t.titulo}><Ico n="relogio" /></button>
+    </span>
   )
 }
 
