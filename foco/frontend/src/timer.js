@@ -202,6 +202,9 @@ function terminar(cur, fim, local = true) {
   if (local) { cancelarAviso(); const [t, x] = textoFim(cur); avisar(t, x) }
 }
 
+/** Duração do foco para uma tarefa: o tempo estimado dela se for menor que 30 min; senão, 30. */
+export const tempoFoco = (t) => { const e = +(t && t.estimativa) || 0; return e >= 5 && e < 30 ? e : 30 }
+
 export const acoes = {
   /** Começa um foco de 30 min numa tarefa. */
   focar(tarefa, trab, casa, pomo) {
@@ -223,7 +226,7 @@ export const acoes = {
       tarefaId: tarefa ? tarefa.id : '', tarefaTitulo: tarefa ? tarefa.titulo : '', pomo: null, proxPomo: null, terminou: null })
   },
   /** Começa no modo preferido do aparelho. */
-  comecar(tarefa) { if (modoPreferido() === 'cronometro') acoes.cronometro(tarefa); else acoes.focar(tarefa, 30) },
+  comecar(tarefa) { if (modoPreferido() === 'cronometro') acoes.cronometro(tarefa); else acoes.focar(tarefa, tempoFoco(tarefa)) },
   /** Depois de um período: começa o próximo que você escolheu (“trabalho”, “casa” ou “descanso”). */
   seguir(fase, min, tarefa) {
     prepararAviso(); pararAlarme()

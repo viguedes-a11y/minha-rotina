@@ -1,7 +1,7 @@
 // Modo foco: timer em anel (foco de 30 min, depois tarefa de casa, pausa ou mais um foco) e o ▶ das tarefas.
 import { useState } from 'react'
 import { useStore } from './store'
-import { acoes, duracao, guardarModo, hms, mmss, modoPreferido, pausaPreferida, testarAlarme, useTimer } from './timer'
+import { acoes, tempoFoco, duracao, guardarModo, hms, mmss, modoPreferido, pausaPreferida, testarAlarme, useTimer } from './timer'
 import { estadoAvisos, ligarAvisos, testarAvisos } from './avisos'
 import { RITMO, fmtMin, hhmm, hoje, idsDoProjeto, porOrdem, tarefasDoDia } from './util'
 import { Ico, Img, OpcoesProjeto, Seg, Sheet, nomeCurto } from './ui'
@@ -67,7 +67,7 @@ export function BotaoFocar({ t, pomo }) {
   if (t.recorrencia || t.feita) return null
   return (
     <button className={'iconbtn' + (ativa ? ' on' : '')} title={ativa ? 'Em foco agora' : 'Focar nesta tarefa'} aria-label={ativa ? 'Em foco agora' : 'Focar nesta tarefa'}
-      onClick={() => { if (ativa) return; if (pomo && modoPreferido() !== 'cronometro') acoes.focar(t, RITMO.trab, pausaPreferida(), pomo); else acoes.comecar(t); toast((modoPreferido() === 'cronometro' ? 'Cronômetro em “' : 'Foco em “') + t.titulo + '”'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+      onClick={() => { if (ativa) return; if (pomo && modoPreferido() !== 'cronometro') acoes.focar(t, tempoFoco(t), pausaPreferida(), pomo); else acoes.comecar(t); toast((modoPreferido() === 'cronometro' ? 'Cronômetro em “' : 'Foco em “') + t.titulo + '”'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
       <Ico n="play" />
     </button>
   )
@@ -122,9 +122,6 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   const [minDesc, setMinDesc] = useState(10)
   const iniCasa = !t.rodando && !t.terminou && modo === 'casa'
   const iniDesc = !t.rodando && !t.terminou && modo === 'descanso'
-  const total = t.rodando ? duracao(t) : (iniCasa ? minCasa : iniDesc ? minDesc : RITMO.trab) * 60000
-  const resta = t.rodando ? t.resta : total
-  const frac = crono ? (t.rodando ? (t.corrido % 3600000) / 3600000 : 0) : t.rodando ? 1 - resta / total : 0
   const R = 74, C = 2 * Math.PI * R
   const sugerida = agora && agora.tarefa && !agora.tarefa.feita ? agora.tarefa.id : ''
   const sel = escolha || sugerida || (candidatas[0] ? candidatas[0].id : '')
@@ -136,6 +133,10 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
   const opcoes = [...extras, ...(agora && agora.tarefa && !candidatas.some((x) => x.id === agora.tarefa.id) ? [agora.tarefa] : []), ...candidatas]
   // Tarefa nova anotada direto no timer (o tempo já conta nela).
   const [nova, setNova] = useState(false)
+  const minFoco = tempoFoco(nova ? null : lista('tarefa').find((x) => x.id === sel))
+  const total = t.rodando ? duracao(t) : (iniCasa ? minCasa : iniDesc ? minDesc : minFoco) * 60000
+  const resta = t.rodando ? t.resta : total
+  const frac = crono ? (t.rodando ? (t.corrido % 3600000) / 3600000 : 0) : t.rodando ? 1 - resta / total : 0
   const [novoTitulo, setNovoTitulo] = useState('')
   const [novoProj, setNovoProj] = useState('')
   // Campo da tarefa: o texto aparece pequeno, no estilo do app; o seletor do celular fica por cima, invisível
@@ -185,7 +186,7 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
         if (tk && !plan) mudar('bloco', agora.b.id, { pomos: { ...pm, [agora.slot.i]: { ...(pm[agora.slot.i] || {}), tarefaId: tk.id, ...(tk.projetoId && tk.projetoId !== agora.b.projetoId ? { projetoId: tk.projetoId } : {}) } } })
       }
     }
-    acoes.focar(tk, RITMO.trab, pausaPreferida(), pomo)
+    acoes.focar(tk, tempoFoco(tk), pausaPreferida(), pomo)
   }
   // Ao fim de um período: tarefa do próximo foco (a do próximo pomodoro, ou a mesma de antes).
   const [escolhaFim, setEscolhaFim] = useState(null)
@@ -251,7 +252,7 @@ export function TimerAnel({ agora, aoEscolherPomodoro }) {
           {seletor(sel, setEscolha)}
           {camposNova}
           <button className="btn pri" style={{ justifyContent: 'center', width: '100%' }} onClick={crono ? () => { let tk = achar(sel); if (nova) { tk = criarNova(); if (!tk) return } acoes.cronometro(tk) } : comecar}>
-            <Ico n="play" /> {crono ? 'Começar cronômetro' : `Começar foco de ${RITMO.trab} min`}</button>
+            <Ico n="play" /> {crono ? 'Começar cronômetro' : `Começar foco de ${minFoco} min`}</button>
           </>}
         </>
       ) : (
