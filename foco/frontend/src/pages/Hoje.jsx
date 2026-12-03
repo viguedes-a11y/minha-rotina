@@ -258,7 +258,7 @@ function PausasHoje({ data }) {
   const P = usePausasDoDia(data)
   return (
     <>
-      <h2>Tarefas de 10 min <span className="aux">{P.sel.filter((x) => P.feitas.includes(x.id)).length} de {P.sel.length}</span></h2>
+      <h2>Tarefas de 10 min <span className="aux">{P.sel.filter((x) => P.feitas.includes(x.id)).length} de {P.sel.length}{P.minutos ? ' · ' + fmtMin(P.minutos) : ''}</span></h2>
       {P.sel.length ? (
         <ul className="log">{P.sel.map((x) => { const f = P.feitas.includes(x.id); return (
           <li key={x.id}><span className="n" style={{ textDecoration: f ? 'line-through' : 'none', color: f ? 'var(--ink-3)' : undefined }}>{x.nome}</span>

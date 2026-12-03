@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
+import { pausaPreferida } from '../timer'
 import { addD, hoje, longo, pomodorosDoBloco } from '../util'
 import { Head, Ico } from '../ui'
 import { TimerAnel } from '../foco'
@@ -18,7 +19,15 @@ export function usePausasDoDia(data) {
     itens, sel, feitas: dia.feitas || [],
     escolher: (id) => { if (!(dia.selecionadas || []).includes(id)) salvar({ selecionadas: [...(dia.selecionadas || []), id] }) },
     tirar: (id) => salvar({ selecionadas: (dia.selecionadas || []).filter((x) => x !== id), feitas: (dia.feitas || []).filter((x) => x !== id) }),
-    alternar: (id) => salvar({ feitas: (dia.feitas || []).includes(id) ? dia.feitas.filter((x) => x !== id) : [...(dia.feitas || []), id] }),
+    // Marcar feita sem o timer conta o tempo de uma tarefa (10 ou 15 min, o que você usa); desmarcar tira.
+    alternar: (id) => {
+      const feita = (dia.feitas || []).includes(id)
+      const tempos = { ...(dia.tempos || {}) }
+      if (feita) delete tempos[id]; else if (!tempos[id]) tempos[id] = pausaPreferida()
+      salvar({ feitas: feita ? dia.feitas.filter((x) => x !== id) : [...(dia.feitas || []), id], tempos })
+    },
+    tempos: dia.tempos || {},
+    minutos: Object.entries(dia.tempos || {}).filter(([k]) => (dia.feitas || []).includes(k)).reduce((n, [, v]) => n + (+v || 0), 0),
   }
 }
 

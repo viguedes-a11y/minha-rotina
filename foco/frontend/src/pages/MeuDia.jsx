@@ -399,11 +399,17 @@ export function OndeFoi({ data }) {
     grupos[k] = grupos[k] || { nome: p ? nomeCurto(p) : 'Sem projeto', cor: p && p.cor, min: 0 }
     grupos[k].min += +s.min || 0
   }
+  // Tarefas de 10 min (casa) também entram na conta do tempo.
+  let casa = 0
+  for (const d of lista('pausa_dia').filter((x) => (quando === 'dia' ? x.id === data : x.id >= seg && x.id <= addD(seg, 6))))
+    for (const [k, v] of Object.entries(d.tempos || {})) if ((d.feitas || []).includes(k)) casa += +v || 0
+  if (casa) grupos['__casa'] = { nome: 'Tarefas de 10 min', cor: null, min: casa }
   const gs = Object.values(grupos).sort((a, b) => b.min - a.min)
   const max = Math.max(1, ...gs.map((g) => g.min))
+  const total = gs.reduce((n, g) => n + g.min, 0)
   return (
     <>
-      <h2>Onde foi seu tempo <span className="aux"><Seg itens={[['dia', 'Dia'], ['semana', 'Semana']]} valor={quando} onChange={setQuando} /></span></h2>
+      <h2>Onde foi seu tempo{total ? <span className="small muted" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}> · {fmtMin(total)}</span> : null} <span className="aux"><Seg itens={[['dia', 'Dia'], ['semana', 'Semana']]} valor={quando} onChange={setQuando} /></span></h2>
       {gs.length ? (
         <ul className="md-barras">{gs.map((g) => (
           <li key={g.nome} style={corVars(g.cor)}><span className="n">{g.nome}</span><span className="tr"><i style={{ width: (g.min / max) * 100 + '%' }} /></span><span className="num small">{fmtMin(g.min)}</span></li>))}</ul>

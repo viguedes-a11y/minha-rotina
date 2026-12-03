@@ -21,7 +21,12 @@ export function registrarPomodoro(fn) { aoPomodoro = fn }
 /** Tarefa de 10 min terminada (tempo acabou ou “Terminei”): marca como feita no dia. */
 let aoCasa = null
 export function registrarCasa(fn) { aoCasa = fn }
-function fecharCasa(s) { if (s.fase === 'casa' && s.casaId && aoCasa) { try { aoCasa(s.casaId) } catch { /* sem registro */ } } }
+function fecharCasa(s, fim) {
+  if (s.fase !== 'casa' || !s.casaId || !aoCasa || !s.inicio) return
+  const ate = Math.min(s.pausadoEm || fim || Date.now(), s.inicio + duracao(s))
+  const min = Math.max(1, Math.round((ate - s.inicio) / 60000))
+  try { aoCasa(s.casaId, min) } catch { /* sem registro */ }
+}
 function fecharPomodoro(s) {
   if (!s.pomo || !aoPomodoro) return null
   try { return aoPomodoro(s.pomo) || null } catch { return null }
@@ -192,7 +197,7 @@ function agendarFim(s) {
 function terminar(cur, fim, local = true) {
   let prox = cur.proxPomo
   if (cur.fase === 'trabalho') { contabilizar(cur, fim); prox = fecharPomodoro(cur) || prox }
-  fecharCasa(cur)
+  fecharCasa(cur, fim)
   gravar({ ...cur, rodando: false, inicio: 0, pausadoEm: 0, contaDesde: 0, terminou: cur.fase, terminouEm: fim, proxPomo: prox })
   if (local) { cancelarAviso(); const [t, x] = textoFim(cur); avisar(t, x) }
 }

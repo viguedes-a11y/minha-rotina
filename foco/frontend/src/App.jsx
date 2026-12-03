@@ -151,13 +151,13 @@ function PilulaTimer({ oculta }) {
       ])
     })
     // Tarefa de 10 min terminada: entra no dia (se não estava) e fica feita.
-    registrarCasa((id) => {
+    registrarCasa((id, min) => {
       const d = new Date()
       const data = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
       const dia = lista('pausa_dia').find((x) => x.id === data)
       const sel = (dia && dia.selecionadas) || [], feitas = (dia && dia.feitas) || []
-      if (feitas.includes(id)) return
-      const dados = { selecionadas: sel.includes(id) ? sel : [...sel, id], feitas: [...feitas, id] }
+      const tempos = (dia && dia.tempos) || {}
+      const dados = { selecionadas: sel.includes(id) ? sel : [...sel, id], feitas: feitas.includes(id) ? feitas : [...feitas, id], tempos: { ...tempos, [id]: (feitas.includes(id) ? tempos[id] || 0 : 0) + (min || 0) } }
       if (dia) mudar('pausa_dia', data, dados); else criar('pausa_dia', { id: data, ...dados })
     })
     // Pomodoro do DRD terminado: marca como feito e passa para o próximo do mesmo bloco.
