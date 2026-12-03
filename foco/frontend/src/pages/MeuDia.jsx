@@ -9,7 +9,7 @@ import { usePausasDoDia } from './Pausas'
 import { EditarRecado, LinhaRecado, recadosDoDia } from '../recados'
 import { CompromissosDoDia } from '../compromissos'
 import { ContasDoDia } from '../contas'
-import { ColocarNoDia, Confirmar, EditarTarefa, opsTirarDosBlocos, FotoRapida, Ico, OpcoesProjeto, Seg, Sheet, TaskRow, corBloco, corVars, nomeCurto, useTarefa } from '../ui'
+import { ColocarNoDia, Confirmar, EditarTarefa, NovaTarefa, opsTirarDosBlocos, FotoRapida, Ico, OpcoesProjeto, Seg, Sheet, TaskRow, corBloco, corVars, nomeCurto, useTarefa } from '../ui'
 import { DSEM, DSEM3, RITMO, addD, curto, feitaEm, fmtMin, hhmm, hoje, idsDoProjeto, minutosAgora, novoId, pomodorosDoBloco, porPrio, segunda, somaEstimativa, tarefaNoProjeto, tarefasDoDia } from '../util'
 
 const inicioSessao = (s) => { if (s.inicio != null) return s.inicio; if (!s.criadoEm) return null; const d = new Date(s.criadoEm); return d.getHours() * 60 + d.getMinutes() - (+s.min || 0) }
@@ -128,10 +128,16 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
   const [refazer, setRefazer] = useState(null)
   const [encaixar, setEncaixar] = useState(null)
   const [sessao, setSessao] = useState(null)
+  const [novaSolta, setNovaSolta] = useState(false)
   const tarefas = lista('tarefa')
   const doDia = tarefasDoDia(tarefas, data).filter((t) => !t.recorrencia)
   const emBloco = new Set(blocos.flatMap((b) => b.tarefas || []))
-  const soltas = doDia.filter((t) => !emBloco.has(t.id))
+  const soltasTodas = doDia.filter((t) => !emBloco.has(t.id))
+  // Tarefa solta com horário (sem bloco) aparece na Agenda no horário dela; sem horário, no fim.
+  const comHora = soltasTodas.filter((t) => t.hora != null && t.hora !== '').sort((a, b) => a.hora - b.hora)
+  const soltas = soltasTodas.filter((t) => t.hora == null || t.hora === '')
+  const fimSolta = (t) => t.hora + Math.max(10, +t.estimativa || 30)
+  const linhaSolta = (t) => <div key={t.id} className="ag-solta-h" style={t.projetoId ? corBloco({ projetoId: t.projetoId }, um) : undefined}><LinhaAgenda t={t} data={data} hora={t.hora} onAbrir={onAbrirTarefa} onMover={() => setMover(t)} /></div>
   // Tarefas do bloco que não estão num pomodoro.
   // O que foi registrado (timer/cronômetro) dentro do horário de cada bloco.
   const sessoesDia = lista('sessao').filter((x) => x.data === data && x.origem === 'foco').map((x) => {
@@ -188,10 +194,13 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
       {blocos.map((b, bi) => {
         const ps = todosSlots.filter((s) => s.b.id === b.id)
         const psConta = ps.filter((s) => !s.pulado)
-        const ant = bi > 0 ? Math.max(...blocos.slice(0, bi).map((x) => x.fim)) : null
+        const antes = comHora.filter((t) => t.hora < b.inicio && (bi === 0 || t.hora >= blocos[bi - 1].inicio))
+        const ant0 = bi > 0 ? Math.max(...blocos.slice(0, bi).map((x) => x.fim)) : null
+        const ant = ant0 != null ? Math.max(ant0, ...antes.map(fimSolta)) : null
         const livre = ant != null && b.inicio - ant >= 15 ? { de: ant, ate: b.inicio } : null
         return (
           <Fragment key={b.id}>
+          {antes.map(linhaSolta)}
           {livre && <button className="ag-livre" onClick={() => setEncaixar(livre)}><span className="num">{hhmm(livre.de)}–{hhmm(livre.ate)}</span> livre · {fmtMin(livre.ate - livre.de)}<span className="ag-livre-mais"><Ico n="plus" s={12} /> encaixar</span></button>}
           {b.pulado ? (
             <div className="pm-bloco pulado" style={corBloco(b, um)}>
@@ -253,19 +262,24 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
           </Fragment>
         )
       })}
-      {blocos.length > 0 && Math.max(...blocos.map((x) => x.fim)) <= 21 * 60 && (() => { const de = Math.max(...blocos.map((x) => x.fim)); return <button className="ag-livre" onClick={() => setEncaixar({ de, ate: Math.min(de + 120, 23 * 60) })}><span className="num">{hhmm(de)}</span> em diante · livre<span className="ag-livre-mais"><Ico n="plus" s={12} /> encaixar</span></button> })()}
+      {comHora.filter((t) => !blocos.length || t.hora >= blocos[blocos.length - 1].inicio).map(linhaSolta)}
+      {blocos.length > 0 && Math.max(...blocos.map((x) => x.fim)) <= 21 * 60 && (() => { const de = Math.max(...blocos.map((x) => x.fim), ...comHora.filter((t) => t.hora >= blocos[blocos.length - 1].inicio).map(fimSolta)); return <button className="ag-livre" onClick={() => setEncaixar({ de, ate: Math.min(de + 120, 23 * 60) })}><span className="num">{hhmm(de)}</span> em diante · livre<span className="ag-livre-mais"><Ico n="plus" s={12} /> encaixar</span></button> })()}
       {soltas.length > 0 && (
         <div className="pm-bloco sem-projeto ag-solto">
           <div className="pm-cab"><b>Sem horário</b><span className="small muted" style={{ marginLeft: 'auto' }}>{soltas.length}</span></div>
           {soltas.map((t) => <LinhaAgenda key={t.id} t={t} data={data} onAbrir={onAbrirTarefa} onMover={() => setMover(t)} rotulo="pôr num horário" />)}
         </div>
       )}
-      <button className="ag-novo-bloco" onClick={onNovoBloco}><Ico n="plus" s={14} /> Bloco neste dia</button>
+      <div className="ag-novos">
+        <button className="ag-novo-bloco" onClick={() => setNovaSolta(true)}><Ico n="plus" s={14} /> Tarefa solta</button>
+        <button className="ag-novo-bloco" onClick={onNovoBloco}><Ico n="plus" s={14} /> Bloco</button>
+      </div>
       <div className="row-actions" style={{ justifyContent: 'space-between' }}>
         <span className="small muted">Lápis do bloco: mudar nome, projeto, horário e pomodoros.</span>
         {padroes.length > 0 && <button className="tlink small" style={{ textDecoration: 'underline' }} onClick={() => setRefazer(padroes[0])}>Atualizar pelo DRD</button>}
       </div>
       {encaixar && <Encaixar livre={encaixar} data={data} onFechar={() => setEncaixar(null)} />}
+      {novaSolta && <NovaTarefa onFechar={() => setNovaSolta(false)} padrao={{ quando: data === hoje() ? 'hoje' : 'data', data }} />}
       {sessao && um('sessao', sessao) && <EditarSessao s={um('sessao', sessao)} onFechar={() => setSessao(null)} />}
       {mover && <MoverTarefa t={mover} blocos={blocos} onFechar={() => setMover(null)} />}
       {por && <PorNoBloco b={por} data={data} onFechar={() => setPor(null)} />}
@@ -524,12 +538,13 @@ function DiaJanela({ d, onFechar, onVerDia }) {
 }
 
 /** Uma tarefa dentro de um bloco (ou sem horário): concluir, abrir e mudar de horário. */
-function LinhaAgenda({ t, data, onAbrir, onMover, rotulo, feitoMin }) {
+function LinhaAgenda({ t, data, onAbrir, onMover, rotulo, feitoMin, hora }) {
   const { alternar } = useTarefa()
   const f = feitaEm(t, data)
   return (
     <div className={'ag-t' + (f ? ' feito' : '')}>
       <button className={'pm-chk' + (f ? ' on' : '')} onClick={() => alternar(t, data)} aria-label={'Concluir: ' + t.titulo}>{f && <Ico n="check" s={11} />}</button>
+      {hora != null && <span className="num ag-hora">{hhmm(hora)}</span>}
       <button className="ag-n" onClick={() => onAbrir && onAbrir(t)}>{t.prio ? <span className={'prio-tag p' + t.prio}>P{t.prio} </span> : null}{t.titulo}{feitoMin ? <span className="small ag-min"> · ⏱ {fmtMin(feitoMin)}</span> : t.estimativa ? <span className="small muted"> · {fmtMin(t.estimativa)}</span> : null}</button>
       {data === hoje() && !f && <span className="ag-play"><BotaoFocar t={t} /></span>}
       <button className="iconbtn ag-mv" onClick={onMover} aria-label={'Mudar o horário de ' + t.titulo} title={rotulo || 'mudar de horário'}>⇄</button>
@@ -599,8 +614,17 @@ function MoverTarefa({ t, blocos, onFechar }) {
     onFechar()
   }
   if (outroDia) return <ColocarNoDia t={tc} titulo="Mudar de dia" onFechar={onFechar} />
+  const [horaSolta, setHoraSolta] = useState(tc.hora != null && tc.hora !== '' ? hhmm(tc.hora) : '')
+  function soHorario(e) {
+    e.preventDefault()
+    if (!horaSolta) return
+    const [h, m] = horaSolta.split(':').map(Number)
+    const ops = [{ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { hora: h * 60 + (m || 0) } }]
+    for (const x of blocos) if ((x.tarefas || []).includes(t.id)) ops.push({ op: 'mudar', tipo: 'bloco', id: x.id, dados: { tarefas: x.tarefas.filter((i) => i !== t.id) } })
+    lote(ops); toast('“' + t.titulo + '” às ' + horaSolta + ', sem bloco'); onFechar()
+  }
   function para(b) {
-    const ops = []
+    const ops = [...(tc.hora != null && tc.hora !== '' ? [{ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { hora: null } }] : [])]
     for (const x of blocos) {
       const tem = (x.tarefas || []).includes(t.id)
       if (tem && (!b || x.id !== b.id)) ops.push({ op: 'mudar', tipo: 'bloco', id: x.id, dados: { tarefas: x.tarefas.filter((i) => i !== t.id) } })
@@ -618,8 +642,13 @@ function MoverTarefa({ t, blocos, onFechar }) {
           <button key={b.id} className="pm-opt" aria-pressed={atual && atual.id === b.id} onClick={() => para(b)} style={corBloco(b, um)}>
             <span><b className="num" style={{ fontWeight: 600 }}>{hhmm(b.inicio)}</b> {b.nome}</span><span className="small muted">até {hhmm(b.fim)}</span>
           </button>))}
-        <button className="pm-opt" aria-pressed={!atual} onClick={() => para(null)}><span>Sem horário (só no dia)</span></button>
+        <button className="pm-opt" aria-pressed={!atual && (tc.hora == null || tc.hora === '')} onClick={() => para(null)}><span>Sem horário (só no dia)</span></button>
       </div>
+      <form className="mv-hora" onSubmit={soHorario}>
+        <label htmlFor="mv-h" className="small">Num horário, sem bloco</label>
+        <input type="time" id="mv-h" value={horaSolta} onChange={(e) => setHoraSolta(e.target.value)} />
+        <button className="btn sm" type="submit">Pôr</button>
+      </form>
       <div className="mv-dia">
         <button className="btn" onClick={() => setOutroDia(true)}><Ico n="cal" s={14} /> Mudar de dia</button>
         <button className="btn" onClick={semData}>Tirar a data</button>
@@ -674,11 +703,37 @@ function Encaixar({ livre, data, onFechar }) {
   const [dur, setDur] = useState(Math.min(30, max))
   const [sel, setSel] = useState([])
   const tarefas = tarefasDoDia(lista('tarefa'), data).filter((t) => !t.recorrencia && !t.feita)
-  const alterna = (t) => { const n = sel.includes(t.id) ? sel.filter((x) => x !== t.id) : [...sel, t.id]; setSel(n); if (n.length) setNome(n.map((id) => tarefas.find((x) => x.id === id).titulo).join(' + ')) }
+  const alterna = (t) => setSel(sel.includes(t.id) ? sel.filter((x) => x !== t.id) : [...sel, t.id])
   const durs = [...new Set([15, 30, 45, 60, max].filter((m) => m > 0 && m <= max))].sort((a, b) => a - b)
   const lerHora = (v) => { const [h, m] = (v || '0:0').split(':').map(Number); return h * 60 + (m || 0) }
   function salvar() {
-    const t = sel.length ? tarefas.find((x) => x.id === sel[0]) : null
+    if (sel.length) {
+      // Tarefas: ficam no horário, soltas (sem criar bloco), uma depois da outra.
+      const ops = []
+      let h = inicio
+      for (const id of sel) {
+        const t = tarefas.find((x) => x.id === id)
+        ops.push({ op: 'mudar', tipo: 'tarefa', id, dados: { hora: h } })
+        h += Math.max(10, +(t && t.estimativa) || 30)
+      }
+      for (const x of lista('bloco').filter((y) => y.data === data)) {
+        const ts = (x.tarefas || []).filter((id) => !sel.includes(id))
+        let mudou = ts.length !== (x.tarefas || []).length
+        const pomos = {}
+        for (const [k, v] of Object.entries(x.pomos || {})) {
+          const ids = [v.tarefaId, ...(v.outras || [])].filter(Boolean)
+          const r = ids.filter((id) => !sel.includes(id))
+          if (r.length !== ids.length) mudou = true
+          pomos[k] = { ...v, tarefaId: r[0] || '', outras: r.slice(1) }
+        }
+        if (mudou) ops.push({ op: 'mudar', tipo: 'bloco', id: x.id, dados: { tarefas: ts, pomos } })
+      }
+      lote(ops)
+      toast((sel.length > 1 ? sel.length + ' tarefas' : '“' + tarefas.find((x) => x.id === sel[0]).titulo + '”') + ' às ' + hhmm(inicio))
+      onFechar()
+      return
+    }
+    const t = null
     const n = nome.trim() || 'Bloco'
     // As tarefas escolhidas saem do horário onde estavam (blocos e pomodoros do dia).
     const ops = []
@@ -700,15 +755,15 @@ function Encaixar({ livre, data, onFechar }) {
   }
   return (
     <Sheet titulo={`Livre · ${hhmm(livre.de)}–${hhmm(livre.ate)}`} onFechar={onFechar}>
-      <div className="field"><label>O que encaixar?</label>
-        <div className="chips">{['Descanso', 'Tarefa de casa', 'Caminhada', 'Leitura', 'Recados'].map((x) => <button key={x} type="button" className="chip" aria-pressed={!sel.length && nome === x} onClick={() => { setNome(x); setSel([]) }}>{x}</button>)}</div>
+      {tarefas.length > 0 && <div className="field"><label>Tarefas do dia <span className="small muted" style={{ fontWeight: 400 }}>(ficam neste horário, sem criar bloco)</span></label>
+        <div className="pm-opts" style={{ marginTop: 6 }}>{tarefas.map((t) => <button key={t.id} type="button" className="pm-opt" aria-pressed={sel.includes(t.id)} onClick={() => alterna(t)}><span>{sel.includes(t.id) ? '✓ ' : ''}{t.titulo}</span>{t.estimativa > 0 && <span className="small muted">{fmtMin(t.estimativa)}</span>}</button>)}</div></div>}
+      {!sel.length && <div className="field"><label>{tarefas.length ? 'Ou um bloco' : 'O que encaixar?'}</label>
+        <div className="chips">{['Descanso', 'Tarefa de casa', 'Caminhada', 'Leitura', 'Recados'].map((x) => <button key={x} type="button" className="chip" aria-pressed={nome === x} onClick={() => setNome(x)}>{x}</button>)}</div>
         <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ou escreva" aria-label="Nome" style={{ marginTop: 8 }} />
-        {tarefas.length > 0 && <><span className="sub" style={{ marginTop: 10, display: 'block' }}>Tarefas do dia para este horário (pode marcar mais de uma)</span>
-          <div className="pm-opts" style={{ marginTop: 6 }}>{tarefas.map((t) => <button key={t.id} type="button" className="pm-opt" aria-pressed={sel.includes(t.id)} onClick={() => alterna(t)}><span>{sel.includes(t.id) ? '✓ ' : ''}{t.titulo}</span></button>)}</div></>}
-      </div>
+      </div>}
       <div className="field"><label htmlFor="enc-i">Começa</label><input type="time" id="enc-i" value={hhmm(inicio)} onChange={(e) => setInicio(Math.max(livre.de, Math.min(lerHora(e.target.value), livre.ate - 5)))} style={{ maxWidth: 140 }} /></div>
-      <div className="field"><label>Quanto tempo</label><div className="chips">{durs.map((m) => <button key={m} type="button" className="chip" aria-pressed={dur === m} onClick={() => setDur(m)}>{m === max ? 'todo (' + fmtMin(m) + ')' : fmtMin(m)}</button>)}</div></div>
-      <div className="navrow"><button className="btn" onClick={onFechar}>Cancelar</button><button className="btn pri" onClick={salvar}>Encaixar</button></div>
+      {!sel.length && <div className="field"><label>Quanto tempo</label><div className="chips">{durs.map((m) => <button key={m} type="button" className="chip" aria-pressed={dur === m} onClick={() => setDur(m)}>{m === max ? 'todo (' + fmtMin(m) + ')' : fmtMin(m)}</button>)}</div></div>}
+      <div className="navrow"><button className="btn" onClick={onFechar}>Cancelar</button><button className="btn pri" onClick={salvar}>{sel.length ? 'Pôr neste horário' : 'Criar bloco'}</button></div>
     </Sheet>
   )
 }

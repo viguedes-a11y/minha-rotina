@@ -1347,3 +1347,10 @@ body:has(.sheet-bg) .toast-linha{top:calc(env(safe-area-inset-top,0px) + 10px);b
 .focar-2{display:inline-flex;align-items:center;gap:0}
 .focar-2 .iconbtn{width:28px;height:28px;color:var(--ink-3)}
 .focar-2 .iconbtn svg{width:15px;height:15px}
+.ag-solta-h{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--c,var(--line));border-radius:12px;padding:2px 10px}
+.ag-hora{flex:none;font-size:13px;color:var(--ink-2);min-width:40px}
+.mv-hora{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.mv-hora label{flex:1}
+.mv-hora input{width:auto;font-size:16px}
+.ag-novos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ag-solta-h .ag-t{border-top:0}
