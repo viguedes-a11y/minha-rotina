@@ -205,6 +205,9 @@ export function useTarefa() {
         mudar('tarefa', t.id, { concluidas: [...c].sort().slice(-400) })
       } else {
         mudar('tarefa', t.id, { feita: !t.feita, feitaEm: !t.feita ? new Date().toISOString() : null })
+        // Concluída sem timer hoje: pergunta quanto tempo levou (para as horas contarem).
+        const d = new Date(), hj = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+        if (!t.feita && !t.conta && !lista('sessao').some((x) => x.tarefaId === t.id && x.data === hj)) window.dispatchEvent(new CustomEvent('foco-quanto-tempo', { detail: { id: t.id } }))
       }
     },
     prioridade(t, todasDoDia) {

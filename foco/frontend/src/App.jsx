@@ -17,6 +17,7 @@ import Projeto from './pages/Projeto'
 import Listas from './pages/Listas'
 import Insights from './pages/Insights'
 import Cozinha, { MelhoriasCasa } from './pages/Cozinha'
+import { PerguntaTempo } from './tempofeito'
 import { hms, mmss, registrarCasa, registrarPomodoro, registrarTempo, useTimer } from './timer'
 import { hoje as hojeIso, novoId, pomodorosDoBloco } from './util'
 
@@ -122,6 +123,7 @@ function Casca({ onSair }) {
       {pendentes > 0 && <div className="sync" role="status">Salvando…</div>}
       <PilulaTimer oculta={rota === 'pausas' || rota === 'hoje'} />
       {mapa && <Mapa onFechar={() => setMapa(false)} ir={ir} />}
+      <PerguntaTempo />
       {nova && <NovaTarefa onFechar={() => setNova(false)} />}
       {(toastMsg || podeDesfazer) && <div className="toast-linha">
         {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
