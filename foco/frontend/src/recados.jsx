@@ -2,7 +2,7 @@
 // (marcar consulta, ligar, pagar, comprar algo específico). Registro “recado”.
 import { useState } from 'react'
 import { useStore } from './store'
-import { Confirmar, Fotos, Ico, NovaTarefa, Sheet, VerFoto, Img } from './ui'
+import { Confirmar, Fotos, Ico, NovaTarefa, Sheet, VerFoto, Img, SecFoto } from './ui'
 import { DSEM3, addD, curto, hoje } from './util'
 
 export const TIPOS_RECADO = [['agendar', 'Ligar / agendar'], ['comprar', 'Comprar'], ['pagar', 'Pagar'], ['resolver', 'Resolver']]
@@ -139,7 +139,7 @@ export function CartaoRecados({ data }) {
   }
   return (
     <>
-      <h2>Recados <span className="aux"><a href="#entrada">{doDia.length ? `${doDia.length} para ${data === hoje() ? 'hoje' : 'o dia'}` : 'ver todos'} ›</a></span></h2>
+      <SecFoto chave="sec-recados"><h2>Recados <span className="aux"><a href="#entrada">{doDia.length ? `${doDia.length} para ${data === hoje() ? 'hoje' : 'o dia'}` : 'ver todos'} ›</a></span></h2></SecFoto>
       <div className="listcard">
         <ul className="recados">
           {doDia.map((r) => <LinhaRecado key={r.id} r={r} onAbrir={setAbrir} semData={r.data === data} />)}

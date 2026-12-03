@@ -2,7 +2,7 @@
 // que podem virar tarefa ou ideia de projeto. Registros: “diario” (um por data) e “insight”.
 import { useState } from 'react'
 import { useStore } from '../store'
-import { Confirmar, Fotos, Head, Ico, Img, NovaTarefa, Seg, Sheet, Topicos } from '../ui'
+import { Confirmar, Fotos, Head, Ico, Img, NovaTarefa, Seg, Sheet, Topicos, SecFoto } from '../ui'
 import { DSEM, curto, hoje } from '../util'
 
 const rotulo = { tarefa: 'virou tarefa', projeto: 'virou ideia de projeto', arquivado: 'arquivado' }
@@ -31,7 +31,7 @@ export function RevisaoDoDia({ data }) {
   }
   return (
     <>
-      <h2>Revisão do dia <span className="aux"><a href="#insights">insights ›</a></span></h2>
+      <SecFoto chave="sec-revisao"><h2>Revisão do dia <span className="aux"><a href="#insights">insights ›</a></span></h2></SecFoto>
       <div className="card rev-dia">
         <label htmlFor="rd-m" className="small" style={{ fontWeight: 600 }}>O que poderia ter sido melhor?</label>
         <textarea id="rd-m" value={melhor} onChange={(e) => setMelhor(e.target.value)} onBlur={guardarMelhor} placeholder="Sem julgamento: só o que dá para ajustar." rows={2} />

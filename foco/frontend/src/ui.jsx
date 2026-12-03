@@ -112,6 +112,10 @@ export const FOTO_PADRAO = {
   padroes: '/fotos/vela.jpg', habitos: '/fotos/vasos.jpg', revisao: '/fotos/caneta.jpg', entrada: '/fotos/cha.jpg', recados: '/fotos/diario.jpg',
   refeicoes: '/fotos/salada.jpg', compras: '/fotos/mesa.jpg', listas: '/fotos/livros.jpg', casa: '/fotos/sala.jpg', pausas: '/fotos/lavanda.jpg',
   insights: '/fotos/escrita.jpg', subir: '/fotos/escada.jpg',
+  // Faixas das seções de Hoje
+  'sec-recados': '/fotos/diario.jpg', 'sec-10min': '/fotos/lavanda.jpg', 'sec-habitos': '/fotos/vasos.jpg', 'sec-lembrete': '/fotos/vela.jpg',
+  'sec-marcos': '/fotos/flores.jpg', 'sec-refeicoes': '/fotos/salada.jpg', 'sec-sessoes': '/fotos/caneta.jpg', 'sec-tempo': '/fotos/planner.jpg',
+  'sec-semana': '/fotos/cafe.jpg', 'sec-proximos': '/fotos/notas.jpg', 'sec-revisao': '/fotos/escrita.jpg',
 }
 export function useFotoPagina() {
   const { um, mudar, criar } = useStore()
@@ -123,6 +127,18 @@ export function useFotoPagina() {
     salvar: (k, url) => (cfg ? mudar('config', 'fotos-paginas', { fotos: { ...fotos, [k]: url } }) : criar('config', { id: 'fotos-paginas', fotos: { [k]: url } })),
   }
 }
+/** Título de seção com uma faixa de foto clarinha atrás (lápis pequeno troca a foto). */
+export function SecFoto({ chave, children }) {
+  const { de, salvar } = useFotoPagina()
+  return (
+    <div className="sec-foto">
+      <Img src={de(chave)} />
+      {children}
+      <span className="sec-foto-l"><FotoBotao icone rotulo="Trocar a foto desta seção" onFoto={(u) => salvar(chave, u)} /></span>
+    </div>
+  )
+}
+
 /** Faixa de foto no alto da página; o lápis troca a foto (e a bolinha de Hoje muda junto). */
 export function CapaPagina({ chave, baixa, children, src, onFoto, onLapis }) {
   const { de, salvar } = useFotoPagina()

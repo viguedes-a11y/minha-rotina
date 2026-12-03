@@ -1354,3 +1354,12 @@ body:has(.sheet-bg) .toast-linha{top:calc(env(safe-area-inset-top,0px) + 10px);b
 .mv-hora input{width:auto;font-size:16px}
 .ag-novos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ag-solta-h .ag-t{border-top:0}
+/* Faixa de foto atrás do título das seções de Hoje */
+.sec-foto{position:relative;display:flex;align-items:center;gap:6px;min-height:48px;margin:28px 0 10px;padding:0 6px 0 14px;border-radius:14px;overflow:hidden;background:var(--surface-2)}
+.sec-foto>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:var(--photo)}
+.sec-foto::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--surface) 90%,transparent) 0%,color-mix(in srgb,var(--surface) 78%,transparent) 55%,color-mix(in srgb,var(--surface) 62%,transparent) 100%);pointer-events:none}
+.sec-foto h2{position:relative;z-index:1;flex:1;min-width:0;margin:0;padding:12px 0}
+.sec-foto h2 .aux,.sec-foto h2 .aux a{color:var(--ink-2)}
+.sec-foto-l{position:relative;z-index:1;flex:none}
+.sec-foto-l .swap.mini{width:24px;height:24px;opacity:.55;background:transparent}
+.sec-foto-l .swap.mini:hover{opacity:1}

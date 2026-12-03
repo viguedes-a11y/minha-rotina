@@ -9,7 +9,7 @@ import { usePausasDoDia } from './Pausas'
 import { EditarRecado, LinhaRecado, recadosDoDia } from '../recados'
 import { CompromissosDoDia } from '../compromissos'
 import { ContasDoDia } from '../contas'
-import { ColocarNoDia, Confirmar, EditarTarefa, NovaTarefa, opsTirarDosBlocos, FotoRapida, Ico, OpcoesProjeto, Seg, Sheet, TaskRow, corBloco, corVars, nomeCurto, useTarefa } from '../ui'
+import { ColocarNoDia, Confirmar, EditarTarefa, NovaTarefa, opsTirarDosBlocos, FotoRapida, Ico, OpcoesProjeto, Seg, Sheet, TaskRow, corBloco, corVars, nomeCurto, useTarefa, SecFoto } from '../ui'
 import { DSEM, DSEM3, RITMO, addD, curto, feitaEm, fmtMin, hhmm, hoje, idsDoProjeto, minutosAgora, novoId, pomodorosDoBloco, porPrio, segunda, somaEstimativa, tarefaNoProjeto, tarefasDoDia } from '../util'
 
 const inicioSessao = (s) => { if (s.inicio != null) return s.inicio; if (!s.criadoEm) return null; const d = new Date(s.criadoEm); return d.getHours() * 60 + d.getMinutes() - (+s.min || 0) }
@@ -387,7 +387,7 @@ export function UltimasSessoes({ data }) {
   const ss = lista('sessao').filter((s) => s.data === data).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).slice(0, 6)
   return (
     <>
-      <h2>Últimas sessões</h2>
+      <SecFoto chave="sec-sessoes"><h2>Últimas sessões</h2></SecFoto>
       {ss.length ? (
         <ul className="log md-sess">{ss.map((s) => { const i = inicioSessao(s); const t = tarefas.find((x) => x.id === s.tarefaId); return (
           <li key={s.id} onClick={() => setAbrir(s.id)} style={{ cursor: 'pointer' }} title="Corrigir esta sessão"><span className="num small muted">{i != null && s.origem === 'foco' ? hhmm(Math.max(0, i)) : '—'}</span><span className="n">{t ? t.titulo : s.nota || 'Foco'}</span><span className="num small muted">{fmtMin(s.min)}</span><Ico n="pen" s={12} /></li>) })}</ul>
@@ -423,7 +423,7 @@ export function OndeFoi({ data }) {
   const total = gs.reduce((n, g) => n + g.min, 0)
   return (
     <>
-      <h2>Onde foi seu tempo{total ? <span className="small muted" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}> · {fmtMin(total)}</span> : null} <span className="aux"><Seg itens={[['dia', 'Dia'], ['semana', 'Semana']]} valor={quando} onChange={setQuando} /></span></h2>
+      <SecFoto chave="sec-tempo"><h2>Onde foi seu tempo{total ? <span className="small muted" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}> · {fmtMin(total)}</span> : null} <span className="aux"><Seg itens={[['dia', 'Dia'], ['semana', 'Semana']]} valor={quando} onChange={setQuando} /></span></h2></SecFoto>
       {gs.length ? (
         <ul className="md-barras">{gs.map((g) => (
           <li key={g.nome} style={corVars(g.cor)}><span className="n">{g.nome}</span><span className="tr"><i style={{ width: (g.min / max) * 100 + '%' }} /></span><span className="num small">{fmtMin(g.min)}</span></li>))}</ul>
@@ -446,7 +446,7 @@ export function SemanaFoco({ data }) {
   while (comFoco.has(d) && seq < 400) { seq++; d = addD(d, -1) }
   return (
     <>
-      <h2>Semana <span className="aux">{Math.floor(total / RITMO.trab)} pomodoros · {fmtMin(total) || '0 min'}</span></h2>
+      <SecFoto chave="sec-semana"><h2>Semana <span className="aux">{Math.floor(total / RITMO.trab)} pomodoros · {fmtMin(total) || '0 min'}</span></h2></SecFoto>
       <div className="md-semana">{dias.map((d, i) => (
         <div key={d} className={'md-dia' + (d === hoje() ? ' hoje' : '') + (d === data ? ' sel' : '')} title={`${curto(d)}: ${fmtMin(mins[i]) || '0 min'}`}>
           <span className="md-col-b"><i style={{ height: Math.max(mins[i] ? 6 : 2, (mins[i] / max) * 100) + '%' }} /></span>
@@ -467,7 +467,7 @@ export function ProximosDias({ onDia }) {
   const dias = Array.from({ length: 6 }, (_, i) => addD(hoje(), i + 1))
   return (
     <>
-      <h2>Próximos 6 dias</h2>
+      <SecFoto chave="sec-proximos"><h2>Próximos 6 dias</h2></SecFoto>
       <div className="md-prox">{dias.map((d) => {
         const ts = tarefasDoDia(tarefas, d).filter((t) => !t.recorrencia).sort((a, b) => Number(!!b.prioridade) - Number(!!a.prioridade))
         const pomos = blocos.filter((b) => b.data === d).reduce((n, b) => n + pomodorosDoBloco(b).length, 0)

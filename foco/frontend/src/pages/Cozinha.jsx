@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { DSEM3, addD, curto, fmtMin, hhmm, hoje, novoId, segunda } from '../util'
-import { ColocarNoDia, Confirmar, FotoBotao, Head, Ico, Img, Seg, Sheet } from '../ui'
+import { ColocarNoDia, Confirmar, FotoBotao, Head, Ico, Img, Seg, Sheet, SecFoto } from '../ui'
 import RECEITAS_MARMITAS from '../receitasMarmitas.json'
 import Casa from './Casa'
 
@@ -489,7 +489,7 @@ export function RefeicoesHoje({ data }) {
   }
   return (
     <>
-      <h2>Refeições do dia <span className="aux"><a href="#refeicoes">cardápio ›</a></span></h2>
+      <SecFoto chave="sec-refeicoes"><h2>Refeições do dia <span className="aux"><a href="#refeicoes">cardápio ›</a></span></h2></SecFoto>
       {refs.length ? (
         <div className="listcard">{refs.map((r) => (
           <div key={r.id} className="cd-ref2">

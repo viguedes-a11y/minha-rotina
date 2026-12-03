@@ -13,7 +13,7 @@ import { RevisaoDoDia } from './Insights'
 import { RefeicoesHoje } from './Cozinha'
 import { Copos, ehContagem, planejadoEm } from './Habitos'
 import { useStore } from '../store'
-import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa, corBloco, OpcoesBloco, valorBloco, lerValorBloco } from '../ui'
+import { EditarTarefa, FotoBotao, Head, Ico, Img, NovaTarefa, Seg, Sheet, TaskRow, Confirmar, useTarefa, corBloco, OpcoesBloco, valorBloco, lerValorBloco, SecFoto } from '../ui'
 import { AREAS, addD, aPlanejar, cicloAtual, curto, dur, fimCiclo, fmtMin, hhmm, hoje, longo, minutosAgora, rotuloSemana, saudacao, segunda, somaEstimativa, tarefasDoDia, feitaEm, novoId, porPrio, RITMO, pomodorosDoBloco, usaPomodoro } from '../util'
 
 const PX = 1.2
@@ -147,7 +147,7 @@ export default function Hoje({ onMapa, ir }) {
 
       <div className="painel md-baixo">
         <div className="col">
-          <h2>Lembrete do dia</h2>
+          <SecFoto chave="sec-lembrete"><h2>Lembrete do dia</h2></SecFoto>
           <Lembrete data={data} />
         </div>
 
@@ -258,7 +258,7 @@ function PausasHoje({ data }) {
   const P = usePausasDoDia(data)
   return (
     <>
-      <h2>Tarefas de 10 min <span className="aux">{P.sel.filter((x) => P.feitas.includes(x.id)).length} de {P.sel.length}{P.minutos ? ' · ' + fmtMin(P.minutos) : ''}</span></h2>
+      <SecFoto chave="sec-10min"><h2>Tarefas de 10 min <span className="aux">{P.sel.filter((x) => P.feitas.includes(x.id)).length} de {P.sel.length}{P.minutos ? ' · ' + fmtMin(P.minutos) : ''}</span></h2></SecFoto>
       {P.sel.length ? (
         <ul className="log">{P.sel.map((x) => { const f = P.feitas.includes(x.id); return (
           <li key={x.id}><span className="n" style={{ textDecoration: f ? 'line-through' : 'none', color: f ? 'var(--ink-3)' : undefined }}>{x.nome}</span>
@@ -284,7 +284,7 @@ function Cuidados({ data, recorrentes }) {
   }
   return (
     <>
-      <h2>Hábitos e cuidados <span className="aux"><a href="#habitos">painel ›</a></span></h2>
+      <SecFoto chave="sec-habitos"><h2>Hábitos e cuidados <span className="aux"><a href="#habitos">painel ›</a></span></h2></SecFoto>
       <ul className="log">
         {habitos.map((h) => { const v = regs[h.id] || 0; if (ehContagem(h)) return (
           <li key={h.id} className="li-copos"><span className="n">{h.nome}</span><Copos h={h} data={data} /></li>); return (
@@ -302,7 +302,7 @@ function Marcos() {
   if (!ms.length) return null
   return (
     <>
-      <h2>Próximos marcos</h2>
+      <SecFoto chave="sec-marcos"><h2>Próximos marcos</h2></SecFoto>
       <ul className="log">{ms.map((m) => <li key={m.id}><span className="n">{m.titulo}</span><span className="small muted num">{curto(m.data)}</span></li>)}</ul>
     </>
   )
