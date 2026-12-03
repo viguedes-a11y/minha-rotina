@@ -1335,3 +1335,4 @@ button.dia-atual:disabled{cursor:default}
 .pm-slot.pulado .pm-t .small{text-decoration:line-through}
 .pm-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.pm-acoes .btn.pri{margin-left:auto}
 .pm-slot.pulado .tlink{font-size:12px;color:var(--ink-3)}
+.ag-novo-bloco{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:10px 0 6px;padding:12px;border:1px dashed var(--line);border-radius:14px;background:transparent;font:inherit;font-size:14px;color:var(--ink-2);cursor:pointer}

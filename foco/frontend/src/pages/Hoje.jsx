@@ -44,6 +44,14 @@ export default function Hoje({ onMapa, ir }) {
   const abaAtual = aba || (temBlocos ? 'pomodoros' : 'tarefas')
   const [pomo, setPomo] = useState(null)
   const [editarBloco, setEditarBloco] = useState(null)
+  const [novoBlocoDia, setNovoBlocoDia] = useState(null)
+  function abrirNovoBloco() {
+    const bl = lista('bloco').filter((x) => x.data === data).sort((x, y) => x.inicio - y.inicio)
+    let ini = data === hoje() ? Math.ceil(minutosAgora() / 15) * 15 : 9 * 60
+    for (const x of bl) { if (x.fim <= ini) continue; if (x.inicio - ini >= 60) break; ini = Math.max(ini, x.fim) }
+    ini = Math.min(ini, 23 * 60)
+    setNovoBlocoDia({ data, inicio: ini, fim: Math.min(ini + 60, 24 * 60 - 1) })
+  }
   const padroes = lista('padrao').sort((x, y) => (y.principal ? 1 : 0) - (x.principal ? 1 : 0)).filter((p) => ((p.dias || {})[String(dow)] || []).length)
   function aplicarPadrao(p) {
     lote(((p.dias || {})[String(dow)] || []).map((x) => ({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { nome: x.nome, area: x.area ?? null, projetoId: x.projetoId || '', ...(x.pomodoro != null ? { pomodoro: x.pomodoro } : {}), inicio: x.inicio, fim: x.fim, data, tarefas: [], feito: false } })))
@@ -101,7 +109,7 @@ export default function Hoje({ onMapa, ir }) {
 
         <section className="md-c">
           <div className="toolbar" style={{ marginTop: 0 }}><Seg itens={[['pomodoros', 'Agenda'], ['tarefas', 'Tarefas'], ['blocos', 'Linha do tempo']]} valor={abaAtual} onChange={setAba} /></div>
-          {abaAtual === 'pomodoros' ? <ListaPomodoros data={data} onAbrir={setPomo} onEditarBloco={setEditarBloco} onAplicar={aplicarPadrao} padroes={padroes} onAbrirTarefa={setEditando} />
+          {abaAtual === 'pomodoros' ? <ListaPomodoros data={data} onAbrir={setPomo} onEditarBloco={setEditarBloco} onNovoBloco={abrirNovoBloco} onAplicar={aplicarPadrao} padroes={padroes} onAbrirTarefa={setEditando} />
             : abaAtual === 'tarefas' ? (
               <>
                 <CompromissosDoDia data={data} />
@@ -153,6 +161,7 @@ export default function Hoje({ onMapa, ir }) {
       {nova && <NovaTarefa onFechar={() => setNova(false)} padrao={{ quando: ehHoje ? 'hoje' : 'data', data }} />}
       {pomo && <EditarPomodoro s={pomo} onFechar={() => setPomo(null)} />}
       {editarBloco && <EditarBloco b={lista('bloco').find((x) => x.id === editarBloco)} onFechar={() => setEditarBloco(null)} />}
+      {novoBlocoDia && <EditarBloco novo={novoBlocoDia} onFechar={() => setNovoBlocoDia(null)} />}
     </>
   )
 }
@@ -401,8 +410,10 @@ function LinhaDoTempo({ data, doDia }) {
 
 const paraMin = (v) => { const [h, m] = (v || '0:0').split(':').map(Number); return h * 60 + m }
 
-export function EditarBloco({ b, onFechar }) {
+export function EditarBloco({ b: b0, onFechar, novo }) {
   const { lista, lote, remover, um, mudar } = useStore()
+  // Bloco novo (só deste dia): o mesmo formulário, e ao salvar ele é criado.
+  const b = b0 || (novo ? { id: novoId(), nome: 'Novo bloco', area: 'neutro', projetoId: '', data: novo.data, inicio: novo.inicio, fim: novo.fim, tarefas: [], pomodoro: false } : null)
   const [f, setF] = useState(() => b ? { nome: b.nome, area: b.area || '', projetoId: b.projetoId || '', inicio: hhmm(b.inicio), fim: hhmm(b.fim), tarefas: b.tarefas || [], pomodoro: usaPomodoro(b) } : null)
   const [conf, setConf] = useState(false)
   if (!b || !f) return null
@@ -416,7 +427,8 @@ export function EditarBloco({ b, onFechar }) {
   const alterna = (id) => set('tarefas', f.tarefas.includes(id) ? f.tarefas.filter((x) => x !== id) : [...f.tarefas, id])
   function salvar() {
     const i = paraMin(f.inicio), e = Math.max(paraMin(f.fim), i + 15)
-    const ops = [{ op: 'mudar', tipo: 'bloco', id: b.id, dados: { nome: f.nome.trim() || 'Bloco', area: f.area || null, projetoId: f.projetoId || '', inicio: i, fim: e, tarefas: f.tarefas, pomodoro: !!f.pomodoro } }]
+    const dados = { nome: f.nome.trim() || 'Bloco', area: f.area || null, projetoId: f.projetoId || '', inicio: i, fim: e, tarefas: f.tarefas, pomodoro: !!f.pomodoro }
+    const ops = [novo ? { op: 'criar', tipo: 'bloco', id: b.id, dados: { ...dados, data: b.data, feito: false } } : { op: 'mudar', tipo: 'bloco', id: b.id, dados }]
     for (const id of f.tarefas) {
       const t = tarefas.find((x) => x.id === id)
       if (t && !t.recorrencia && t.data !== b.data) ops.push({ op: 'mudar', tipo: 'tarefa', id, dados: { data: b.data, semana: null, entrada: false } })
@@ -435,7 +447,7 @@ export function EditarBloco({ b, onFechar }) {
   )
   if (conf) return <Confirmar texto={`Tirar “${b.nome}” só deste dia (${curto(b.data)})? O DRD continua igual, e as tarefas deste bloco ficam no dia, sem horário.`} sim="Tirar deste dia" onSim={() => { remover('bloco', b.id); onFechar() }} onNao={() => setConf(false)} />
   return (
-    <Sheet titulo={'Bloco · ' + curto(b.data)} onFechar={onFechar}>
+    <Sheet titulo={(novo ? 'Novo bloco · ' : 'Bloco · ') + curto(b.data)} onFechar={onFechar}>
       <div className="field"><label htmlFor="eb-n">Nome</label><input type="text" id="eb-n" value={f.nome} onChange={(e) => set('nome', e.target.value)} /></div>
       <div className="field"><label htmlFor="eb-o">Projeto ou área</label>
         <OpcoesBloco id="eb-o" valor={valorBloco(f)} onChange={(v) => setF((x) => ({ ...x, ...lerValorBloco(v, um, x.nome) }))} />
@@ -451,8 +463,9 @@ export function EditarBloco({ b, onFechar }) {
         {soltas.length > 0 && <><span className="sub" style={{ marginTop: 10 }}>Tarefas sem dia (entram neste dia ao marcar)</span>{soltas.map(item)}</>}
         {!doDia.length && !soltas.length && <span className="small muted">Nenhuma tarefa para escolher. Crie tarefas com “Planejar depois”.</span>}
       </div>
+      {novo ? <div className="navrow"><button className="btn" onClick={onFechar}>Cancelar</button><button className="btn pri" onClick={salvar}>Criar bloco</button></div> : <>
       <div className="navrow"><button className="btn danger" onClick={() => setConf(true)}><Ico n="trash" /> Tirar deste dia</button><button className="btn pri" onClick={salvar}>Salvar</button></div>
-      <button className="btn" style={{ width: '100%', justifyContent: 'center', marginTop: 10 }} onClick={() => { mudar('bloco', b.id, { pulado: !b.pulado }); onFechar() }}>{b.pulado ? 'Desfazer “não fiz hoje”' : 'Não fiz hoje (fica registrado, recolhido)'}</button>
+      <button className="btn" style={{ width: '100%', justifyContent: 'center', marginTop: 10 }} onClick={() => { mudar('bloco', b.id, { pulado: !b.pulado }); onFechar() }}>{b.pulado ? 'Desfazer “não fiz hoje”' : 'Não fiz hoje (fica registrado, recolhido)'}</button></>}
     </Sheet>
   )
 }

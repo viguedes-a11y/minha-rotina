@@ -119,7 +119,7 @@ export function Numeros({ data }) {
 }
 
 /* ---------------- pomodoros do dia ---------------- */
-export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroes, onAbrirTarefa }) {
+export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroes, onAbrirTarefa, onNovoBloco }) {
   const { um, mudar, lista, lote, toast } = useStore()
   const { blocos, slots, todosSlots } = usePomodorosDoDia(data)
   const [mover, setMover] = useState(null)
@@ -172,6 +172,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
       Nenhum bloco neste dia. Aplique um DRD para ter os pomodoros {RITMO.trab}/{RITMO.pausa}.
       <div className="row-actions" style={{ justifyContent: 'center' }}>
         {padroes.map((p) => <button key={p.id} className="btn sm pri" onClick={() => onAplicar(p)}>Usar “{p.nome}”</button>)}
+        <button className="btn sm" onClick={onNovoBloco}><Ico n="plus" /> Bloco</button>
         <a className="btn sm" href="#padroes">Editar DRD</a>
       </div>
     </div>
@@ -257,8 +258,9 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
           {soltas.map((t) => <LinhaAgenda key={t.id} t={t} data={data} onAbrir={onAbrirTarefa} onMover={() => setMover(t)} rotulo="pôr num horário" />)}
         </div>
       )}
+      <button className="ag-novo-bloco" onClick={onNovoBloco}><Ico n="plus" s={14} /> Bloco neste dia</button>
       <div className="row-actions" style={{ justifyContent: 'space-between' }}>
-        <span className="small muted">Toque em “+ tarefa” para pôr algo num horário; ⇄ muda de horário. Pomodoros: lápis do bloco.</span>
+        <span className="small muted">Lápis do bloco: mudar nome, projeto, horário e pomodoros.</span>
         {padroes.length > 0 && <button className="tlink small" style={{ textDecoration: 'underline' }} onClick={() => setRefazer(padroes[0])}>Atualizar pelo DRD</button>}
       </div>
       {encaixar && <Encaixar livre={encaixar} data={data} onFechar={() => setEncaixar(null)} />}

@@ -83,6 +83,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-12-03 | Planejado ≠ executado: o timer não preenche mais pomodoros sozinho. Uma sessão só conta para um pomodoro se começou durante ele e com a tarefa planejada (ou com ele vazio); fora disso fica como “⏱ fez …” no horário em que realmente aconteceu (hora de início da sessão, não a hora em que o app foi reaberto). “Mais um foco” só segue para o próximo pomodoro se ele for agora | Pedido da usuária (tarefas aparecendo em blocos/horários errados) |
 | 2026-12-03 | Bloco “Não fiz hoje” (lápis do bloco): fica recolhido e riscado na Agenda (com desfazer), seus pomodoros saem das contas do dia; “Tirar deste dia” continua para apagar. ▶ também nas tarefas da Agenda (linhas dos blocos e tarefas dos pomodoros); no pomodoro de agora, o foco conta para ele | Pedido da usuária |
 | 2026-12-03 | “Não fiz” também por pomodoro (lápis do horário): o horário fica riscado com desfazer e sai das contas do bloco e do dia (`pomos[i].pulado`) | Pedido da usuária |
+| 2026-12-03 | Agenda de Hoje: “+ Bloco neste dia” no fim da lista (e quando o dia está vazio) abre o mesmo formulário do bloco (nome, projeto, horário, pomodoros, tarefas) e cria um bloco só para aquele dia, sem mudar o DRD; o lápis do bloco continua para mudar | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto
