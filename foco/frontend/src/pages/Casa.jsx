@@ -19,8 +19,6 @@ export function useComodos() {
 export default function Casa() {
   const { lista, um, criar, mudar } = useStore()
   const comodos = useComodos()
-  const [comodo, setComodo] = useState('Todos')
-  const [tipo, setTipo] = useState('todos')
   const [novo, setNovo] = useState(null)
   const [editando, setEditando] = useState(null)
   const [verFeitos, setVerFeitos] = useState(false)
@@ -28,41 +26,20 @@ export default function Casa() {
   const [novoComodo, setNovoComodo] = useState('')
   const itens = lista('tarefa').filter((t) => t.comodo)
   const abertos = itens.filter((t) => t.recorrencia || !t.feita)
-  const filtra = (t) => (comodo === 'Todos' || t.comodo === comodo) && (tipo === 'todos' || t.tipoCasa === tipo)
-  const visiveis = abertos.filter(filtra)
-  const feitos = itens.filter((t) => !t.recorrencia && t.feita).filter(filtra)
-  const conta = (c) => abertos.filter((t) => t.comodo === c).length
+  const feitos = itens.filter((t) => !t.recorrencia && t.feita)
   const salvarComodos = (l) => (um('config', 'comodos') ? mudar('config', 'comodos', { lista: l }) : criar('config', { id: 'comodos', lista: l }))
-  const grupos = comodo === 'Todos' ? comodos.filter((c) => visiveis.some((t) => t.comodo === c)) : [comodo]
   const linha = (t) => <TaskRow key={t.id} t={t} data={t.data || hoje()} mostrarAtraso onAbrir={setEditando} extra={<span className={'tag-casa ' + (t.tipoCasa || '')}>{NOME_TIPO[t.tipoCasa] || 'Casa'}</span>} />
+
+  // Cuidados com a casa: uma lista só, na ordem dos cômodos (o cômodo aparece em cada item).
+  const ordemC = (t) => { const k = comodos.indexOf(t.comodo); return k < 0 ? 999 : k }
+  const lista1 = [...abertos].sort((a, b) => ordemC(a) - ordemC(b) || (a.titulo || '').localeCompare(b.titulo || ''))
 
   return (
     <>
       <RotinaCasa onAbrir={setEditando} />
-      <h2>Por cômodo</h2>
-      <div className="chips comodos">
-        <button className="chip" aria-pressed={comodo === 'Todos'} onClick={() => setComodo('Todos')}>Todos <span className="small muted">{abertos.length}</span></button>
-        {comodos.map((c) => <button key={c} className="chip" aria-pressed={comodo === c} onClick={() => setComodo(c)}>{c} {conta(c) > 0 && <span className="small muted">{conta(c)}</span>}</button>)}
-      </div>
-      <div className="toolbar" style={{ justifyContent: 'space-between' }}>
-        <div className="chips">
-          <button className="chip" aria-pressed={tipo === 'todos'} onClick={() => setTipo('todos')}>Tudo</button>
-          {TIPOS_CASA.map(([k, l]) => <button key={k} className="chip" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{l}</button>)}
-        </div>
-        <button className="btn sm pri" onClick={() => setNovo({ comodo: comodo === 'Todos' ? comodos[0] : comodo, tipoCasa: tipo === 'todos' ? 'cuidado' : tipo })}><Ico n="plus" /> Item</button>
-      </div>
-
-      {grupos.map((c) => {
-        const its = visiveis.filter((t) => t.comodo === c)
-        return (
-          <div key={c}>
-            <h2>{c} <span className="aux">{its.length}{its.some((t) => t.estimativa) ? ' · ~' + fmtMin(its.reduce((n, t) => n + (+t.estimativa || 0), 0)) : ''}</span></h2>
-            {its.length ? <div className="listcard"><ul className="tasks">{its.map(linha)}</ul></div>
-              : <div className="vazio">Nada anotado para {c.toLowerCase()}.<button className="btn sm" onClick={() => setNovo({ comodo: c, tipoCasa: tipo === 'todos' ? 'cuidado' : tipo })}><Ico n="plus" /> Anotar</button></div>}
-          </div>
-        )
-      })}
-      {comodo === 'Todos' && !visiveis.length && <div className="vazio" style={{ marginTop: 14 }}>Nada pendente na casa{tipo !== 'todos' ? ' nesse tipo' : ''}. Toque em “+ Item” para anotar o que precisa fazer.</div>}
+      <h2>Cuidados com a casa <span className="aux" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{lista1.length > 0 && <span>{lista1.length}{lista1.some((t) => t.estimativa) ? ' · ~' + fmtMin(lista1.reduce((n, t) => n + (+t.estimativa || 0), 0)) : ''}</span>}<button className="iconbtn" style={{ width: 26, height: 26 }} onClick={() => setNovo({ comodo: comodos[0], tipoCasa: 'cuidado' })} aria-label="Novo cuidado com a casa" title="Novo item"><Ico n="plus" s={14} /></button></span></h2>
+      {lista1.length ? <div className="listcard"><ul className="tasks">{lista1.map(linha)}</ul></div>
+        : <p className="small muted">Cuidados, pequenas reformas e organização. Toque no + e escolha o cômodo.</p>}
 
       <div className="row-actions" style={{ marginTop: 18 }}>
         {feitos.length > 0 && <button className="btn sm" onClick={() => setVerFeitos(!verFeitos)}>{verFeitos ? 'Esconder' : 'Ver'} feitos ({feitos.length})</button>}
