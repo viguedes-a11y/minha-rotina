@@ -84,7 +84,7 @@ export default function Casa() {
       <p className="small muted" style={{ marginTop: 18 }}>Os itens da casa também aparecem em Semana › Blocos › A planejar, para você colocar num dia. Tarefas rápidas de 10 min ficam em <a href="#pausas">Tarefas de 10 min</a>.</p>
 
       {novo && <NovoItem padrao={novo} comodos={comodos} onFechar={() => setNovo(null)} />}
-      {editando && <EditarTarefa t={editando} onFechar={() => setEditando(null)} />}
+      {editando && <EditarTarefa t={editando} comodos={comodos} tiposCasa={TIPOS_CASA} onFechar={() => setEditando(null)} />}
     </>
   )
 }
@@ -164,7 +164,7 @@ function NovoItem({ padrao, comodos, onFechar }) {
         <div className="field"><label>Tipo</label><div className="chips">{TIPOS_CASA.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={tipoCasa === k} onClick={() => setTipoCasa(k)}>{l}</button>)}</div></div>
         <div className="field"><label>Quanto tempo vai levar?</label><Estimativa valor={est} onChange={setEst} /></div>
         <div className="field"><label>Quando</label><div className="chips">{[['planejar', 'Planejar depois'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Esta semana']].map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={quando === k} onClick={() => setQuando(k)}>{l}</button>)}</div></div>
-        <p className="small muted">Para repetir (ex.: limpar a geladeira todo mês), salve e depois abra o item.</p>
+        <p className="small muted">O que se repete (ex.: regar as plantas) fica na Rotina da casa, no alto da página.</p>
         <div className="navrow"><span /><button className="btn pri" type="submit">Anotar</button></div>
       </form>
     </Sheet>

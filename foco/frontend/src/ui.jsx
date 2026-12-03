@@ -480,20 +480,23 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
   )
 }
 
-export function EditarTarefa({ t, onFechar }) {
+export function EditarTarefa({ t, onFechar, comodos, tiposCasa }) {
+  // Itens da Casa: escolhem cômodo e tipo; não têm projeto nem repetição (repetir fica na Rotina da casa).
+  const ehCasa = !!t.comodo && !t.rotinaCasa
+  const semProjeto = ehCasa || !!t.rotinaCasa
   const { mudar, remover } = useStore()
   const [f, setF] = useState(() => ({
     titulo: t.titulo || '', projetoId: t.projetoId || '', data: t.data || '', descricao: t.descricao ?? t.notas ?? '',
     prioridade: !!t.prioridade, subtarefas: t.subtarefas || [], estimativa: t.estimativa || 0, fotos: t.fotos || [],
     outrosProjetos: t.outrosProjetos || [], prio: t.prio || 0, prazo: t.prazo || '',
-    rec: t.recorrencia || null,
+    rec: t.recorrencia || null, comodo: t.comodo || '', tipoCasa: t.tipoCasa || 'cuidado',
   }))
   const [repetir, setRepetir] = useState(false)
   const [conf, setConf] = useState(false)
   const [colocar, setColocar] = useState(false)
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
   function patch() {
-    const p = { titulo: f.titulo.trim() || t.titulo, projetoId: f.projetoId, outrosProjetos: f.projetoId ? f.outrosProjetos.filter((x) => x !== f.projetoId) : [], prio: f.prio || 0, prazo: f.prazo || '', descricao: f.descricao, prioridade: f.prioridade, subtarefas: f.subtarefas, estimativa: f.estimativa || 0, fotos: f.fotos }
+    const p = { ...(ehCasa ? { comodo: f.comodo, tipoCasa: f.tipoCasa } : {}), titulo: f.titulo.trim() || t.titulo, projetoId: f.projetoId, outrosProjetos: f.projetoId ? f.outrosProjetos.filter((x) => x !== f.projetoId) : [], prio: f.prio || 0, prazo: f.prazo || '', descricao: f.descricao, prioridade: f.prioridade, subtarefas: f.subtarefas, estimativa: f.estimativa || 0, fotos: f.fotos }
     if (!f.rec) {
       Object.assign(p, { recorrencia: null, data: f.data || null })
       if (f.data) Object.assign(p, { semana: null, entrada: false })
@@ -506,7 +509,7 @@ export function EditarTarefa({ t, onFechar }) {
   if (conf) return <Confirmar texto={`Excluir “${t.titulo}”?`} onSim={() => { remover('tarefa', t.id); onFechar() }} onNao={() => setConf(false)} />
   if (colocar) return <ColocarNoDia t={{ ...t, ...patch() }} onFechar={onFechar} />
   return (
-    <Sheet titulo="Tarefa" onFechar={onFechar}>
+    <Sheet titulo={ehCasa ? 'Casa' : t.rotinaCasa ? 'Rotina da casa' : 'Tarefa'} onFechar={onFechar}>
       <div className="field"><label htmlFor="et-t">Nome</label><input type="text" id="et-t" value={f.titulo} onChange={(e) => set('titulo', e.target.value)} /></div>
       <div className="datas2">
         <div className="field"><label htmlFor="et-dia">{f.rec ? 'Começa em' : 'Dia'}</label><input type="date" id="et-dia" value={f.data || (f.rec ? t.inicio || hoje() : '')} onChange={(e) => set('data', e.target.value)} /></div>
@@ -517,13 +520,17 @@ export function EditarTarefa({ t, onFechar }) {
         {!f.rec && f.data && <button type="button" className="btn sm" onClick={() => set('data', '')}>Tirar do dia</button>}
         {f.prazo && <button type="button" className="btn sm" onClick={() => set('prazo', '')}>Sem prazo</button>}
       </div>
-      <div className="field"><label>Repetir</label>
-        <button type="button" className="quando-btn" onClick={() => setRepetir(true)}><Ico n="repeat" s={15} /><span>{textoRepeticao(f.rec, f.data || t.inicio || hoje())}</span><Ico n="down" s={13} /></button></div>
+      {ehCasa && (comodos || []).length > 0 && <div className="field"><label>Cômodo</label>
+        <div className="chips">{comodos.map((c) => <button key={c} type="button" className="chip" aria-pressed={f.comodo === c} onClick={() => set('comodo', c)}>{c}</button>)}</div></div>}
+      {ehCasa && (tiposCasa || []).length > 0 && <div className="field"><label>Tipo</label>
+        <div className="chips">{tiposCasa.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={f.tipoCasa === k} onClick={() => set('tipoCasa', k)}>{l}</button>)}</div></div>}
+      {!ehCasa && <div className="field"><label>Repetir</label>
+        <button type="button" className="quando-btn" onClick={() => setRepetir(true)}><Ico n="repeat" s={15} /><span>{textoRepeticao(f.rec, f.data || t.inicio || hoje())}</span><Ico n="down" s={13} /></button></div>}
       {repetir && <EscolherRepeticao valor={f.rec} base={f.data || t.inicio || hoje()} onChange={(r) => set('rec', r)} onFechar={() => setRepetir(false)} />}
       <div className="field"><label htmlFor="et-d">Descrição</label><textarea id="et-d" value={f.descricao} onChange={(e) => set('descricao', e.target.value)} placeholder="Detalhes, links, o que for útil" /></div>
       <div className="field"><Topicos lista={f.subtarefas} onChange={(v) => set('subtarefas', v)} /></div>
       <div className="field"><label>Quanto tempo vai levar?</label><Estimativa valor={f.estimativa} onChange={(v) => set('estimativa', v)} /></div>
-      <div className="field"><label htmlFor="et-p">Projeto</label><OpcoesProjeto id="et-p" valor={f.projetoId} onChange={(v) => set('projetoId', v)} /><OutrosProjetos principal={f.projetoId} valor={f.outrosProjetos} onChange={(v) => set('outrosProjetos', v)} /></div>
+      {!semProjeto && <div className="field"><label htmlFor="et-p">Projeto</label><OpcoesProjeto id="et-p" valor={f.projetoId} onChange={(v) => set('projetoId', v)} /><OutrosProjetos principal={f.projetoId} valor={f.outrosProjetos} onChange={(v) => set('outrosProjetos', v)} /></div>}
       <PrioPrazo prio={f.prio} prazo={f.prazo} onPrio={(v) => set('prio', v)} onPrazo={(v) => set('prazo', v)} semPrazo />
       {!f.rec && <label className="chk-sm" style={{ marginBottom: 14 }}><input type="checkbox" checked={f.prioridade} onChange={(e) => set('prioridade', e.target.checked)} /> Prioridade do dia</label>}
       <div className="field"><label>Fotos</label><Fotos lista={f.fotos} onChange={(v) => set('fotos', v)} /></div>

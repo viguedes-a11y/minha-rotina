@@ -92,6 +92,7 @@ Ao decidir algo, mova a pergunta para “Decisões tomadas” com data e motivo.
 | 2026-12-03 | Nas tarefas, dois botões pequenos: ▶ começa o timer com o tempo da tarefa (até 30 min) e o reloginho começa o cronômetro (conta até parar), independente do modo escolhido no timer | Pedido da usuária |
 | 2026-12-03 | Tarefa solta com horário, sem bloco (`tarefa.hora`): aparece na Agenda no horário dela, entre os blocos, com a cor do projeto. Encaixar tarefas num horário livre não cria mais bloco (só intervalos como Descanso criam). No ⇄, “Num horário, sem bloco”. No fim da Agenda, “+ Tarefa solta” e “+ Bloco” | Pedido da usuária (bloco e tarefa “Café da manhã” repetidos) |
 | 2026-12-03 | Seções de Hoje (Recados, Hábitos, Tarefas de 10 min, Refeições, Revisão, Lembrete, Marcos, Últimas sessões, Onde foi seu tempo, Semana, Próximos 6 dias) com uma faixa de foto clarinha atrás do título (opção A da prévia); lápis pequeno troca a foto de cada seção (config `fotos-paginas`, chaves `sec-*`) | Pedido da usuária |
+| 2026-12-03 | Itens da Casa (por cômodo): ao abrir, dá para trocar o cômodo e o tipo; não mostram Repetir nem Projeto. Repetir fica só na Rotina da casa (que também não mostra Projeto) | Pedido da usuária |
 | 2026-11-28 | Construir por etapas; sem código antes de alinhar metodologia, funcionalidades, visual e navegação | Definido pela usuária |
 
 ## Perguntas em aberto
