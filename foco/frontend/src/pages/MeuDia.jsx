@@ -4,6 +4,7 @@ import { Fragment, useState } from 'react'
 import { useStore } from '../store'
 import { acoes, pausaPreferida } from '../timer'
 import { BotaoFocar } from '../foco'
+import { EditarSessao } from '../sessoes'
 import { usePausasDoDia } from './Pausas'
 import { EditarRecado, LinhaRecado, recadosDoDia } from '../recados'
 import { CompromissosDoDia } from '../compromissos'
@@ -11,7 +12,7 @@ import { ContasDoDia } from '../contas'
 import { ColocarNoDia, Confirmar, EditarTarefa, opsTirarDosBlocos, FotoRapida, Ico, OpcoesProjeto, Seg, Sheet, TaskRow, corBloco, corVars, nomeCurto, useTarefa } from '../ui'
 import { DSEM, DSEM3, RITMO, addD, curto, feitaEm, fmtMin, hhmm, hoje, idsDoProjeto, minutosAgora, novoId, pomodorosDoBloco, porPrio, segunda, somaEstimativa, tarefaNoProjeto, tarefasDoDia } from '../util'
 
-const inicioSessao = (s) => { if (!s.criadoEm) return null; const d = new Date(s.criadoEm); return d.getHours() * 60 + d.getMinutes() - (+s.min || 0) }
+const inicioSessao = (s) => { if (s.inicio != null) return s.inicio; if (!s.criadoEm) return null; const d = new Date(s.criadoEm); return d.getHours() * 60 + d.getMinutes() - (+s.min || 0) }
 const somaMin = (ss) => ss.reduce((n, s) => n + (+s.min || 0), 0)
 
 /** Marcar/desmarcar um pomodoro como feito à mão. Feito sem o timer conta 30 min nas tarefas dele
@@ -126,6 +127,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
   const [por, setPor] = useState(null)
   const [refazer, setRefazer] = useState(null)
   const [encaixar, setEncaixar] = useState(null)
+  const [sessao, setSessao] = useState(null)
   const tarefas = lista('tarefa')
   const doDia = tarefasDoDia(tarefas, data).filter((t) => !t.recorrencia)
   const emBloco = new Set(blocos.flatMap((b) => b.tarefas || []))
@@ -211,7 +213,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
               const fb = feitoNoBloco(b, ps); const lst = tarefasDe(b, ps)
               const minDe = (id) => fb.filter((x) => x.tarefaId === id).reduce((m, x) => m + x.min, 0)
               return <>
-                {fb.filter((x) => !lst.some((t) => t.id === x.tarefaId)).map((x) => <div key={x.id} className="ag-feito">⏱ <span className="num">{hhmm(x.ini)}</span> {x.titulo}{x.proj ? <span className="muted"> · {x.proj}</span> : null} · {fmtMin(x.min)}</div>)}
+                {fb.filter((x) => !lst.some((t) => t.id === x.tarefaId)).map((x) => <button type="button" key={x.id} className="ag-feito" onClick={() => setSessao(x.id)} title="Corrigir esta sessão">⏱ <span className="num">{hhmm(x.ini)}</span> {x.titulo}{x.proj ? <span className="muted"> · {x.proj}</span> : null} · {fmtMin(x.min)}</button>)}
                 {lst.map((t) => <LinhaAgenda key={t.id} t={t} data={data} feitoMin={minDe(t.id)} onAbrir={onAbrirTarefa} onMover={() => setMover(t)} />)}
               </>
             })()}
@@ -241,7 +243,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
                       </span>)) : <button className="pm-t1-b" onClick={() => onAbrir(s)}><i>escolher tarefa</i></button>}</span>
                     <button className="iconbtn pm-ed" onClick={() => onAbrir(s)} aria-label={`Trocar ou juntar tarefas às ${hhmm(s.slot.inicio)}`} title="Trocar ou juntar tarefas"><Ico n="pen" s={12} /></button>
                     <span className="pm-p">{s.slot.pausaFim > s.slot.fim ? `${hhmm(s.slot.fim)} · ${s.pausa ? s.pausa.nome : `pausa ${s.slot.pausaFim - s.slot.fim} min`}` : 'fim do bloco'}{agora && <b className="pm-agora"> · {ag.pausaAgora ? 'pausa' : ag.proximo ? 'próximo' : 'agora'}</b>}{minSlot > 0 && <span className="pm-tempo"> · ⏱ {fmtMin(minSlot)}</span>}{pjSlot(b, s) && <span className="pm-proj"> · {nomeCurto(pjSlot(b, s))}</span>}</span>
-                    {outras.map((x) => <span key={x.id} className="pm-fez">⏱ fez {x.titulo}{x.proj ? <span className="muted"> · {x.proj}</span> : null} · {fmtMin(x.min)}</span>)}
+                    {outras.map((x) => <button type="button" key={x.id} className="pm-fez" onClick={() => setSessao(x.id)} title="Corrigir esta sessão">⏱ fez {x.titulo}{x.proj ? <span className="muted"> · {x.proj}</span> : null} · {fmtMin(x.min)}</button>)}
                   </div>
                 </div>
               )
@@ -264,6 +266,7 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
         {padroes.length > 0 && <button className="tlink small" style={{ textDecoration: 'underline' }} onClick={() => setRefazer(padroes[0])}>Atualizar pelo DRD</button>}
       </div>
       {encaixar && <Encaixar livre={encaixar} data={data} onFechar={() => setEncaixar(null)} />}
+      {sessao && um('sessao', sessao) && <EditarSessao s={um('sessao', sessao)} onFechar={() => setSessao(null)} />}
       {mover && <MoverTarefa t={mover} blocos={blocos} onFechar={() => setMover(null)} />}
       {por && <PorNoBloco b={por} data={data} onFechar={() => setPor(null)} />}
       {refazer && <Confirmar texto={`Refazer os blocos deste dia pelo DRD “${refazer.nome}”? As tarefas continuam no dia e voltam para o horário que coincidir.`} sim="Atualizar" onSim={() => { refazerPeloDRD(refazer); setRefazer(null) }} onNao={() => setRefazer(null)} />}
@@ -364,7 +367,8 @@ export function EditarPomodoro({ s, onFechar }) {
 
 /* ---------------- sessões, tempo, semana ---------------- */
 export function UltimasSessoes({ data }) {
-  const { lista } = useStore()
+  const { lista, um } = useStore()
+  const [abrir, setAbrir] = useState(null)
   const tarefas = lista('tarefa')
   const ss = lista('sessao').filter((s) => s.data === data).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')).slice(0, 6)
   return (
@@ -372,8 +376,9 @@ export function UltimasSessoes({ data }) {
       <h2>Últimas sessões</h2>
       {ss.length ? (
         <ul className="log md-sess">{ss.map((s) => { const i = inicioSessao(s); const t = tarefas.find((x) => x.id === s.tarefaId); return (
-          <li key={s.id}><span className="num small muted">{i != null && s.origem === 'foco' ? hhmm(Math.max(0, i)) : '—'}</span><span className="n">{t ? t.titulo : s.nota || 'Foco'}</span><span className="num small muted">{fmtMin(s.min)}</span></li>) })}</ul>
+          <li key={s.id} onClick={() => setAbrir(s.id)} style={{ cursor: 'pointer' }} title="Corrigir esta sessão"><span className="num small muted">{i != null && s.origem === 'foco' ? hhmm(Math.max(0, i)) : '—'}</span><span className="n">{t ? t.titulo : s.nota || 'Foco'}</span><span className="num small muted">{fmtMin(s.min)}</span><Ico n="pen" s={12} /></li>) })}</ul>
       ) : <p className="small muted">Nenhuma sessão ainda{data === hoje() ? ' hoje' : ''}. Os pomodoros terminados aparecem aqui.</p>}
+      {abrir && um('sessao', abrir) && <EditarSessao s={um('sessao', abrir)} onFechar={() => setAbrir(null)} />}
     </>
   )
 }
