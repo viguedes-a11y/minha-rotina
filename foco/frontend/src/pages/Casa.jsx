@@ -146,7 +146,7 @@ function NovoItem({ padrao, comodos, onFechar }) {
     <Sheet titulo="Novo item da casa" onFechar={onFechar}>
       <form onSubmit={salvar}>
         <div className="field"><label htmlFor="ci-t">O que precisa fazer?</label><input type="text" id="ci-t" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: trocar o chuveiro, organizar a sapateira" autoFocus /></div>
-        <div className="field"><label>Cômodo</label><div className="chips">{comodos.map((c) => <button key={c} type="button" className="chip" aria-pressed={comodo === c} onClick={() => setComodo(c)}>{c}</button>)}</div></div>
+        <div className="field"><label htmlFor="ci-c">Cômodo</label><select id="ci-c" value={comodo} onChange={(e) => setComodo(e.target.value)}>{comodos.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
         <div className="field"><label>Quanto tempo vai levar?</label><Estimativa valor={est} onChange={setEst} /></div>
         <div className="field"><label>Quando</label><div className="chips">{[['planejar', 'Planejar depois'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Esta semana']].map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={quando === k} onClick={() => setQuando(k)}>{l}</button>)}</div></div>
         <p className="small muted">O que se repete (ex.: regar as plantas) fica na Rotina da casa, no alto da página.</p>

@@ -520,8 +520,8 @@ export function EditarTarefa({ t, onFechar, comodos, tiposCasa }) {
         {!f.rec && f.data && <button type="button" className="btn sm" onClick={() => set('data', '')}>Tirar do dia</button>}
         {f.prazo && <button type="button" className="btn sm" onClick={() => set('prazo', '')}>Sem prazo</button>}
       </div>
-      {ehCasa && (comodos || []).length > 0 && <div className="field"><label>Cômodo</label>
-        <div className="chips">{comodos.map((c) => <button key={c} type="button" className="chip" aria-pressed={f.comodo === c} onClick={() => set('comodo', c)}>{c}</button>)}</div></div>}
+      {ehCasa && (comodos || []).length > 0 && <div className="field"><label htmlFor="et-c">Cômodo</label>
+        <select id="et-c" value={f.comodo} onChange={(e) => set('comodo', e.target.value)}>{(comodos.includes(f.comodo) ? comodos : [f.comodo, ...comodos]).filter(Boolean).map((c) => <option key={c} value={c}>{c}</option>)}</select></div>}
       {ehCasa && (tiposCasa || []).length > 0 && <div className="field"><label>Tipo</label>
         <div className="chips">{tiposCasa.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={f.tipoCasa === k} onClick={() => set('tipoCasa', k)}>{l}</button>)}</div></div>}
       {!ehCasa && <div className="field"><label>Repetir</label>
