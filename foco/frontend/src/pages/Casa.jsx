@@ -28,7 +28,7 @@ export default function Casa() {
   const abertos = itens.filter((t) => t.recorrencia || !t.feita)
   const feitos = itens.filter((t) => !t.recorrencia && t.feita)
   const salvarComodos = (l) => (um('config', 'comodos') ? mudar('config', 'comodos', { lista: l }) : criar('config', { id: 'comodos', lista: l }))
-  const linha = (t) => <TaskRow key={t.id} t={t} data={t.data || hoje()} mostrarAtraso semTag onAbrir={setEditando} extra={<span className={'tag-casa ' + (t.tipoCasa || '')}>{NOME_TIPO[t.tipoCasa] || 'Casa'}</span>} />
+  const linha = (t) => <TaskRow key={t.id} t={t} data={t.data || hoje()} mostrarAtraso semTag onAbrir={setEditando} />
 
   // Cuidados com a casa: uma lista só, na ordem dos cômodos (o cômodo aparece em cada item).
   const ordemC = (t) => { const k = comodos.indexOf(t.comodo); return k < 0 ? 999 : k }
@@ -70,7 +70,7 @@ export default function Casa() {
       <p className="small muted" style={{ marginTop: 18 }}>Os itens da casa também aparecem em Semana › Blocos › A planejar, para você colocar num dia. Tarefas rápidas de 10 min ficam em <a href="#pausas">Tarefas de 10 min</a>.</p>
 
       {novo && <NovoItem padrao={novo} comodos={comodos} onFechar={() => setNovo(null)} />}
-      {editando && <EditarTarefa t={editando} comodos={comodos} tiposCasa={TIPOS_CASA} onFechar={() => setEditando(null)} />}
+      {editando && <EditarTarefa t={editando} comodos={comodos} onFechar={() => setEditando(null)} />}
     </>
   )
 }
@@ -147,7 +147,6 @@ function NovoItem({ padrao, comodos, onFechar }) {
       <form onSubmit={salvar}>
         <div className="field"><label htmlFor="ci-t">O que precisa fazer?</label><input type="text" id="ci-t" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: trocar o chuveiro, organizar a sapateira" autoFocus /></div>
         <div className="field"><label>Cômodo</label><div className="chips">{comodos.map((c) => <button key={c} type="button" className="chip" aria-pressed={comodo === c} onClick={() => setComodo(c)}>{c}</button>)}</div></div>
-        <div className="field"><label>Tipo</label><div className="chips">{TIPOS_CASA.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={tipoCasa === k} onClick={() => setTipoCasa(k)}>{l}</button>)}</div></div>
         <div className="field"><label>Quanto tempo vai levar?</label><Estimativa valor={est} onChange={setEst} /></div>
         <div className="field"><label>Quando</label><div className="chips">{[['planejar', 'Planejar depois'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Esta semana']].map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={quando === k} onClick={() => setQuando(k)}>{l}</button>)}</div></div>
         <p className="small muted">O que se repete (ex.: regar as plantas) fica na Rotina da casa, no alto da página.</p>
