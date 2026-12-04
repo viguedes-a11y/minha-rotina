@@ -176,6 +176,13 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
     <CompromissosDoDia data={data} />
       <ContasDoDia data={data} />
     <Atrasadas data={data} blocos={blocos} onAbrirTarefa={onAbrirTarefa} />
+    {comHora.map(linhaSolta)}
+    {soltas.length > 0 && (
+      <div className="pm-bloco sem-projeto ag-solto" style={{ marginBottom: 12 }}>
+        <div className="pm-cab"><b>{comHora.length ? 'Sem horário' : 'Tarefas do dia'}</b><span className="small muted" style={{ marginLeft: 'auto' }}>{soltas.length}</span></div>
+        {soltas.map((t) => <LinhaAgenda key={t.id} t={t} data={data} onAbrir={onAbrirTarefa} onMover={() => setMover(t)} rotulo="pôr num horário" />)}
+      </div>
+    )}
     <div className="vazio">
       Nenhum bloco neste dia. Aplique um DRD para ter os pomodoros {RITMO.trab}/{RITMO.pausa}.
       <div className="row-actions" style={{ justifyContent: 'center' }}>
@@ -184,6 +191,9 @@ export function ListaPomodoros({ data, onAbrir, onEditarBloco, onAplicar, padroe
         <a className="btn sm" href="#padroes">Editar DRD</a>
       </div>
     </div>
+    <button className="ag-novo-bloco" onClick={() => setNovaSolta(true)}><Ico n="plus" s={14} /> Tarefa solta</button>
+    {mover && <MoverTarefa t={mover} blocos={blocos} onFechar={() => setMover(null)} />}
+    {novaSolta && <NovaTarefa onFechar={() => setNovaSolta(false)} padrao={{ quando: data === hoje() ? 'hoje' : 'data', data }} />}
     </>
   )
   return (
