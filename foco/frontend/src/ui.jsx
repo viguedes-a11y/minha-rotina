@@ -574,9 +574,17 @@ export function ColocarNoDia({ t, onFechar, semanaInicial, blocoPadrao, titulo =
   const dias = Array.from({ length: 7 }, (_, i) => addD(seg, i))
   const doDia = (d) => tarefasDoDia(tarefas, d).filter((x) => x.id !== t.id)
   const blocosDia = dia ? blocos.filter((b) => b.data === dia).sort((a, b) => a.inicio - b.inicio) : []
+  // Tarefa que já existe: tocar no dia já a muda para ele (sem horário); escolher um bloco é opcional.
+  function escolherDia(d) {
+    setDia(d); setNovo(null)
+    if (!t.id || d === t.data) return
+    lote([{ op: 'mudar', tipo: 'tarefa', id: t.id, dados: { data: d, hora: null, semana: null, entrada: false } }, ...opsTirarDosBlocos(blocos, t.id)])
+    toast('Movida para ' + DSEM3[new Date(d + 'T12:00').getDay()].toLowerCase() + ' ' + curto(d) + '. Se quiser, escolha um bloco.')
+    if (aoColocar) aoColocar(d)
+  }
   function colocar(blocoId, blocoNovo) {
     const tid = t.id || novoId()
-    const ops = [t.id ? { op: 'mudar', tipo: 'tarefa', id: tid, dados: { ...t, data: dia, semana: null, entrada: false } }
+    const ops = [t.id ? { op: 'mudar', tipo: 'tarefa', id: tid, dados: { ...t, data: dia, hora: null, semana: null, entrada: false } }
       : { op: 'criar', tipo: 'tarefa', id: tid, dados: { ...t, data: dia, semana: null, entrada: false } }]
     if (blocoNovo) ops.push({ op: 'criar', tipo: 'bloco', id: novoId(), dados: { ...blocoNovo, data: dia, tarefas: [tid], feito: false } })
     for (const b of blocos) if (b.id === blocoId && !(b.tarefas || []).includes(tid)) ops.push({ op: 'mudar', tipo: 'bloco', id: b.id, dados: { tarefas: [...(b.tarefas || []), tid] } })
@@ -609,7 +617,7 @@ export function ColocarNoDia({ t, onFechar, semanaInicial, blocoPadrao, titulo =
       </div>
       <div className="diasel">
         {dias.map((d) => { const ts = doDia(d); const min = somaEstimativa(ts); return (
-          <button key={d} className="diaopt" aria-pressed={dia === d} onClick={() => { setDia(d); setNovo(null) }}>
+          <button key={d} className="diaopt" aria-pressed={dia === d} onClick={() => escolherDia(d)}>
             <b>{DSEM3[new Date(d + 'T12:00').getDay()]} {new Date(d + 'T12:00').getDate()}</b>
             <span>{ts.length} tarefa{ts.length === 1 ? '' : 's'}{min ? ` · ${fmtMin(min)}` : ''}</span>
           </button>) })}
@@ -636,7 +644,6 @@ export function ColocarNoDia({ t, onFechar, semanaInicial, blocoPadrao, titulo =
               <div className="navrow"><button type="button" className="btn" onClick={() => setNovo(null)}>Cancelar</button><button type="submit" className="btn pri">Criar e colocar</button></div>
             </form>
           )}
-          <button className="btn" onClick={() => colocar(null)}>Só no dia, sem bloco</button>
         </div>
         {!blocosDia.length && !novo && <p className="small muted">Este dia ainda não tem blocos. Crie um aqui ou aplique um DRD em Semana › Blocos.</p>}
       </>}
