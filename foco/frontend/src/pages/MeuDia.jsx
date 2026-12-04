@@ -613,8 +613,8 @@ function MoverTarefa({ t, blocos, onFechar }) {
     toast('“' + t.titulo + '” sem data · fica ' + (pj ? 'em ' + nomeCurto(pj) : 'nas tarefas a planejar') + ', aguardando')
     onFechar()
   }
-  if (outroDia) return <ColocarNoDia t={tc} titulo="Mudar de dia" onFechar={onFechar} />
   const [horaSolta, setHoraSolta] = useState(tc.hora != null && tc.hora !== '' ? hhmm(tc.hora) : '')
+  if (outroDia) return <ColocarNoDia t={tc} titulo="Mudar de dia" onFechar={onFechar} />
   function soHorario(e) {
     e.preventDefault()
     if (!horaSolta) return
