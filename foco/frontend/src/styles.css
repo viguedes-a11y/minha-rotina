@@ -1366,3 +1366,4 @@ body:has(.sheet-bg) .toast-linha{top:calc(env(safe-area-inset-top,0px) + 10px);b
 .casa-comodo{margin-bottom:12px}
 .casa-comodo-cab{display:flex;align-items:center;gap:8px;margin:4px 4px 6px}
 .casa-comodo-cab b{font-family:var(--serif);font-size:19px;font-weight:500}
+.est-sel{display:flex;gap:8px;align-items:center}.est-sel select{flex:1;min-width:0}.est-sel input{width:90px;font-size:16px}

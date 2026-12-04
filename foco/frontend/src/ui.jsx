@@ -287,15 +287,20 @@ export function OpcoesProjeto({ valor, onChange, id }) {
 }
 
 const QUANDO = [['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Esta semana'], ['data', 'Escolher dia'], ['planejar', 'Planejar depois'], ['entrada', 'Caixa de entrada']]
-const ESTIMATIVAS = [15, 30, 45, 60, 90, 120, 180, 240]
+const ESTIMATIVAS = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240]
 
 export function Estimativa({ valor, onChange }) {
-  const [livre, setLivre] = useState(!!valor && !ESTIMATIVAS.includes(+valor))
+  // Caixa de seleção: sem tempo, os tempos mais comuns e “outro” (digitar os minutos).
+  const v = +valor || 0
+  const [livre, setLivre] = useState(!!v && !ESTIMATIVAS.includes(v))
   return (
-    <div className="chips">
-      {ESTIMATIVAS.map((m) => <button type="button" key={m} className="chip" aria-pressed={+valor === m} onClick={() => { setLivre(false); onChange(+valor === m ? 0 : m) }}>{fmtMin(m)}</button>)}
-      <button type="button" className="chip" aria-pressed={livre} onClick={() => setLivre(true)}>Outro</button>
-      {livre && <input type="number" min="5" step="5" value={valor || ''} onChange={(e) => onChange(+e.target.value)} aria-label="Minutos" placeholder="min" style={{ width: 90 }} />}
+    <div className="est-sel">
+      <select value={livre ? 'outro' : String(v)} onChange={(e) => { const x = e.target.value; if (x === 'outro') { setLivre(true) } else { setLivre(false); onChange(+x) } }} aria-label="Quanto tempo vai levar">
+        <option value="0">Sem tempo definido</option>
+        {ESTIMATIVAS.map((m) => <option key={m} value={m}>{fmtMin(m)}</option>)}
+        <option value="outro">Outro…</option>
+      </select>
+      {livre && <input type="number" inputMode="numeric" min="5" step="5" value={v || ''} onChange={(e) => onChange(+e.target.value)} aria-label="Minutos" placeholder="min" autoFocus />}
     </div>
   )
 }
