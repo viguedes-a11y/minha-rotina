@@ -35,7 +35,7 @@ export function recadosDoDia(todos, data) {
 const dataDe = (quando, data) => (quando === 'hoje' ? hoje() : quando === 'amanha' ? addD(hoje(), 1) : quando === 'data' ? data : '')
 
 /** Formulário de anotar um recado (no +, na página e na caixa de entrada). */
-export function FormRecado({ onFeito, padrao = {}, botao = 'Anotar recado', autoFocus = true }) {
+export function FormRecado({ onFeito, padrao = {}, botao = 'Anotar', autoFocus = true }) {
   const { criar, toast } = useStore()
   const [texto, setTexto] = useState(padrao.texto || '')
   const [tipo, setTipo] = useState(padrao.tipo || 'resolver')
@@ -46,10 +46,10 @@ export function FormRecado({ onFeito, padrao = {}, botao = 'Anotar recado', auto
   function salvar(e) {
     e.preventDefault()
     const t = texto.trim()
-    if (!t) { toast('Escreva o recado.'); return }
+    if (!t) { toast('Escreva o que precisa.'); return }
     criar('recado', { texto: t, tipo, data: dataDe(quando, data), onde: tipo === 'comprar' ? onde.trim() : '', notas: padrao.notas || '', fotos, feito: false, criadoEm: new Date().toISOString() })
     setFotos([])
-    toast('Recado anotado' + (quando === 'hoje' ? ' para hoje' : quando === 'amanha' ? ' para amanhã' : quando === 'data' ? ' para ' + curto(data) : ''))
+    toast('Anotado na Entrada' + (quando === 'hoje' ? ' para hoje' : quando === 'amanha' ? ' para amanhã' : quando === 'data' ? ' para ' + curto(data) : ''))
     setTexto(''); setOnde('')
     if (onFeito) onFeito()
   }
@@ -60,7 +60,7 @@ export function FormRecado({ onFeito, padrao = {}, botao = 'Anotar recado', auto
       <div className="field"><label>Tipo</label><div className="chips">{TIPOS_RECADO.map(([k, l]) => <button type="button" key={k} className="chip" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{l}</button>)}</div></div>
       {tipo === 'comprar' && <div className="field"><label htmlFor="rc-o">Onde comprar? <span className="small muted" style={{ fontWeight: 400 }}>(opcional)</span></label><input type="text" id="rc-o" value={onde} onChange={(e) => setOnde(e.target.value)} placeholder="Ex.: farmácia, papelaria, internet" /></div>}
       <div className="field"><label>Quando</label><div className="chips">{QUANDO_R.map(([k, l]) => <button type="button" key={k} className="chip" aria-pressed={quando === k} onClick={() => setQuando(k)}>{l}</button>)}</div>
-        {quando === 'data' && <input type="date" value={data} onChange={(e) => setData(e.target.value)} style={{ marginTop: 8, maxWidth: 200 }} aria-label="Dia do recado" />}</div>
+        {quando === 'data' && <input type="date" value={data} onChange={(e) => setData(e.target.value)} style={{ marginTop: 8, maxWidth: 200 }} aria-label="Dia" />}</div>
       <div className="field"><label>Foto <span className="small muted" style={{ fontWeight: 400 }}>(ex.: QR code da devolução)</span></label><Fotos lista={fotos} onChange={setFotos} /></div>
       <div className="navrow"><span /><button className="btn pri" type="submit"><Ico n="plus" /> {botao}</button></div>
     </form>
@@ -79,7 +79,7 @@ const rotuloData = (d) => {
 export function LinhaRecado({ r, onAbrir, semData }) {
   const { mudar, toast } = useStore()
   const [ver, setVer] = useState(null)
-  const alternar = () => { mudar('recado', r.id, r.feito ? { feito: false, feitoEm: '' } : { feito: true, feitoEm: new Date().toISOString() }); if (!r.feito) toast('“' + r.texto + '” feito · fica em Recados › feitos') }
+  const alternar = () => { mudar('recado', r.id, r.feito ? { feito: false, feitoEm: '' } : { feito: true, feitoEm: new Date().toISOString() }); if (!r.feito) toast('“' + r.texto + '” feito · fica na Entrada › feitos') }
   return (
     <li className={'recado' + (r.feito ? ' feito' : '')}>
       <button className={`rchk ${r.feito ? 'v2' : ''}`} onClick={alternar} aria-label={(r.feito ? 'Reabrir: ' : 'Feito: ') + r.texto}>{r.feito && <Ico n="check" s={11} />}</button>
@@ -87,7 +87,7 @@ export function LinhaRecado({ r, onAbrir, semData }) {
         <span className="rc-n">{r.texto}</span>
         <span className="rc-m"><span className={'rc-tipo ' + (r.tipo || 'resolver')}>{NOME_TIPO[r.tipo] || 'Resolver'}</span>{r.onde ? <span>{r.onde}</span> : null}{!semData && r.data ? <span className={r.data < hoje() && !r.feito ? 'rc-atraso' : ''}>{rotuloData(r.data)}</span> : null}</span>
       </button>
-      {(r.fotos || []).length > 0 && <button className="foto-rapida" onClick={() => setVer(r.fotos[0])} aria-label="Ver a foto do recado"><Img src={r.fotos[0]} /></button>}
+      {(r.fotos || []).length > 0 && <button className="foto-rapida" onClick={() => setVer(r.fotos[0])} aria-label="Ver a foto"><Img src={r.fotos[0]} /></button>}
       {ver && <VerFoto src={ver} onFechar={() => setVer(null)} />}
     </li>
   )
@@ -100,7 +100,7 @@ export function EditarRecado({ r, onFechar }) {
   const [virar, setVirar] = useState(false)
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
   if (virar) return <NovaTarefa onFechar={() => { setVirar(false); onFechar() }} padrao={{ titulo: f.texto.trim() || r.texto, descricao: f.notas || '', fotos: f.fotos || [], quando: f.data ? 'data' : 'planejar', data: f.data || undefined, aoCriar: () => remover('recado', r.id) }} />
-  if (conf) return <Confirmar texto={`Excluir o recado “${r.texto}”?`} onSim={() => { remover('recado', r.id); onFechar() }} onNao={() => setConf(false)} />
+  if (conf) return <Confirmar texto={`Excluir “${r.texto}”?`} onSim={() => { remover('recado', r.id); onFechar() }} onNao={() => setConf(false)} />
   return (
     <Sheet titulo="Anotação" onFechar={onFechar}>
       <div className="field"><label htmlFor="er-t">O que precisa fazer?</label><input type="text" id="er-t" value={f.texto} onChange={(e) => set('texto', e.target.value)} /></div>
@@ -135,19 +135,19 @@ export function CartaoRecados({ data }) {
     if (!t) return
     criar('recado', { texto: t, tipo: 'resolver', data, onde: '', notas: '', feito: false, criadoEm: new Date().toISOString() })
     setNovo('')
-    toast('Recado anotado')
+    toast('Anotado na Entrada')
   }
   return (
     <>
-      <SecFoto chave="sec-recados"><h2>Recados <span className="aux"><a href="#entrada">{doDia.length ? `${doDia.length} para ${data === hoje() ? 'hoje' : 'o dia'}` : 'ver todos'} ›</a></span></h2></SecFoto>
+      <SecFoto chave="sec-recados"><h2>Entrada <span className="aux"><a href="#entrada">{doDia.length ? `${doDia.length} para ${data === hoje() ? 'hoje' : 'o dia'}` : 'ver todos'} ›</a></span></h2></SecFoto>
       <div className="listcard">
         <ul className="recados">
           {doDia.map((r) => <LinhaRecado key={r.id} r={r} onAbrir={setAbrir} semData={r.data === data} />)}
-          {!doDia.length && <li className="small muted" style={{ padding: '10px 0' }}>Nenhum recado para {data === hoje() ? 'hoje' : 'este dia'}.{semDia ? <> Há <a href="#entrada">{semDia} sem dia</a>.</> : ''}</li>}
+          {!doDia.length && <li className="small muted" style={{ padding: '10px 0' }}>Nada na Entrada para {data === hoje() ? 'hoje' : 'este dia'}.{semDia ? <> Há <a href="#entrada">{semDia} sem dia</a>.</> : ''}</li>}
         </ul>
         <form className="rc-rapido" onSubmit={anotar}>
-          <input type="text" value={novo} onChange={(e) => setNovo(e.target.value)} placeholder={'Novo recado para ' + (data === hoje() ? 'hoje' : curto(data))} aria-label="Novo recado" />
-          <button className="iconbtn" type="submit" aria-label="Anotar recado"><Ico n="plus" s={16} /></button>
+          <input type="text" value={novo} onChange={(e) => setNovo(e.target.value)} placeholder={'Nova entrada para ' + (data === hoje() ? 'hoje' : curto(data))} aria-label="Nova entrada" />
+          <button className="iconbtn" type="submit" aria-label="Anotar na Entrada"><Ico n="plus" s={16} /></button>
         </form>
       </div>
       {abrir && <EditarRecado r={abrir} onFechar={() => setAbrir(null)} />}

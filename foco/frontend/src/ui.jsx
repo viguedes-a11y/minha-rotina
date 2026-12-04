@@ -59,7 +59,7 @@ export function OpcoesBloco({ valor, onChange, id }) {
   return (
     <select id={id} value={valor} onChange={(e) => onChange(e.target.value)} aria-label="Projeto do bloco">
       <optgroup label="Projetos">{ps.map((p) => <option key={p.id} value={'p:' + p.id}>{p.nome}</option>)}</optgroup>
-      <optgroup label="Sem projeto"><option value="rotina">Refeições e rotina</option><option value="recados">Recados</option>{Object.entries(AREAS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="neutro">Geral</option><option value="">Pausa / descanso</option></optgroup>
+      <optgroup label="Sem projeto"><option value="rotina">Refeições e rotina</option><option value="recados">Entrada</option>{Object.entries(AREAS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="neutro">Geral</option><option value="">Pausa / descanso</option></optgroup>
     </select>
   )
 }
@@ -68,7 +68,7 @@ export const nomeCurto = (p) => (p && p.nome ? p.nome.split(/[:—]/)[0].trim() 
 export function lerValorBloco(v, um, nomeAtual) {
   if (v.startsWith('p:')) { const p = um('projeto', v.slice(2)); const r = { projetoId: v.slice(2), area: (p && p.area) || 'neutro' }; if (!nomeAtual || nomeAtual === 'Novo bloco') r.nome = nomeCurto(p); return r }
   const r = { projetoId: '', area: v || null }
-  if (v === 'recados' && (!nomeAtual || nomeAtual === 'Novo bloco')) r.nome = 'Recados'
+  if (v === 'recados' && (!nomeAtual || nomeAtual === 'Novo bloco')) r.nome = 'Entrada'
   return r
 }
 
@@ -456,8 +456,8 @@ export function NovaTarefa({ onFechar, padrao = {} }) {
     onFechar()
   }
   return (
-    <Sheet titulo={tipo === 'recado' ? 'Novo recado' : 'Nova tarefa'} onFechar={onFechar}>
-      <div className="toolbar" style={{ marginTop: -4 }}><Seg itens={[['tarefa', 'Tarefa'], ['recado', 'Recado']]} valor={tipo} onChange={setTipo} />
+    <Sheet titulo={tipo === 'recado' ? 'Nova entrada' : 'Nova tarefa'} onFechar={onFechar}>
+      <div className="toolbar" style={{ marginTop: -4 }}><Seg itens={[['tarefa', 'Tarefa'], ['recado', 'Entrada']]} valor={tipo} onChange={setTipo} />
         {tipo === 'recado' && <span className="small muted">Rápido, sem projeto: ligar, agendar, comprar, pagar.</span>}</div>
       {tipo === 'recado' ? <FormRecado onFeito={onFechar} padrao={{ texto: titulo, quando: padrao.quando === 'hoje' ? 'hoje' : padrao.quando === 'data' ? 'data' : 'sem', data: padrao.data }} /> : (
       <form onSubmit={salvar}>

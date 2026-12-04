@@ -516,7 +516,7 @@ function RecadosNoBloco({ data }) {
   return (
     <>
       {rs.length ? <ul className="recados pm-recados">{rs.map((r) => <LinhaRecado key={r.id} r={r} onAbrir={setAbrir} semData={r.data === data} />)}</ul>
-        : <p className="small muted" style={{ margin: '6px 0 2px' }}>Nenhum recado para este dia.</p>}
+        : <p className="small muted" style={{ margin: '6px 0 2px' }}>Nada na Entrada para este dia.</p>}
       {semDia > 0 && <a className="small" href="#entrada">+ {semDia} recado{semDia > 1 ? 's' : ''} sem dia ›</a>}
       {abrir && <EditarRecado r={abrir} onFechar={() => setAbrir(null)} />}
     </>
@@ -539,7 +539,7 @@ function DiaJanela({ d, onFechar, onVerDia }) {
       {ts.length ? <div className="listcard"><ul className="tasks">{ts.map((t) => <TaskRow key={t.id} t={t} data={d} onAbrir={setEditar} />)}</ul></div>
         : <p className="small muted">Nenhuma tarefa neste dia.</p>}
       {rs.length > 0 && <>
-        <h2>Recados <span className="aux">{rs.length}</span></h2>
+        <h2>Entrada <span className="aux">{rs.length}</span></h2>
         <div className="listcard"><ul className="recados">{rs.map((r) => <LinhaRecado key={r.id} r={r} onAbrir={setRecado} semData />)}</ul></div>
       </>}
       <div className="navrow"><span /><button className="btn pri" onClick={onVerDia}>Ver o dia inteiro</button></div>
@@ -768,7 +768,7 @@ function Encaixar({ livre, data, onFechar }) {
       {tarefas.length > 0 && <div className="field"><label>Tarefas do dia <span className="small muted" style={{ fontWeight: 400 }}>(ficam neste horário, sem criar bloco)</span></label>
         <div className="pm-opts" style={{ marginTop: 6 }}>{tarefas.map((t) => <button key={t.id} type="button" className="pm-opt" aria-pressed={sel.includes(t.id)} onClick={() => alterna(t)}><span>{sel.includes(t.id) ? '✓ ' : ''}{t.titulo}</span>{t.estimativa > 0 && <span className="small muted">{fmtMin(t.estimativa)}</span>}</button>)}</div></div>}
       {!sel.length && <div className="field"><label>{tarefas.length ? 'Ou um bloco' : 'O que encaixar?'}</label>
-        <div className="chips">{['Descanso', 'Tarefa de casa', 'Caminhada', 'Leitura', 'Recados'].map((x) => <button key={x} type="button" className="chip" aria-pressed={nome === x} onClick={() => setNome(x)}>{x}</button>)}</div>
+        <div className="chips">{['Descanso', 'Tarefa de casa', 'Caminhada', 'Leitura', 'Entrada'].map((x) => <button key={x} type="button" className="chip" aria-pressed={nome === x} onClick={() => setNome(x)}>{x}</button>)}</div>
         <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ou escreva" aria-label="Nome" style={{ marginTop: 8 }} />
       </div>}
       <div className="field"><label htmlFor="enc-i">Começa</label><input type="time" id="enc-i" value={hhmm(inicio)} onChange={(e) => setInicio(Math.max(livre.de, Math.min(lerHora(e.target.value), livre.ate - 5)))} style={{ maxWidth: 140 }} /></div>

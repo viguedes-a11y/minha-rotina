@@ -33,7 +33,7 @@ export default function Projetos({ onMapa }) {
         </a>
         <a className="especial" href="#entrada">
           <Img src="/fotos/caneta.jpg" />
-          <div className="t"><span className="eyebrow">Dia a dia</span><b>Entrada</b><span className="small muted">Recados e o que ainda não tem lugar</span></div>
+          <div className="t"><span className="eyebrow">Dia a dia</span><b>Entrada</b><span className="small muted">O que precisa resolver e ainda não tem lugar</span></div>
           <Ico n="right" />
         </a>
         <a className="especial" href="#listas">

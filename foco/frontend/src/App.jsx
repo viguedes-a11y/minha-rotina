@@ -109,7 +109,7 @@ function Casca({ onSair }) {
         <a className="navi" href="#insights" aria-current={rota === 'insights' ? 'page' : undefined}><Ico n="revisao" /><span>Insights</span></a>
         <a className="navi" href="#listas" aria-current={rota === 'listas' ? 'page' : undefined}><Ico n="lista" /><span>Listas</span></a>
         <a className="navi" href="#compras" aria-current={rota === 'compras' ? 'page' : undefined}><Ico n="compras" /><span>Lista de compras</span></a>
-        <a className="navi" href="#entrada" aria-current={rota === 'entrada' ? 'page' : undefined}><Ico n="entrada" /><span>Entrada · recados</span><span className="cnt">{entrada}</span></a>
+        <a className="navi" href="#entrada" aria-current={rota === 'entrada' ? 'page' : undefined}><Ico n="entrada" /><span>Entrada</span><span className="cnt">{entrada}</span></a>
         <button className="btn pri newbtn" onClick={() => setNova(true)}><Ico n="plus" /> Nova tarefa</button>
         <button className="navi" onClick={() => setMapa(true)}><Ico n="map" /><span>Mapa da hierarquia</span></button>
         <div className="foot">{it('ajustes', 'Ajustes e backup')}</div>
