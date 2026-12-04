@@ -28,7 +28,7 @@ export default function Casa() {
   const abertos = itens.filter((t) => t.recorrencia || !t.feita)
   const feitos = itens.filter((t) => !t.recorrencia && t.feita)
   const salvarComodos = (l) => (um('config', 'comodos') ? mudar('config', 'comodos', { lista: l }) : criar('config', { id: 'comodos', lista: l }))
-  const linha = (t) => <TaskRow key={t.id} t={t} data={t.data || hoje()} mostrarAtraso onAbrir={setEditando} extra={<span className={'tag-casa ' + (t.tipoCasa || '')}>{NOME_TIPO[t.tipoCasa] || 'Casa'}</span>} />
+  const linha = (t) => <TaskRow key={t.id} t={t} data={t.data || hoje()} mostrarAtraso semTag onAbrir={setEditando} extra={<span className={'tag-casa ' + (t.tipoCasa || '')}>{NOME_TIPO[t.tipoCasa] || 'Casa'}</span>} />
 
   // Cuidados com a casa: uma lista só, na ordem dos cômodos (o cômodo aparece em cada item).
   const ordemC = (t) => { const k = comodos.indexOf(t.comodo); return k < 0 ? 999 : k }
@@ -38,7 +38,16 @@ export default function Casa() {
     <>
       <RotinaCasa onAbrir={setEditando} />
       <h2>Cuidados com a casa <span className="aux" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{lista1.length > 0 && <span>{lista1.length}{lista1.some((t) => t.estimativa) ? ' · ~' + fmtMin(lista1.reduce((n, t) => n + (+t.estimativa || 0), 0)) : ''}</span>}<button className="iconbtn" style={{ width: 26, height: 26 }} onClick={() => setNovo({ comodo: comodos[0], tipoCasa: 'cuidado' })} aria-label="Novo cuidado com a casa" title="Novo item"><Ico n="plus" s={14} /></button></span></h2>
-      {lista1.length ? <div className="listcard"><ul className="tasks">{lista1.map(linha)}</ul></div>
+      {lista1.length ? [...new Set(lista1.map((t) => t.comodo))].map((c) => {
+        const its = lista1.filter((t) => t.comodo === c)
+        return (
+          <div key={c} className="casa-comodo">
+            <div className="casa-comodo-cab"><b>{c}</b><span className="small muted">{its.length}{its.some((t) => t.estimativa) ? ' · ~' + fmtMin(its.reduce((n, t) => n + (+t.estimativa || 0), 0)) : ''}</span>
+              <button className="iconbtn" style={{ width: 24, height: 24, marginLeft: 'auto' }} onClick={() => setNovo({ comodo: c, tipoCasa: 'cuidado' })} aria-label={'Novo item em ' + c}><Ico n="plus" s={13} /></button></div>
+            <div className="listcard"><ul className="tasks">{its.map(linha)}</ul></div>
+          </div>
+        )
+      })
         : <p className="small muted">Cuidados, pequenas reformas e organização. Toque no + e escolha o cômodo.</p>}
 
       <div className="row-actions" style={{ marginTop: 18 }}>

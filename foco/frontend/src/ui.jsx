@@ -237,7 +237,7 @@ export function useTarefa() {
   }
 }
 
-export function TaskRow({ t, data, estrela, todasDoDia, onAbrir, mostrarAtraso, extra }) {
+export function TaskRow({ t, data, estrela, todasDoDia, onAbrir, mostrarAtraso, extra, semTag }) {
   const { um } = useStore()
   const { alternar, prioridade } = useTarefa()
   const p = t.projetoId ? um('projeto', t.projetoId) : null
@@ -253,7 +253,7 @@ export function TaskRow({ t, data, estrela, todasDoDia, onAbrir, mostrarAtraso, 
         {(t.descricao || t.notas) && <span className="tdesc">{t.descricao || t.notas}</span>}
         <span className="meta">
           {t.prio > 0 && <span className={'prio-tag p' + t.prio} title={'Prioridade ' + t.prio}>P{t.prio}</span>}
-          <Tag a={a}>{p ? p.nome.split(/[:—]/)[0].trim() : t.comodo || null}</Tag>
+          {!semTag && <Tag a={a}>{p ? p.nome.split(/[:—]/)[0].trim() : t.comodo || null}</Tag>}
           {(t.outrosProjetos || []).length > 0 && <span title={(t.outrosProjetos || []).map((id) => (um('projeto', id) || {}).nome).filter(Boolean).join(', ')}>+ {(t.outrosProjetos || []).map((id) => nomeCurto(um('projeto', id))).filter(Boolean).join(', ')}</span>}
           {t.prazo && !t.feita && <span className={'prazo-tag' + (t.prazo < hoje() ? ' atrasado' : t.prazo <= addD(hoje(), 2) ? ' perto' : '')}>até {curto(t.prazo)}</span>}
           {t.recorrencia && <span>↻ recorrente</span>}
